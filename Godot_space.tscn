@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://df4fx250checn"]
+
+[node name="Node3D" type="Node3D" unique_id=1614323471]
+
+[node name="Node" type="Node" parent="." unique_id=914951567]
+
+[node name="Node" type="Node" parent="Node" unique_id=1240850260]
