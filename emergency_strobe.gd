@@ -1,0 +1,32 @@
+extends Node3D
+## Emergency strobe. The lamp flashes in place on a beat — it does not sweep,
+## because a moving light source makes the whole room look like it is shaking.
+
+@export var pulse_rate := 0.9       # flashes per second
+@export var peak_energy := 2.6
+
+var _light: OmniLight3D
+var _t := 0.0
+
+
+func _ready() -> void:
+	for child in get_children():
+		if child is OmniLight3D:
+			_light = child
+			break
+
+
+func _process(delta: float) -> void:
+	_t += delta
+
+	if _light == null:
+		return
+
+	# Sharp on/off beat rather than a smooth fade.
+	var phase := fmod(_t * pulse_rate, 1.0)
+	var energy := 0.0
+	if phase < 0.18:
+		energy = peak_energy
+	elif phase < 0.3:
+		energy = peak_energy * 0.35
+	_light.light_energy = energy
