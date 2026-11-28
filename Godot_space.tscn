@@ -1,7 +1,35 @@
 [gd_scene format=3 uid="uid://cler5sfi7305n"]
 
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_it7on"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_w3c25"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_it7on"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_it7on"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_it7on"]
+
 [node name="Node3D" type="Node3D" unique_id=1614323471]
 
-[node name="Node" type="Node" parent="." unique_id=914951567]
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=792417306]
+transform = Transform3D(0.9999998, 0, 0, 0, 1, 0, 0, 0, 0.9999998, 0, 0, 0)
+physics_material_override = SubResource("PhysicsMaterial_it7on")
 
-[node name="Node" type="Node" parent="Node" unique_id=2131967199]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1566910405]
+shape = SubResource("BoxShape3D_w3c25")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D/CollisionShape3D" unique_id=1567626372]
+transform = Transform3D(10.000001, 0, 0, 0, 1, 0, 0, 0, 10.000001, 0, 0, 0)
+mesh = SubResource("BoxMesh_it7on")
+
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=1448433717]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1239688, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=1849529708]
+shape = SubResource("CapsuleShape3D_it7on")
+
+[node name="Camera3D" type="Camera3D" parent="CharacterBody3D" unique_id=1991377748]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D" unique_id=411080166]
+mesh = SubResource("CapsuleMesh_it7on")
