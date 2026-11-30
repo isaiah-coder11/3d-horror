@@ -6,13 +6,14 @@ extends Node
 
 @export var starting_integrity := 100
 @export var night_penalty := 10
-@export var day_length := 180.0
+@export var day_length := 300.0
 
 var integrity := 100
 var day := 1
 var time_left := 0.0
 
 var _tasks: Array[Node] = []
+var _spots: Array[Node] = []
 var _bar: ProgressBar
 var _fill: StyleBoxFlat
 var _status: Label
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_build_hud()
 	await get_tree().process_frame
 	_tasks = get_tree().get_nodes_in_group("task")
+	_spots = get_tree().get_nodes_in_group("interactable")
 	_refresh()
 
 
@@ -55,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var key := event as InputEventKey
 	if key.pressed and not key.echo and key.physical_keycode == KEY_E and _nearest != null:
-		_nearest.complete()
+		_nearest.interact()
 		_nearest = null
 		_prompt.text = ""
 		_refresh()
@@ -68,17 +70,18 @@ func _update_nearest() -> void:
 		_prompt.text = ""
 		return
 
+	# Tasks, the pod site and every wall locker answer to the same E press.
 	var best := 1e9
-	for task in _tasks:
-		if task.is_done():
+	for spot in _spots:
+		if spot.has_method("can_interact") and not spot.can_interact():
 			continue
-		var d: float = task.global_position.distance_to(player.global_position)
-		if d < float(task.interact_radius) and d < best:
+		var d: float = spot.global_position.distance_to(player.global_position)
+		if d < float(spot.interact_radius) and d < best:
 			best = d
-			_nearest = task
+			_nearest = spot
 
 	if _nearest:
-		_prompt.text = "[E]  %s      %s" % [str(_nearest.prompt), str(_nearest.room)]
+		_prompt.text = str(_nearest.display_prompt())
 	else:
 		_prompt.text = ""
 
@@ -86,7 +89,7 @@ func _update_nearest() -> void:
 func _refresh() -> void:
 	_bar.value = integrity
 	_fill.bg_color = _integrity_color()
-	_status.text = "DAY %d     %s     TASKS %d/%d" % [day, _clock(), _completed(), _tasks.size()]
+	_status.text = "DAY %d     %s     TASKS %d/%d     PARTS %d" % [day, _clock(), _completed(), _tasks.size(), _carried()]
 	if integrity <= 0:
 		_status.text += "     CRITICAL"
 
@@ -102,6 +105,13 @@ func _integrity_color() -> Color:
 func _clock() -> String:
 	var t := int(ceil(time_left))
 	return "%02d:%02d" % [t / 60, t % 60]
+
+
+func _carried() -> int:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return 0
+	return int(player.get("parts"))
 
 
 func _completed() -> int:

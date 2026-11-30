@@ -6,6 +6,7 @@ extends Node3D
 @export var room := "ROOM"
 @export var prompt := "Do the job"
 @export var interact_radius := 2.8
+@export var reward_parts := 6   # escape-pod parts handed over when the job is done
 
 var done := false
 
@@ -18,6 +19,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	add_to_group("task")
+	add_to_group("interactable")
 	_mat_open = _make_material(Color(1.0, 0.62, 0.2, 1), Color(1.0, 0.5, 0.12, 1), 2.8)
 	_mat_done = _make_material(Color(0.4, 1.0, 0.55, 1), Color(0.3, 1.0, 0.45, 1), 1.6)
 
@@ -48,6 +50,25 @@ func _process(delta: float) -> void:
 
 func is_done() -> bool:
 	return done
+
+
+func can_interact() -> bool:
+	return not done
+
+
+func display_prompt() -> String:
+	if done:
+		return ""
+	return "[E]  %s   (+%d parts)      %s" % [prompt, reward_parts, room]
+
+
+func interact() -> void:
+	if done:
+		return
+	complete()
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null and reward_parts > 0:
+		player.set("parts", int(player.get("parts")) + reward_parts)
 
 
 func complete() -> void:

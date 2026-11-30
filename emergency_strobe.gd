@@ -4,12 +4,15 @@ extends Node3D
 
 @export var pulse_rate := 0.9       # flashes per second
 @export var peak_energy := 2.6
+@export var phase := 0.0            # seconds of offset, so a chain does not flash in lockstep
+@export var base_glow := 0.0        # dim red that never goes out
 
 var _light: OmniLight3D
 var _t := 0.0
 
 
 func _ready() -> void:
+	_t = phase
 	for child in get_children():
 		if child is OmniLight3D:
 			_light = child
@@ -23,10 +26,10 @@ func _process(delta: float) -> void:
 		return
 
 	# Sharp on/off beat rather than a smooth fade.
-	var phase := fmod(_t * pulse_rate, 1.0)
-	var energy := 0.0
-	if phase < 0.18:
+	var beat := fmod(_t * pulse_rate, 1.0)
+	var energy := base_glow
+	if beat < 0.18:
 		energy = peak_energy
-	elif phase < 0.3:
-		energy = peak_energy * 0.35
+	elif beat < 0.3:
+		energy = maxf(base_glow, peak_energy * 0.35)
 	_light.light_energy = energy
