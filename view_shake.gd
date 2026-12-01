@@ -3,7 +3,7 @@ extends Camera3D
 ## faintly, lags a little behind a fast turn, and dips when the suit lands.
 ## Layered on top of the rig's pitch, so aiming is not affected.
 
-@export var drift_amount := 0.8      # degrees of slow sway
+@export var drift_amount := 2.4      # degrees of slow sway
 @export var tremble_amount := 0.06    # degrees of fine jitter (keep small)
 @export var walk_shake := 0.3         # how much moving adds to the shake
 @export var turn_lag := 0.018         # counter-yaw when you flick the view
@@ -32,7 +32,7 @@ func _ready() -> void:
 
 	_drift.seed = randi()
 	_drift.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_drift.frequency = 0.22
+	_drift.frequency = 0.13   # slower and wider: a heavy hand, not a twitch
 	_jitter.seed = randi()
 	_jitter.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_jitter.frequency = 0.9

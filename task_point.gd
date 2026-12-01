@@ -8,7 +8,8 @@ extends Node3D
 @export var prompt := "Do the job"
 @export var interact_radius := 2.8
 @export var reward_parts := 6   # escape-pod parts handed over when the job is done
-@export var resource_name := "Hull Plate"   # what those parts are, shown on the HUD
+@export var resource_name := "Hull Plate"   # material the job spends (from the lockers)
+@export var cost_amount := 3   # units of that material the job needs before it can be done
 @export var tool_reward := ""   # tool the job leaves in your hands (blank = none)
 @export var face_yaw := 0.0     # turn the pile so the button faces into the room
 
@@ -166,24 +167,38 @@ func is_done() -> bool:
 
 
 func can_interact() -> bool:
-	return not done
+	return not done and _have() >= cost_amount
 
 
 func display_prompt() -> String:
 	if done:
 		return ""
-	return "[E]  %s   (+%d %s)      %s" % [prompt, reward_parts, resource_name, room]
+	var have := _have()
+	if have < cost_amount:
+		return "%s   —   needs %d x %s  (you have %d)      %s" % [prompt, cost_amount, resource_name, have, room]
+	return "[E]  %s   (+%d pod parts)      %s" % [prompt, reward_parts, room]
 
 
 func interact() -> void:
-	if done:
+	if not can_interact():
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return
+	if not bool(player.call("take_material", resource_name, cost_amount)):
 		return
 	complete()
-	var player := get_tree().get_first_node_in_group("player")
-	if player != null and reward_parts > 0:
+	if reward_parts > 0:
 		player.set("parts", int(player.get("parts")) + reward_parts)
-	if player != null and not tool_reward.is_empty():
+	if not tool_reward.is_empty():
 		player.call("add_tool", tool_reward)
+
+
+func _have() -> int:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return 0
+	return int(player.call("material_count", resource_name))
 
 
 func complete() -> void:

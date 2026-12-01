@@ -76,7 +76,12 @@ func _update_nearest() -> void:
 	# Tasks, the pod site and every wall locker answer to the same E press.
 	var best := 1e9
 	for spot in _spots:
-		if spot.has_method("can_interact") and not spot.can_interact():
+		# A job that cannot be paid for yet still answers with its requirement,
+		# so the player can see which material is missing. Anything with nothing
+		# to say (an empty locker, the pod with no parts) is skipped.
+		if not spot.has_method("display_prompt"):
+			continue
+		if str(spot.display_prompt()).is_empty():
 			continue
 		var d: float = spot.global_position.distance_to(player.global_position)
 		if d < float(spot.interact_radius) and d < best:
@@ -147,6 +152,8 @@ func _end_day() -> void:
 	await get_tree().create_timer(3.5).timeout
 	for task in _tasks:
 		task.reset_task()
+	for locker in get_tree().get_nodes_in_group("locker"):
+		locker.restock()
 	day += 1
 	time_left = day_length
 	_ending = false
@@ -252,7 +259,9 @@ func _build_hud() -> void:
 func _refresh_side() -> void:
 	var sig := ""
 	for task in _tasks:
-		sig += "%s:%d;" % [str(task.get("task_title")), 1 if task.is_done() else 0]
+		var material := str(task.get("resource_name"))
+		sig += "%s:%d:%s:%d;" % [str(task.get("task_title")), 1 if task.is_done() else 0,
+			material, _material_count(material)]
 	for tool_name in _tools():
 		sig += str(tool_name) + ","
 	if sig == _side_sig:
@@ -278,11 +287,18 @@ func _rebuild_tasks() -> void:
 			13, Color(0.55, 0.92, 0.62) if done else Color(0.95, 0.89, 0.79))
 		row.add_child(title)
 
-		var part_name := str(task.get("resource_name"))
-		if not part_name.is_empty():
-			var need := _make_label("         %d x %s" % [int(task.get("reward_parts")), part_name],
-				12, Color(0.4, 0.52, 0.66) if done else Color(0.56, 0.76, 1.0))
-			row.add_child(need)
+		var material := str(task.get("resource_name"))
+		var want := int(task.get("cost_amount"))
+		if not material.is_empty() and want > 0:
+			var have := _material_count(material)
+			var tint := Color(0.4, 0.52, 0.66)
+			if not done:
+				tint = Color(0.5, 0.88, 0.6) if have >= want else Color(1.0, 0.6, 0.45)
+			row.add_child(_make_label("         %d x %s   (have %d)" % [want, material, have],
+				12, tint))
+
+		row.add_child(_make_label("         +%d pod parts" % int(task.get("reward_parts")), 12,
+			Color(0.4, 0.52, 0.66) if done else Color(0.56, 0.76, 1.0)))
 
 		_task_list.add_child(row)
 
@@ -295,6 +311,15 @@ func _rebuild_tools() -> void:
 		return
 	for tool_name in held:
 		_tool_list.add_child(_make_label("-  %s" % str(tool_name), 13, Color(0.63, 0.83, 1.0)))
+
+
+func _material_count(material: String) -> int:
+	if material.is_empty():
+		return 0
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return 0
+	return int(player.call("material_count", material))
 
 
 func _tools() -> Array:

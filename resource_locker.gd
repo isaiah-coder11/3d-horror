@@ -19,6 +19,7 @@ var _mat_empty: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("interactable")
+	add_to_group("locker")
 	left = amount
 	_mat_full = _make_material(Color(0.3, 0.33, 0.38), Color(1.0, 0.62, 0.22), 1.1)
 	_mat_empty = _make_material(Color(0.13, 0.14, 0.16), Color(0.05, 0.05, 0.06), 0.0)
@@ -73,7 +74,15 @@ func interact() -> void:
 	if player == null:
 		return
 	player.set("parts", int(player.get("parts")) + 1)
+	player.call("add_material", resource_name, 1)
 	left -= 1
+	_refresh()
+
+
+## The ship's fabricator refills every cupboard when the day turns over, so
+## the jobs can be paid for again tomorrow.
+func restock() -> void:
+	left = amount
 	_refresh()
 
 

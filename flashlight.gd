@@ -2,7 +2,7 @@ extends SpotLight3D
 ## Suit lamp held in the hand: the beam sways a little behind the view and the
 ## bulb is not perfectly steady, so the pool of light drifts across the room.
 
-@export var sway := 0.9                # degrees of beam wander
+@export var sway := 1.8                # degrees of beam wander
 @export var base_energy := 18.0
 @export var flicker := 0.035           # fraction of energy that dips (keep low)
 
@@ -17,7 +17,7 @@ func _ready() -> void:
 	_t = randf() * 100.0
 	_drift.seed = randi()
 	_drift.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_drift.frequency = 0.3
+	_drift.frequency = 0.2   # slow wander, so the pool of light creeps
 	_buzz.seed = randi()
 	_buzz.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_buzz.frequency = 1.4
