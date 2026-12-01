@@ -1,4 +1,4 @@
-[gd_scene load_steps=160 format=3 uid="uid://cler5sfi7305n"]
+[gd_scene load_steps=161 format=3 uid="uid://cler5sfi7305n"]
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="Script" path="res://flicker.gd" id="2_flicker"]
 [ext_resource type="Script" path="res://ambience.gd" id="3_ambience"]
@@ -14,7 +14,7 @@
 [ext_resource type="Script" path="res://escape_pod.gd" id="13_pod"]
 [ext_resource type="Script" path="res://resource_locker.gd" id="14_locker"]
 [ext_resource type="Script" path="res://ship_detail.gd" id="15_ship"]
-[ext_resource type="Script" path="res://vignette.gd" id="16_vignette"]
+[ext_resource type="Shader" path="res://vignette.gdshader" id="16_vig"]
 
 [sub_resource type="StandardMaterial3D" id="mat_hull"]
 albedo_color = Color(0.2, 0.22, 0.26, 1)
@@ -514,6 +514,12 @@ size = Vector3(0.4, 2.2, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_44"]
 size = Vector3(2, 0.22, 4.05)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = ExtResource("16_vig")
+shader_parameter/inner_radius = 0.2
+shader_parameter/outer_radius = 0.58
+shader_parameter/strength = 0.97
 
 [node name="Node3D" type="Node3D"]
 
@@ -1183,7 +1189,7 @@ omni_range= 4.42
 [node name="Audio_Scurry_Vent" type="AudioStreamPlayer3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 3.467, 1.900, 12.000)
 script = ExtResource("3_ambience")
-path = "res://audio/scurry.ogg"
+path = "res://audio/scurry.wav"
 db = -16
 max_distance = 34
 min_gap = 12
@@ -1215,14 +1221,14 @@ mesh = SubResource("mesh_blood")
 [node name="Audio_Spine_Ambience" type="AudioStreamPlayer3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.700, 0.000)
 script = ExtResource("3_ambience")
-path = "res://audio/ambience_spine.ogg"
+path = "res://audio/ambience_spine.wav"
 db = -10
 max_distance = 26
 
 [node name="Audio_Spine_Groans" type="AudioStreamPlayer3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.700, -12.727)
 script = ExtResource("3_ambience")
-path = "res://audio/hull_groan.ogg"
+path = "res://audio/hull_groan.wav"
 db = -6
 max_distance = 30
 min_gap = 9
@@ -1231,7 +1237,7 @@ max_gap = 22
 [node name="Audio_Spine_Knocks" type="AudioStreamPlayer3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.700, 12.727)
 script = ExtResource("3_ambience")
-path = "res://audio/metal_knock.ogg"
+path = "res://audio/metal_knock.wav"
 db = -5
 max_distance = 30
 min_gap = 5
@@ -1240,7 +1246,7 @@ max_gap = 15
 [node name="Audio_Spine_Breath" type="AudioStreamPlayer3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.500, 3.636)
 script = ExtResource("3_ambience")
-path = "res://audio/breathing.ogg"
+path = "res://audio/breathing.wav"
 db = -16
 max_distance = 9
 
@@ -1545,14 +1551,14 @@ flicker_rate = 1.4
 [node name="Audio_Cockpit_Ambience" type="AudioStreamPlayer3D" parent="Cockpit"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.600, -22.500)
 script = ExtResource("3_ambience")
-path = "res://audio/ambience_cockpit.ogg"
+path = "res://audio/ambience_cockpit.wav"
 db = -9
 max_distance = 30
 
 [node name="Audio_Cockpit_Log" type="AudioStreamPlayer3D" parent="Cockpit"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 3.840, 1.700, -23.700)
 script = ExtResource("3_ambience")
-path = "res://audio/crew_log.ogg"
+path = "res://audio/crew_log.wav"
 db = -4
 max_distance = 14
 min_gap = 14
@@ -1605,7 +1611,7 @@ omni_range= 4.42
 [node name="Audio_Scurry_Bio" type="AudioStreamPlayer3D" parent="Bio"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -23.917, 1.300, -4.480)
 script = ExtResource("3_ambience")
-path = "res://audio/scurry.ogg"
+path = "res://audio/scurry.wav"
 db = -16
 max_distance = 34
 min_gap = 14
@@ -1871,14 +1877,14 @@ flicker_rate = 3.0
 [node name="Audio_Bio_Ambience" type="AudioStreamPlayer3D" parent="Bio"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -21.000, 1.600, 2.000)
 script = ExtResource("3_ambience")
-path = "res://audio/ambience_bio.ogg"
+path = "res://audio/ambience_bio.wav"
 db = -9
 max_distance = 30
 
 [node name="Audio_Bio_Drips" type="AudioStreamPlayer3D" parent="Bio"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -24.500, 2.600, 5.600)
 script = ExtResource("3_ambience")
-path = "res://audio/drips.ogg"
+path = "res://audio/drips.wav"
 db = -7
 max_distance = 30
 min_gap = 3
@@ -2031,7 +2037,7 @@ omni_range= 4.42
 [node name="Audio_Scurry_Dock" type="AudioStreamPlayer3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 16.829, 1.300, 6.040)
 script = ExtResource("3_ambience")
-path = "res://audio/scurry.ogg"
+path = "res://audio/scurry.wav"
 db = -16
 max_distance = 34
 min_gap = 16
@@ -2285,14 +2291,14 @@ omni_range= 13.26
 [node name="Audio_Dock_Siren" type="AudioStreamPlayer3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 23.000, 3.000, 1.000)
 script = ExtResource("3_ambience")
-path = "res://audio/siren.ogg"
+path = "res://audio/siren.wav"
 db = -8
 max_distance = 30
 
 [node name="Audio_Dock_Ambience" type="AudioStreamPlayer3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 23.000, 3.000, 1.000)
 script = ExtResource("3_ambience")
-path = "res://audio/ambience_dock.ogg"
+path = "res://audio/ambience_dock.wav"
 db = -10
 max_distance = 30
 
@@ -2431,7 +2437,7 @@ omni_range= 4.42
 [node name="Audio_Scurry_Reactor" type="AudioStreamPlayer3D" parent="Reactor"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 5.714, 1.400, 33.714)
 script = ExtResource("3_ambience")
-path = "res://audio/scurry.ogg"
+path = "res://audio/scurry.wav"
 db = -16
 max_distance = 34
 min_gap = 15
@@ -2503,21 +2509,21 @@ omni_range= 15.47
 [node name="Audio_Reactor_Ambience" type="AudioStreamPlayer3D" parent="Reactor"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 2.000, 28.143)
 script = ExtResource("3_ambience")
-path = "res://audio/ambience_reactor.ogg"
+path = "res://audio/ambience_reactor.wav"
 db = -6
 max_distance = 30
 
 [node name="Audio_Reactor_Hum" type="AudioStreamPlayer3D" parent="Reactor"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.400, 28.143)
 script = ExtResource("3_ambience")
-path = "res://audio/reactor_hum.ogg"
+path = "res://audio/reactor_hum.wav"
 db = -8
 max_distance = 30
 
 [node name="Audio_Reactor_Siren" type="AudioStreamPlayer3D" parent="Reactor"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 5.000, 28.143)
 script = ExtResource("3_ambience")
-path = "res://audio/siren.ogg"
+path = "res://audio/siren.wav"
 db = -12
 max_distance = 30
 
@@ -2849,4 +2855,13 @@ script = ExtResource("15_ship")
 
 [node name="Vignette" type="CanvasLayer" parent="."]
 layer = 0
-script = ExtResource("16_vignette")
+
+[node name="EdgeDarkening" type="ColorRect" parent="Vignette"]
+material = SubResource("ShaderMaterial_vignette")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
