@@ -21,6 +21,7 @@ extends CharacterBody3D
 var _pitch := 0.0
 var _spawn_point := Vector3.ZERO
 var parts := 0                            # escape-pod parts carried to the dock
+var tools: Array[String] = ["Suit Lamp", "Multi-tool"]
 var _was_on_floor := true
 
 
@@ -77,6 +78,12 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < respawn_height:
 		_respawn()
+
+
+func add_tool(tool_name: String) -> void:
+	if tool_name.is_empty() or tools.has(tool_name):
+		return
+	tools.append(tool_name)
 
 
 func _respawn() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=158 format=3 uid="uid://cler5sfi7305n"]
+[gd_scene load_steps=159 format=3 uid="uid://cler5sfi7305n"]
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="Script" path="res://flicker.gd" id="2_flicker"]
 [ext_resource type="Script" path="res://ambience.gd" id="3_ambience"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://flashlight.gd" id="12_torch"]
 [ext_resource type="Script" path="res://escape_pod.gd" id="13_pod"]
 [ext_resource type="Script" path="res://resource_locker.gd" id="14_locker"]
+[ext_resource type="Script" path="res://ship_detail.gd" id="15_ship"]
 
 [sub_resource type="StandardMaterial3D" id="mat_hull"]
 albedo_color = Color(0.2, 0.22, 0.26, 1)
@@ -1433,11 +1434,14 @@ light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range = 5.20
 [node name="Task_Cockpit" type="Node3D" parent="Cockpit" groups=["task"]]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.000, -24.100)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 5.900, 0.000, -21.900)
 script = ExtResource("10_task")
 task_title = "File the flight log"
 room = "COCKPIT"
 prompt = "File the flight log"
+resource_name = "Circuit Board"
+tool_reward = "Log Tablet"
+face_yaw = 0.0000
 [node name="Cockpit_Console" type="MeshInstance3D" parent="Cockpit"]
 transform = Transform3D(11.180, 0.000, 0.000, 0.000, 1.460, 0.000, 0.000, 0.000, 0.880, 0.000, 0.730, -23.500)
 mesh = SubResource("mesh_panel")
@@ -1605,11 +1609,14 @@ max_distance = 34
 min_gap = 14
 max_gap = 34
 [node name="Task_Bio" type="Node3D" parent="Bio" groups=["task"]]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -21.700, 1.000, 7.400)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -19.300, 0.000, 6.600)
 script = ExtResource("10_task")
 task_title = "Reseed the grow trays"
 room = "BIO PLANT"
 prompt = "Reseed the grow trays"
+resource_name = "Sealant Foam"
+tool_reward = "Graft Knife"
+face_yaw = 3.1416
 [node name="Bio_Tray_0_0" type="MeshInstance3D" parent="Bio"]
 transform = Transform3D(1.283, 0.000, 0.000, 0.000, 0.120, 0.000, 0.000, 0.000, 15.120, -26.250, 0.900, 2.000)
 mesh = SubResource("mesh_panel")
@@ -1924,38 +1931,6 @@ mesh = SubResource("mesh_panel")
 transform = Transform3D(0.180, 0.000, 0.000, 0.000, 0.500, 0.000, 0.000, 0.000, 0.180, 28.914, 1.900, 0.370)
 mesh = SubResource("mesh_dark")
 
-[node name="Dock_Bolt_0" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.120, 0.000, 0.000, 0.000, 0.060, 0.000, 0.000, 0.000, 0.120, 28.914, 0.050, 1.280)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_1" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.091, 0.000, 0.079, 0.000, 0.060, 0.000, -0.079, 0.000, 0.091, 28.014, 0.050, 2.400)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_2" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.017, 0.000, 0.119, 0.000, 0.060, 0.000, -0.119, 0.000, 0.017, 29.686, 0.050, 3.240)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_3" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(-0.065, 0.000, 0.101, 0.000, 0.060, 0.000, -0.101, 0.000, -0.065, 28.529, 0.050, 4.360)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_4" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(-0.115, 0.000, 0.033, 0.000, 0.060, 0.000, -0.033, 0.000, -0.115, 29.943, 0.050, 5.480)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_5" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(-0.109, 0.000, -0.051, 0.000, 0.060, 0.000, 0.051, 0.000, -0.109, 27.629, 0.050, 6.040)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_6" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(-0.049, 0.000, -0.110, 0.000, 0.060, 0.000, 0.110, 0.000, -0.049, 29.300, 0.050, 6.740)
-mesh = SubResource("mesh_panel")
-
-[node name="Dock_Bolt_7" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.035, 0.000, -0.115, 0.000, 0.060, 0.000, 0.115, 0.000, 0.035, 27.114, 0.050, 7.440)
-mesh = SubResource("mesh_panel")
-
 [node name="Dock_Tether" type="Node3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 25.829, 0.000, 6.880)
 
@@ -2058,6 +2033,16 @@ db = -16
 max_distance = 34
 min_gap = 16
 max_gap = 36
+[node name="Task_Dock" type="Node3D" parent="Dock" groups=["task"]]
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 17.000, 0.000, -1.000)
+script = ExtResource("10_task")
+task_title = "Weld the hull patch"
+room = "DOCK"
+prompt = "Weld the hull patch"
+resource_name = "Hull Plate"
+tool_reward = "Arc Welder"
+face_yaw = 1.5708
+
 [node name="EscapePod" type="Node3D" parent="Dock"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.0, 0.0, 3.2)
 script = ExtResource("13_pod")
@@ -2149,11 +2134,11 @@ transform = Transform3D(5.200, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, 0.000, 
 mesh = SubResource("mesh_panel")
 
 [node name="Dock_ScaffoldFallen" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.055, -4.230, 0.000, 0.192, 1.213, 0.000, 0.000, 0.000, 0.200, 24.800, 1.400, 0.860)
+transform = Transform3D(3.630, 0.000, -1.123, 0.000, 0.160, 0.000, 0.077, 0.000, 0.248, 24.300, 0.100, -4.700)
 mesh = SubResource("mesh_panel")
 
 [node name="Dock_ScaffoldFallen2" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.081, -3.471, 0.000, 0.161, 1.365, -0.094, 0.086, 0.726, 0.177, 26.086, 1.200, 2.960)
+transform = Transform3D(3.108, 0.000, 0.761, 0.000, 0.150, 0.000, -0.057, 0.000, 0.233, 27.300, 0.100, -5.100)
 mesh = SubResource("mesh_panel")
 
 [node name="Dock_CraneRail" type="MeshInstance3D" parent="Dock"]
@@ -2208,7 +2193,7 @@ transform = Transform3D(0.776, 0.000, -0.145, 0.000, 0.900, 0.000, 0.194, 0.000,
 mesh = SubResource("mesh_dark")
 
 [node name="Dock_HullPlateLoose" type="MeshInstance3D" parent="Dock"]
-transform = Transform3D(0.091, -0.347, 0.899, 0.021, 1.761, 0.000, -0.037, 0.140, 2.225, 25.314, 0.900, 5.760)
+transform = Transform3D(1.279, 0.000, -0.784, 0.000, 0.060, 0.000, 0.575, 0.000, 0.938, 21.600, 0.040, -4.900)
 mesh = SubResource("mesh_panel")
 
 [node name="Dock_BodyBag" type="MeshInstance3D" parent="Dock"]
@@ -2448,11 +2433,14 @@ max_distance = 34
 min_gap = 15
 max_gap = 38
 [node name="Task_Reactor" type="Node3D" parent="Reactor" groups=["task"]]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -6.571, 1.000, 25.429)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 6.900, 0.000, 26.400)
 script = ExtResource("10_task")
 task_title = "Restart the coolant loop"
 room = "REACTOR"
 prompt = "Restart the coolant loop"
+resource_name = "Coolant Cell"
+tool_reward = "Fuse Puller"
+face_yaw = -1.5708
 [node name="Reactor_DeadConsole" type="MeshInstance3D" parent="Reactor"]
 transform = Transform3D(1.426, 0.360, 0.221, -0.599, 0.927, 0.000, -0.409, -0.103, 0.769, -7.143, 0.500, 24.857)
 mesh = SubResource("mesh_panel")
@@ -2849,3 +2837,7 @@ resource_name = "Panel Latch"
 amount = 2
 interact_radius = 2.4
 room = "REACTOR"
+
+
+[node name="ShipDetail" type="Node3D" parent="."]
+script = ExtResource("15_ship")

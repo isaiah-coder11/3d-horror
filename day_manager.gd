@@ -19,6 +19,9 @@ var _fill: StyleBoxFlat
 var _status: Label
 var _prompt: Label
 var _banner: Label
+var _task_list: VBoxContainer
+var _tool_list: VBoxContainer
+var _side_sig := "<none>"
 var _banner_timer := 0.0
 var _nearest: Node = null
 var _ending := false
@@ -92,6 +95,7 @@ func _refresh() -> void:
 	_status.text = "DAY %d     %s     TASKS %d/%d     PARTS %d" % [day, _clock(), _completed(), _tasks.size(), _carried()]
 	if integrity <= 0:
 		_status.text += "     CRITICAL"
+	_refresh_side()
 
 
 func _integrity_color() -> Color:
@@ -222,6 +226,127 @@ func _build_hud() -> void:
 	_prompt = _make_label("", 16, Color(1, 0.97, 0.86))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bcol.add_child(_prompt)
+
+	# Left: the day's jobs, each with the parts it hands over.
+	var task_col := _make_side_panel(root, true, 300)
+	task_col.add_child(_make_label("TASKS", 14, Color(0.93, 0.71, 0.36)))
+	_task_list = VBoxContainer.new()
+	_task_list.add_theme_constant_override("separation", 9)
+	_task_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	task_col.add_child(_task_list)
+
+	# Right: every tool the suit is carrying.
+	var tool_col := _make_side_panel(root, false, 200)
+	tool_col.add_child(_make_label("TOOLS", 14, Color(0.55, 0.79, 1.0)))
+	_tool_list = VBoxContainer.new()
+	_tool_list.add_theme_constant_override("separation", 5)
+	_tool_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tool_col.add_child(_tool_list)
+
+
+# ------------------------------------------------- side panels: tasks + tools
+
+## Left panel lists the day's jobs and the parts each one hands over, right
+## panel lists the tools the suit is carrying. Both are rebuilt only when
+## something actually changed, so the per-frame HUD refresh stays cheap.
+func _refresh_side() -> void:
+	var sig := ""
+	for task in _tasks:
+		sig += "%s:%d;" % [str(task.get("task_title")), 1 if task.is_done() else 0]
+	for tool_name in _tools():
+		sig += str(tool_name) + ","
+	if sig == _side_sig:
+		return
+	_side_sig = sig
+	_rebuild_tasks()
+	_rebuild_tools()
+
+
+func _rebuild_tasks() -> void:
+	_clear(_task_list)
+	if _tasks.is_empty():
+		_task_list.add_child(_make_label("no jobs posted", 13, Color(0.5, 0.54, 0.62)))
+		return
+
+	for task in _tasks:
+		var done: bool = task.is_done()
+		var row := VBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+		var title := _make_label("%s  %s" % ["[x]" if done else "[ ]", str(task.get("task_title"))],
+			13, Color(0.55, 0.92, 0.62) if done else Color(0.95, 0.89, 0.79))
+		row.add_child(title)
+
+		var part_name := str(task.get("resource_name"))
+		if not part_name.is_empty():
+			var need := _make_label("         %d x %s" % [int(task.get("reward_parts")), part_name],
+				12, Color(0.4, 0.52, 0.66) if done else Color(0.56, 0.76, 1.0))
+			row.add_child(need)
+
+		_task_list.add_child(row)
+
+
+func _rebuild_tools() -> void:
+	_clear(_tool_list)
+	var held := _tools()
+	if held.is_empty():
+		_tool_list.add_child(_make_label("empty handed", 13, Color(0.5, 0.54, 0.62)))
+		return
+	for tool_name in held:
+		_tool_list.add_child(_make_label("-  %s" % str(tool_name), 13, Color(0.63, 0.83, 1.0)))
+
+
+func _tools() -> Array:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return []
+	var held: Variant = player.get("tools")
+	if held is Array:
+		return held
+	return []
+
+
+func _clear(box: VBoxContainer) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+
+
+func _make_side_panel(root: Control, on_left: bool, width: int) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	panel.name = "TasksPanel" if on_left else "ToolsPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.custom_minimum_size = Vector2(width, 0)
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.05, 0.07, 0.74)
+	style.border_color = Color(0.3, 0.36, 0.44, 0.85)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 13
+	style.content_margin_right = 13
+	style.content_margin_top = 10
+	style.content_margin_bottom = 11
+	panel.add_theme_stylebox_override("panel", style)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(col)
+	root.add_child(panel)
+
+	if on_left:
+		panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		panel.offset_left = 22
+		panel.offset_right = 22 + width
+	else:
+		panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		panel.offset_left = -(22 + width)
+		panel.offset_right = -22
+	panel.offset_top = 26
+	panel.offset_bottom = 26  # the panel grows downward to fit its rows
+	return col
 
 
 func _make_label(text: String, size: int, color: Color) -> Label:
