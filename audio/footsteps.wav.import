@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://becku0r6fmm5l"
-path="res://.godot/imported/hull_groan.wav-a171ae3928500f252e70ec58a67bb1ad.sample"
+uid="uid://csr2u63tdpn2f"
+path="res://.godot/imported/footsteps.wav-e291d4e8b3f711b92549adae6b547647.sample"
 
 [deps]
 
-source_file="res://audio/hull_groan.wav"
-dest_files=["res://.godot/imported/hull_groan.wav-a171ae3928500f252e70ec58a67bb1ad.sample"]
+source_file="res://audio/footsteps.wav"
+dest_files=["res://.godot/imported/footsteps.wav-e291d4e8b3f711b92549adae6b547647.sample"]
 
 [params]
 

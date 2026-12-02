@@ -1,4 +1,4 @@
-[gd_scene load_steps=161 format=3 uid="uid://cler5sfi7305n"]
+[gd_scene load_steps=177 format=3 uid="uid://cler5sfi7305n"]
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="Script" path="res://flicker.gd" id="2_flicker"]
 [ext_resource type="Script" path="res://ambience.gd" id="3_ambience"]
@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://resource_locker.gd" id="14_locker"]
 [ext_resource type="Script" path="res://ship_detail.gd" id="15_ship"]
 [ext_resource type="Shader" path="res://vignette.gdshader" id="16_vig"]
+[ext_resource type="Script" path="res://monster_director.gd" id="17_monster"]
 
 [sub_resource type="StandardMaterial3D" id="mat_hull"]
 albedo_color = Color(0.2, 0.22, 0.26, 1)
@@ -371,8 +372,8 @@ size = Vector3(1.3, 0.25, 1.3)
 background_mode = 1
 background_color = Color(0.004, 0.006, 0.012, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.14, 0.18, 0.3, 1)
-ambient_light_energy = 0.08
+ambient_light_color = Color(0.1, 0.13, 0.22, 1)
+ambient_light_energy = 0.012
 glow_enabled = true
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_it7on"]
@@ -521,6 +522,51 @@ shader_parameter/inner_radius = 0.2
 shader_parameter/outer_radius = 0.58
 shader_parameter/strength = 0.97
 
+[sub_resource type="BoxShape3D" id="shp_win_Spine_low"]
+size = Vector3(0.4, 1.5, 20.5)
+
+[sub_resource type="BoxShape3D" id="shp_win_Spine_high"]
+size = Vector3(0.4, 1.3, 20.5)
+
+[sub_resource type="BoxShape3D" id="shp_win_Spine_a"]
+size = Vector3(0.4, 1.6, 13.6)
+
+[sub_resource type="BoxShape3D" id="shp_win_Spine_b"]
+size = Vector3(0.4, 1.6, 1.5)
+
+[sub_resource type="BoxShape3D" id="shp_win_Spine_glass"]
+size = Vector3(0.12, 1.6, 5.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_low"]
+size = Vector3(14, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_high"]
+size = Vector3(14, 1.8, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_a"]
+size = Vector3(1.5, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_b"]
+size = Vector3(6.5, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_glass"]
+size = Vector3(6, 1.6, 0.12)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_low"]
+size = Vector3(18, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_high"]
+size = Vector3(18, 3.5, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_a"]
+size = Vector3(5, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_b"]
+size = Vector3(7, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_glass"]
+size = Vector3(6, 1.6, 0.12)
+
 [node name="Node3D" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -532,6 +578,9 @@ script = ExtResource("8_props")
 
 [node name="DayManager" type="Node" parent="."]
 script = ExtResource("9_day")
+
+[node name="MonsterDirector" type="Node" parent="." groups=["director"]]
+script = ExtResource("17_monster")
 [node name="Ship" type="StaticBody3D" parent="."]
 physics_material_override = SubResource("PhysicsMaterial_it7on")
 
@@ -547,12 +596,258 @@ mesh = SubResource("mesh_hull")
 [node name="Col_Ceil_Spine" type="CollisionShape3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, 0)
 shape = SubResource("shp_0")
-[node name="Wall_Spine_W1" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.4, 0, 0, 0, 4.4, 0, 0, 0, 20.5, -4.2, 2.2, -9.75)
+[node name="Wall_Spine_Low" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.4, 0, 0, 0, 1.5, 0, 0, 0, 20.5, -4.2, 0.75, -3.7)
 mesh = SubResource("mesh_hull")
-[node name="Col_Wall_Spine_W1" type="CollisionShape3D" parent="Ship"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.2, -9.75)
-shape = SubResource("shp_1")
+
+[node name="Col_Wall_Spine_Low" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.75, -3.7)
+shape = SubResource("shp_win_Spine_low")
+
+[node name="Wall_Spine_High" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.4, 0, 0, 0, 1.3, 0, 0, 0, 20.5, -4.2, 3.75, -3.7)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Spine_High" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 3.75, -3.7)
+shape = SubResource("shp_win_Spine_high")
+
+[node name="Wall_Spine_A" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.4, 0, 0, 0, 1.6, 0, 0, 0, 13.6, -4.2, 2.3, -13.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Spine_A" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.3, -13.2)
+shape = SubResource("shp_win_Spine_a")
+
+[node name="Wall_Spine_B" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.4, 0, 0, 0, 1.6, 0, 0, 0, 1.5, -4.2, 2.3, -0.25)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Spine_B" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.3, -0.25)
+shape = SubResource("shp_win_Spine_b")
+
+[node name="Window_Spine_Glass" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.06, 0, 0, 0, 1.6, 0, 0, 0, 5.4, -4.11, 2.3, -3.7)
+mesh = SubResource("mesh_glass")
+
+[node name="Col_Window_Spine_Glass" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.11, 2.3, -3.7)
+shape = SubResource("shp_win_Spine_glass")
+
+[node name="Window_Spine_Sill" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.3, 0, 0, 0, 0.14, 0, 0, 0, 5.6, -4.05, 1.43, -3.7)
+mesh = SubResource("mesh_panel")
+
+[node name="Window_Spine_Mullion" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.16, 0, 0, 0, 1.6, 0, 0, 0, 0.12, -4.14, 2.3, -3.7)
+mesh = SubResource("mesh_panel")
+
+[node name="Star_Spine_0" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, -10.959, 1.777, -6.876)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_1" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -15.302, 1.398, -3.018)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_2" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -14.123, 1.998, -1.089)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_3" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -11.054, 3.238, -2.345)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_4" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, -10.901, 4.064, -7.604)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_5" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -17.121, 3.742, -2.731)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_6" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -14.75, 3.362, -0.823)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_7" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -14.419, 4.341, -6.179)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Spine_8" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -14.066, 3.483, -3.5)
+mesh = SubResource("mesh_light")
+
+[node name="Wall_Bio_Low" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(14, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -23.5, 0.8, -7.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Bio_Low" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.8, -7.2)
+shape = SubResource("shp_win_Bio_low")
+
+[node name="Wall_Bio_High" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(14, 0, 0, 0, 1.8, 0, 0, 0, 0.4, -23.5, 4.1, -7.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Bio_High" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 4.1, -7.2)
+shape = SubResource("shp_win_Bio_high")
+
+[node name="Wall_Bio_A" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(1.5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -27.25, 2.4, -7.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Bio_A" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.25, 2.4, -7.2)
+shape = SubResource("shp_win_Bio_a")
+
+[node name="Wall_Bio_B" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(6.5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -17.25, 2.4, -7.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Bio_B" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.25, 2.4, -7.2)
+shape = SubResource("shp_win_Bio_b")
+
+[node name="Window_Bio_Glass" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(6, 0, 0, 0, 1.6, 0, 0, 0, 0.06, -23.5, 2.4, -7.11)
+mesh = SubResource("mesh_glass")
+
+[node name="Col_Window_Bio_Glass" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 2.4, -7.11)
+shape = SubResource("shp_win_Bio_glass")
+
+[node name="Window_Bio_Sill" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(6.2, 0, 0, 0, 0.14, 0, 0, 0, 0.3, -23.5, 1.53, -7.05)
+mesh = SubResource("mesh_panel")
+
+[node name="Window_Bio_Mullion" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.12, 0, 0, 0, 1.6, 0, 0, 0, 0.16, -23.5, 2.4, -7.14)
+mesh = SubResource("mesh_panel")
+
+[node name="Star_Bio_0" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, -19.541, 2.728, -17.902)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_1" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -26.637, 1.192, -20.016)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_2" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -25.139, 2.7, -17.154)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_3" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, -22.426, 3.149, -16.309)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_4" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -25.366, 3.392, -17.208)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_5" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -24.91, 2.405, -18.27)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_6" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -19.251, 2.738, -18.067)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_7" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -23.858, 3.983, -18.911)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Bio_8" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -22.421, 2.847, -18.146)
+mesh = SubResource("mesh_light")
+
+[node name="Wall_Dock_Low" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(18, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 22, 0.8, 8.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Dock_Low" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.8, 8.2)
+shape = SubResource("shp_win_Dock_low")
+
+[node name="Wall_Dock_High" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(18, 0, 0, 0, 3.5, 0, 0, 0, 0.4, 22, 4.95, 8.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Dock_High" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 4.95, 8.2)
+shape = SubResource("shp_win_Dock_high")
+
+[node name="Wall_Dock_A" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 16.5, 2.4, 8.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Dock_A" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 2.4, 8.2)
+shape = SubResource("shp_win_Dock_a")
+
+[node name="Wall_Dock_B" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(7, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 28.5, 2.4, 8.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Dock_B" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 2.4, 8.2)
+shape = SubResource("shp_win_Dock_b")
+
+[node name="Window_Dock_Glass" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(6, 0, 0, 0, 1.6, 0, 0, 0, 0.06, 22, 2.4, 8.11)
+mesh = SubResource("mesh_glass")
+
+[node name="Col_Window_Dock_Glass" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.4, 8.11)
+shape = SubResource("shp_win_Dock_glass")
+
+[node name="Window_Dock_Sill" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(6.2, 0, 0, 0, 0.14, 0, 0, 0, 0.3, 22, 1.53, 8.05)
+mesh = SubResource("mesh_panel")
+
+[node name="Window_Dock_Mullion" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.12, 0, 0, 0, 1.6, 0, 0, 0, 0.16, 22, 2.4, 8.14)
+mesh = SubResource("mesh_panel")
+
+[node name="Star_Dock_0" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 24.953, 2.423, 20.679)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_1" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 20.926, 3.06, 14.311)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_2" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 18.855, 1.867, 17.823)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_3" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, 18.927, 1.771, 20.193)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_4" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, 19.917, 1.571, 17.225)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_5" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, 19.812, 4.067, 20.696)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_6" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, 18.42, 2.023, 14.942)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_7" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, 20.975, 1.247, 20.137)
+mesh = SubResource("mesh_light")
+
+[node name="Star_Dock_8" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, 26.138, 1.964, 15.584)
+mesh = SubResource("mesh_light")
+
 [node name="Wall_Spine_W2" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(0.4, 0, 0, 0, 4.4, 0, 0, 0, 16.5, -4.2, 2.2, 11.75)
 mesh = SubResource("mesh_hull")
@@ -715,12 +1010,6 @@ mesh = SubResource("mesh_hull")
 [node name="Col_Wall_Bio_W" type="CollisionShape3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.2, 2.5, 2)
 shape = SubResource("shp_14")
-[node name="Wall_Bio_N" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(14, 0, 0, 0, 5, 0, 0, 0, 0.4, -21, 2.5, -7.2)
-mesh = SubResource("mesh_hull")
-[node name="Col_Wall_Bio_N" type="CollisionShape3D" parent="Ship"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 2.5, -7.2)
-shape = SubResource("shp_15")
 [node name="Wall_Bio_S" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(14, 0, 0, 0, 5, 0, 0, 0, 0.4, -21, 2.5, 11.2)
 mesh = SubResource("mesh_hull")
@@ -762,12 +1051,6 @@ transform = Transform3D(18, 0, 0, 0, 6.7, 0, 0, 0, 0.4, 23, 3.35, -6.2)
 mesh = SubResource("mesh_hull")
 [node name="Col_Wall_Dock_N" type="CollisionShape3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 3.35, -6.2)
-shape = SubResource("shp_19")
-[node name="Wall_Dock_S" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(18, 0, 0, 0, 6.7, 0, 0, 0, 0.4, 23, 3.35, 8.2)
-mesh = SubResource("mesh_hull")
-[node name="Col_Wall_Dock_S" type="CollisionShape3D" parent="Ship"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 3.35, 8.2)
 shape = SubResource("shp_19")
 [node name="Wall_Dock_W1" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(0.4, 0, 0, 0, 6.7, 0, 0, 0, 6.5, 13.8, 3.35, -2.75)
@@ -1005,10 +1288,10 @@ mesh = SubResource("mesh_light")
 [node name="Spine_Lamp_0" type="OmniLight3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 3.850, -16.364)
 light_color = Color(0.72, 0.86, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.945
 script = ExtResource("2_flicker")
-base_energy= 0.49
+base_energy = 0.059
 phase = 0
 flicker_rate = 5.5
 depth = 0.25
@@ -1020,10 +1303,10 @@ mesh = SubResource("mesh_light")
 [node name="Spine_Lamp_1" type="OmniLight3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 3.850, -8.182)
 light_color = Color(0.72, 0.86, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.945
 script = ExtResource("2_flicker")
-base_energy= 0.49
+base_energy = 0.059
 phase = 0.7
 flicker_rate = 5.5
 depth = 0.25
@@ -1035,10 +1318,10 @@ mesh = SubResource("mesh_light")
 [node name="Spine_Lamp_2" type="OmniLight3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 3.850, 0.000)
 light_color = Color(0.72, 0.86, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.945
 script = ExtResource("2_flicker")
-base_energy= 0.49
+base_energy = 0.059
 phase = 1.4
 flicker_rate = 5.5
 depth = 0.25
@@ -1050,10 +1333,10 @@ mesh = SubResource("mesh_light")
 [node name="Spine_Lamp_3" type="OmniLight3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 3.850, 8.182)
 light_color = Color(0.72, 0.86, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.945
 script = ExtResource("2_flicker")
-base_energy= 0.49
+base_energy = 0.059
 phase = 2.1
 flicker_rate = 5.5
 depth = 0.25
@@ -1065,10 +1348,10 @@ mesh = SubResource("mesh_light")
 [node name="Spine_Lamp_4" type="OmniLight3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 3.850, 16.364)
 light_color = Color(0.72, 0.86, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.945
 script = ExtResource("2_flicker")
-base_energy= 0.49
+base_energy = 0.059
 phase = 2.8
 flicker_rate = 5.5
 depth = 0.25
@@ -1186,14 +1469,6 @@ light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
 
-[node name="Audio_Scurry_Vent" type="AudioStreamPlayer3D" parent="Spine"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 3.467, 1.900, 12.000)
-script = ExtResource("3_ambience")
-path = "res://audio/scurry.wav"
-db = -16
-max_distance = 34
-min_gap = 12
-max_gap = 30
 [node name="Spine_Smear_0" type="MeshInstance3D" parent="Spine"]
 transform = Transform3D(0.733, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, 0.000, 5.818, 0.533, 0.055, 10.909)
 mesh = SubResource("mesh_blood")
@@ -1224,15 +1499,6 @@ script = ExtResource("3_ambience")
 path = "res://audio/ambience_spine.wav"
 db = -10
 max_distance = 26
-
-[node name="Audio_Spine_Groans" type="AudioStreamPlayer3D" parent="Spine"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.700, -12.727)
-script = ExtResource("3_ambience")
-path = "res://audio/hull_groan.wav"
-db = -6
-max_distance = 30
-min_gap = 9
-max_gap = 22
 
 [node name="Audio_Spine_Knocks" type="AudioStreamPlayer3D" parent="Spine"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.700, 12.727)
@@ -1517,10 +1783,10 @@ mesh = SubResource("mesh_panel")
 [node name="Lamp_Cockpit_1" type="OmniLight3D" parent="Cockpit"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 4.100, -21.600)
 light_color = Color(0.62, 0.78, 1, 1)
-light_energy= 0.315
+light_energy = 0.038
 omni_range= 8.84
 script = ExtResource("2_flicker")
-base_energy= 0.315
+base_energy = 0.038
 phase = 0.35
 flicker_rate = 1.1
 depth = 0.1
@@ -1529,10 +1795,10 @@ dropout_chance = 0.0
 [node name="Lamp_Cockpit_2" type="OmniLight3D" parent="Cockpit"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 4.100, -21.400)
 light_color = Color(0.62, 0.78, 1, 1)
-light_energy= 0.175
+light_energy = 0.030
 omni_range= 8.84
 script = ExtResource("2_flicker")
-base_energy= 0.175
+base_energy = 0.030
 phase = 1.9
 flicker_rate = 1.1
 depth = 0.1
@@ -1541,10 +1807,10 @@ dropout_chance = 0.0
 [node name="Lamp_Cockpit_Emergency" type="OmniLight3D" parent="Cockpit"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -7.040, 3.900, -23.000)
 light_color = Color(1, 0.14, 0.1, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 7.735
 script = ExtResource("2_flicker")
-base_energy= 0.42
+base_energy = 0.050
 phase = 0.0
 flicker_rate = 1.4
 
@@ -1608,14 +1874,6 @@ light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
 
-[node name="Audio_Scurry_Bio" type="AudioStreamPlayer3D" parent="Bio"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -23.917, 1.300, -4.480)
-script = ExtResource("3_ambience")
-path = "res://audio/scurry.wav"
-db = -16
-max_distance = 34
-min_gap = 14
-max_gap = 34
 [node name="Task_Bio" type="Node3D" parent="Bio" groups=["task"]]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -19.300, 0.000, 6.600)
 script = ExtResource("10_task")
@@ -1821,10 +2079,10 @@ mesh = SubResource("mesh_light")
 [node name="Bio_GrowLamp_2" type="OmniLight3D" parent="Bio"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -20.650, 3.200, 2.000)
 light_color = Color(0.5, 1, 0.45, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 6.078
 script = ExtResource("2_flicker")
-base_energy= 0.42
+base_energy = 0.050
 phase = 0.9
 flicker_rate = 1.2
 depth = 0.3
@@ -1867,10 +2125,10 @@ mesh = SubResource("mesh_fog")
 [node name="Lamp_Bio_1" type="OmniLight3D" parent="Bio"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -21.000, 4.300, -3.400)
 light_color = Color(0.6, 1, 0.6, 1)
-light_energy= 0.28
+light_energy = 0.034
 omni_range= 7.735
 script = ExtResource("2_flicker")
-base_energy= 0.28
+base_energy = 0.034
 phase = 2.4
 flicker_rate = 3.0
 
@@ -1880,15 +2138,6 @@ script = ExtResource("3_ambience")
 path = "res://audio/ambience_bio.wav"
 db = -9
 max_distance = 30
-
-[node name="Audio_Bio_Drips" type="AudioStreamPlayer3D" parent="Bio"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -24.500, 2.600, 5.600)
-script = ExtResource("3_ambience")
-path = "res://audio/drips.wav"
-db = -7
-max_distance = 30
-min_gap = 3
-max_gap = 9
 
 [node name="Dock" type="Node3D" parent="."]
 
@@ -2034,14 +2283,6 @@ light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
 
-[node name="Audio_Scurry_Dock" type="AudioStreamPlayer3D" parent="Dock"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 16.829, 1.300, 6.040)
-script = ExtResource("3_ambience")
-path = "res://audio/scurry.wav"
-db = -16
-max_distance = 34
-min_gap = 16
-max_gap = 36
 [node name="Task_Dock" type="Node3D" parent="Dock" groups=["task"]]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 17.000, 0.000, -1.000)
 script = ExtResource("10_task")
@@ -2056,7 +2297,7 @@ cost_amount = 3
 [node name="EscapePod" type="Node3D" parent="Dock"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.0, 0.0, 3.2)
 script = ExtResource("13_pod")
-parts_needed = 30
+parts_needed = 96
 interact_radius = 3.4
 room = "ESCAPE DOCK"
 [node name="Dock_PodSection_0" type="MeshInstance3D" parent="Dock"]
@@ -2258,10 +2499,10 @@ omni_range= 6.63
 [node name="Lamp_Dock_Work1" type="OmniLight3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 21.714, 4.600, -3.200)
 light_color = Color(0.8, 0.9, 1, 1)
-light_energy= 0.525
+light_energy = 0.063
 omni_range= 11.05
 script = ExtResource("2_flicker")
-base_energy= 0.525
+base_energy = 0.063
 phase = 0.45
 
 [node name="Dock_WorkLightStand" type="MeshInstance3D" parent="Dock"]
@@ -2271,29 +2512,24 @@ mesh = SubResource("mesh_dark")
 [node name="Lamp_Dock_Work2" type="OmniLight3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 29.429, 4.400, 5.200)
 light_color = Color(0.75, 0.88, 1, 1)
-light_energy= 0.385
+light_energy = 0.046
 omni_range= 9.945
 script = ExtResource("2_flicker")
-base_energy= 0.385
+base_energy = 0.046
 phase = 1.6
 
 [node name="Dock_Strobe" type="Node3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 23.000, 6.100, 1.000)
 script = ExtResource("4_strobe")
 pulse_rate = 0.9
+peak_energy = 0.55
+base_glow = 0.06
 
 [node name="Dock_StrobeLight" type="OmniLight3D" parent="Dock/Dock_Strobe"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 10.143, -0.200, -0.400)
 light_color = Color(1, 0.1, 0.06, 1)
 light_energy = 0
 omni_range= 13.26
-
-[node name="Audio_Dock_Siren" type="AudioStreamPlayer3D" parent="Dock"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 23.000, 3.000, 1.000)
-script = ExtResource("3_ambience")
-path = "res://audio/siren.wav"
-db = -8
-max_distance = 30
 
 [node name="Audio_Dock_Ambience" type="AudioStreamPlayer3D" parent="Dock"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 23.000, 3.000, 1.000)
@@ -2343,10 +2579,10 @@ mesh = SubResource("mesh_core")
 [node name="Reactor_CoreLight" type="OmniLight3D" parent="Reactor"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 1.600, 28.143)
 light_color = Color(1, 0.5, 0.16, 1)
-light_energy= 0.84
+light_energy = 0.101
 omni_range= 14.365
 script = ExtResource("2_flicker")
-base_energy= 0.84
+base_energy = 0.101
 phase = 0.2
 flicker_rate = 1.6
 depth = 0.2
@@ -2434,14 +2670,6 @@ light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
 
-[node name="Audio_Scurry_Reactor" type="AudioStreamPlayer3D" parent="Reactor"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 5.714, 1.400, 33.714)
-script = ExtResource("3_ambience")
-path = "res://audio/scurry.wav"
-db = -16
-max_distance = 34
-min_gap = 15
-max_gap = 38
 [node name="Task_Reactor" type="Node3D" parent="Reactor" groups=["task"]]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 6.900, 0.000, 26.400)
 script = ExtResource("10_task")
@@ -2499,6 +2727,8 @@ mesh = SubResource("mesh_fog")
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 8.800, 28.143)
 script = ExtResource("4_strobe")
 pulse_rate = 0.6
+peak_energy = 0.55
+base_glow = 0.06
 
 [node name="Reactor_StrobeLight" type="OmniLight3D" parent="Reactor/Reactor_Strobe"]
 transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, -0.250, 4.571)
@@ -2518,13 +2748,6 @@ transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 
 script = ExtResource("3_ambience")
 path = "res://audio/reactor_hum.wav"
 db = -8
-max_distance = 30
-
-[node name="Audio_Reactor_Siren" type="AudioStreamPlayer3D" parent="Reactor"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 5.000, 28.143)
-script = ExtResource("3_ambience")
-path = "res://audio/siren.wav"
-db = -12
 max_distance = 30
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." groups=["player"]]
@@ -2554,10 +2777,43 @@ script = ExtResource("12_torch")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D"]
 mesh = SubResource("CapsuleMesh_it7on")
 
+[node name="SuitAudio" type="Node3D" parent="CharacterBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="Audio_Scurry_Far" type="AudioStreamPlayer3D" parent="CharacterBody3D/SuitAudio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.000, 0.000)
+script = ExtResource("3_ambience")
+path = "res://audio/scurry.wav"
+db = -12
+min_gap = 35
+max_gap = 90
+
+[node name="Audio_Clang_Far" type="AudioStreamPlayer3D" parent="CharacterBody3D/SuitAudio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.000, 0.000)
+script = ExtResource("3_ambience")
+path = "res://audio/clang.wav"
+db = -14
+min_gap = 120
+max_gap = 180
+
+[node name="Audio_RadioStatic" type="AudioStreamPlayer3D" parent="CharacterBody3D/SuitAudio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.000, 0.000)
+script = ExtResource("3_ambience")
+path = "res://audio/radio_static.wav"
+db = -32
+
+[node name="Audio_Footsteps_Far" type="AudioStreamPlayer3D" parent="CharacterBody3D/SuitAudio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.000, 0.000, 0.000)
+script = ExtResource("3_ambience")
+path = "res://audio/footsteps.wav"
+db = -16
+min_gap = 900
+max_gap = 900
+
 [node name="Lamp_Bio_Ceiling_0" type="OmniLight3D" parent="Bio"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 4.6, -3)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.35
 
 [node name="Lamp_Bio_Ceiling_0_Housing" type="MeshInstance3D" parent="Bio"]
@@ -2566,7 +2822,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Bio_Ceiling_1" type="OmniLight3D" parent="Bio"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 4.6, 7)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.49
+light_energy = 0.059
 omni_range= 9.35
 
 [node name="Lamp_Bio_Ceiling_1_Housing" type="MeshInstance3D" parent="Bio"]
@@ -2575,7 +2831,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Bio_Ceiling_2" type="OmniLight3D" parent="Bio"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 4.6, 2)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.455
+light_energy = 0.055
 omni_range= 8.5
 
 [node name="Lamp_Bio_Ceiling_2_Housing" type="MeshInstance3D" parent="Bio"]
@@ -2584,7 +2840,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Dock_Ceiling_0" type="OmniLight3D" parent="Dock"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 6.4, -2)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.525
+light_energy = 0.063
 omni_range= 11.9
 
 [node name="Lamp_Dock_Ceiling_0_Housing" type="MeshInstance3D" parent="Dock"]
@@ -2593,7 +2849,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Dock_Ceiling_1" type="OmniLight3D" parent="Dock"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 6.4, 4)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.525
+light_energy = 0.063
 omni_range= 11.9
 
 [node name="Lamp_Dock_Ceiling_1_Housing" type="MeshInstance3D" parent="Dock"]
@@ -2602,7 +2858,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Reactor_Ceiling_0" type="OmniLight3D" parent="Reactor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 8.9, 24)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.525
+light_energy = 0.063
 omni_range= 13.6
 
 [node name="Lamp_Reactor_Ceiling_0_Housing" type="MeshInstance3D" parent="Reactor"]
@@ -2611,7 +2867,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Reactor_Ceiling_1" type="OmniLight3D" parent="Reactor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 8.9, 24)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.525
+light_energy = 0.063
 omni_range= 13.6
 
 [node name="Lamp_Reactor_Ceiling_1_Housing" type="MeshInstance3D" parent="Reactor"]
@@ -2620,7 +2876,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Reactor_Ceiling_2" type="OmniLight3D" parent="Reactor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.9, 34)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.525
+light_energy = 0.063
 omni_range= 13.6
 
 [node name="Lamp_Reactor_Ceiling_2_Housing" type="MeshInstance3D" parent="Reactor"]
@@ -2629,7 +2885,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Cockpit_Ceiling_W" type="OmniLight3D" parent="Cockpit"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 4.2, -22.5)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 7.65
 
 [node name="Lamp_Cockpit_Ceiling_W_Housing" type="MeshInstance3D" parent="Cockpit"]
@@ -2638,7 +2894,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_Cockpit_Ceiling_E" type="OmniLight3D" parent="Cockpit"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 4.2, -22.5)
 light_color = Color(0.8, 0.88, 1, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 7.65
 
 [node name="Lamp_Cockpit_Ceiling_E_Housing" type="MeshInstance3D" parent="Cockpit"]
@@ -2647,7 +2903,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_BioHall_0" type="OmniLight3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 2.55, 2)
 light_color = Color(1, 0.9, 0.76, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 5.525
 
 [node name="Lamp_BioHall_0_Housing" type="MeshInstance3D" parent="Ship"]
@@ -2656,7 +2912,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_BioHall_1" type="OmniLight3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 2.55, 2)
 light_color = Color(1, 0.9, 0.76, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 5.525
 
 [node name="Lamp_BioHall_1_Housing" type="MeshInstance3D" parent="Ship"]
@@ -2665,7 +2921,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_DockHall_0" type="OmniLight3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2.55, 2)
 light_color = Color(1, 0.9, 0.76, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 5.525
 
 [node name="Lamp_DockHall_0_Housing" type="MeshInstance3D" parent="Ship"]
@@ -2674,7 +2930,7 @@ mesh = SubResource("mesh_light")
 [node name="Lamp_DockHall_1" type="OmniLight3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 2.55, 2)
 light_color = Color(1, 0.9, 0.76, 1)
-light_energy= 0.42
+light_energy = 0.050
 omni_range= 5.525
 
 [node name="Lamp_DockHall_1_Housing" type="MeshInstance3D" parent="Ship"]
@@ -2685,9 +2941,9 @@ mesh = SubResource("mesh_light")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 3.9, -12.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 0.0
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_Spine_N_Light" type="OmniLight3D" parent="Spine/Alarm_Spine_N"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2697,9 +2953,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 3.9, 12.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 0.55
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_Spine_S_Light" type="OmniLight3D" parent="Spine/Alarm_Spine_S"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2709,9 +2965,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.0, 2.4, 2.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 1.1
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_BioHall_Light" type="OmniLight3D" parent="Ship/Alarm_BioHall"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2721,9 +2977,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.0, 2.4, 2.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 1.65
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_DockHall_Light" type="OmniLight3D" parent="Ship/Alarm_DockHall"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2733,9 +2989,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.0, 4.5, 2.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 0.3
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_Bio_Light" type="OmniLight3D" parent="Bio/Alarm_Bio"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2745,9 +3001,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.5, 6.0, -3.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 0.85
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_Dock_Light" type="OmniLight3D" parent="Dock/Alarm_Dock"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2757,9 +3013,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.6, 8.9, 22.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 1.4
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_Reactor_Light" type="OmniLight3D" parent="Reactor/Alarm_Reactor"]
 light_color = Color(1, 0.13, 0.09, 1)
@@ -2769,9 +3025,9 @@ omni_range= 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 4.1, -23.0)
 script = ExtResource("4_strobe")
 pulse_rate = 0.8
-peak_energy= 0.99
+peak_energy = 0.55
 phase = 1.95
-base_glow= 0.099
+base_glow = 0.06
 
 [node name="Alarm_Cockpit_Light" type="OmniLight3D" parent="Cockpit/Alarm_Cockpit"]
 light_color = Color(1, 0.13, 0.09, 1)

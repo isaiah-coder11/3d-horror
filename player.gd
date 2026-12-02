@@ -24,6 +24,7 @@ var parts := 0                            # escape-pod parts carried to the dock
 var materials: Dictionary = {}            # scavenged material name -> how many
 var tools: Array[String] = ["Suit Lamp", "Multi-tool"]
 var _was_on_floor := true
+var frozen := false   # true while the thing has hold of the suit, or the run is over
 
 
 func _ready() -> void:
@@ -32,6 +33,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if frozen:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		_pitch = clampf(_pitch - event.relative.y * mouse_sensitivity, -pitch_limit, pitch_limit)
@@ -43,6 +46,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if frozen:
+		velocity = Vector3.ZERO
+		move_and_slide()
+		return
+
 	var on_floor := is_on_floor()
 	var fall_speed := velocity.y
 
@@ -79,6 +87,15 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < respawn_height:
 		_respawn()
+
+
+## Called by the monster: all control stops and the suit is turned to face it.
+func force_look_at(point: Vector3) -> void:
+	var flat := Vector3(point.x, global_position.y, point.z)
+	if flat.distance_to(global_position) > 0.05:
+		look_at(flat, Vector3.UP)
+	_pitch = 0.0
+	_rig.rotation.x = 0.0
 
 
 func add_tool(tool_name: String) -> void:

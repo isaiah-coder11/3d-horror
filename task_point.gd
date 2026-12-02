@@ -7,7 +7,7 @@ extends Node3D
 @export var room := "ROOM"
 @export var prompt := "Do the job"
 @export var interact_radius := 2.8
-@export var reward_parts := 6   # escape-pod parts handed over when the job is done
+@export var reward_parts := 2   # escape-pod parts handed over when the job is done
 @export var resource_name := "Hull Plate"   # material the job spends (from the lockers)
 @export var cost_amount := 3   # units of that material the job needs before it can be done
 @export var tool_reward := ""   # tool the job leaves in your hands (blank = none)
@@ -42,7 +42,7 @@ func _ready() -> void:
 	_light = OmniLight3D.new()
 	_light.name = "ButtonLight"
 	_light.light_color = AMBER
-	_light.light_energy = 0.7
+	_light.light_energy = 0.12
 	_light.omni_range = 3.2
 	_light.position = Vector3(0, 0.8, 0.4)
 	_pile.add_child(_light)
@@ -211,7 +211,7 @@ func complete() -> void:
 	_mat_led.emission = GREEN
 	_mat_led.emission_energy_multiplier = 1.0
 	_light.light_color = GREEN
-	_light.light_energy = 0.35
+	_light.light_energy = 0.06
 
 
 func reset_task() -> void:
@@ -220,7 +220,7 @@ func reset_task() -> void:
 	_mat_button.emission = AMBER
 	_mat_led.emission = AMBER
 	_light.light_color = AMBER
-	_light.light_energy = 0.7
+	_light.light_energy = 0.12
 
 
 # ---------------------------------------------------------------- materials

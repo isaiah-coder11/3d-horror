@@ -5,7 +5,7 @@ extends Node3D
 @export var trigger_radius := 4.5
 @export var hold_time := 1.6
 @export var cooldown := 6.0
-@export var glow_energy := 0.8
+@export var glow_energy := 0.5
 
 var _eye_meshes: Array[MeshInstance3D] = []
 var _light: OmniLight3D
@@ -16,6 +16,7 @@ var _awake := false
 
 
 func _ready() -> void:
+	add_to_group("vent")
 	for child in get_children():
 		if child is OmniLight3D:
 			_light = child
@@ -47,6 +48,17 @@ func _process(delta: float) -> void:
 		_awake = true
 		_hold = hold_time + randf_range(0.0, 0.8)
 		_set_awake(true)
+
+
+## Called by the monster director so a vent across the room watches for a
+## moment. The eyes and the red glow hold for `duration`, then it goes back to
+## sleep like any other sighting.
+func force_eyes(duration: float) -> void:
+	if _player == null:
+		_player = get_tree().get_first_node_in_group("player")
+	_awake = true
+	_hold = duration
+	_set_awake(true)
 
 
 func _set_awake(on: bool) -> void:

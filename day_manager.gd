@@ -25,9 +25,11 @@ var _side_sig := "<none>"
 var _banner_timer := 0.0
 var _nearest: Node = null
 var _ending := false
+var halted := false   # the shift clock stops while a grab or a run end is on screen
 
 
 func _ready() -> void:
+	add_to_group("day_manager")
 	integrity = starting_integrity
 	time_left = day_length
 	_build_hud()
@@ -43,7 +45,7 @@ func _process(delta: float) -> void:
 		if _banner_timer <= 0.0:
 			_banner.text = ""
 
-	if _ending:
+	if halted or _ending:
 		return
 
 	time_left = maxf(0.0, time_left - delta)
@@ -56,6 +58,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if halted:
+		return
 	if not (event is InputEventKey):
 		return
 	var key := event as InputEventKey
@@ -64,6 +68,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		_nearest = null
 		_prompt.text = ""
 		_refresh()
+
+
+## Called by the monster director: the clock and the E key stop while the thing
+## has hold of the suit, and stay stopped once the run is over.
+func halt() -> void:
+	halted = true
+	_prompt.text = ""
+
+
+func resume() -> void:
+	halted = false
+
+
+## Called by the monster when it lashes out, or when a struggle is broken.
+func damage(amount: int) -> void:
+	integrity = maxi(0, integrity - amount)
+	_refresh()
 
 
 func _update_nearest() -> void:

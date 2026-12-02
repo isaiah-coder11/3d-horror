@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://id2eacp8anj3"
-path="res://.godot/imported/drips.wav-3f81ed3051d8fa734a4bfdcff05bcf21.sample"
+uid="uid://muoglr00ros"
+path="res://.godot/imported/clang.wav-c5e478c2b780c62515f65bc469595927.sample"
 
 [deps]
 
-source_file="res://audio/drips.wav"
-dest_files=["res://.godot/imported/drips.wav-3f81ed3051d8fa734a4bfdcff05bcf21.sample"]
+source_file="res://audio/clang.wav"
+dest_files=["res://.godot/imported/clang.wav-c5e478c2b780c62515f65bc469595927.sample"]
 
 [params]
 

@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## Controls: stand next to it with parts in hand and press E.
 
-@export var parts_needed := 30
+@export var parts_needed := 96   # 8 parts on a perfect day: twelve of them to finish
 @export var interact_radius := 3.4
 @export var room := "ESCAPE DOCK"
 
@@ -24,6 +24,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	add_to_group("interactable")
+	add_to_group("escape_pod")
 	_holo = _make_holo()
 	_solid = _make_solid()
 	_build_pod()
@@ -34,7 +35,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	if not done:
 		rotate_y(delta * 0.15)  # still only a projection: let it turn
-		_glow.light_energy = 1.0 + sin(_t * 2.0) * 0.25
+		_glow.light_energy = 0.15 + sin(_t * 2.0) * 0.04
 
 
 # ------------------------------------------------------------- interaction
@@ -101,55 +102,55 @@ func _build_pod() -> void:
 	base.bottom_radius = 1.55
 	base.height = 0.32
 	base.radial_segments = 24
-	_add_part(base, Vector3(0, 0.18, 0), 5)
+	_add_part(base, Vector3(0, 0.18, 0), 0.17)
 
 	var lower := CylinderMesh.new()
 	lower.top_radius = 1.4
 	lower.bottom_radius = 1.4
 	lower.height = 1.5
 	lower.radial_segments = 24
-	_add_part(lower, Vector3(0, 1.1, 0), 10)
+	_add_part(lower, Vector3(0, 1.1, 0), 0.33)
 
 	var upper := CylinderMesh.new()
 	upper.top_radius = 1.05
 	upper.bottom_radius = 1.4
 	upper.height = 1.3
 	upper.radial_segments = 24
-	_add_part(upper, Vector3(0, 2.5, 0), 15)
+	_add_part(upper, Vector3(0, 2.5, 0), 0.5)
 
 	var nose := CylinderMesh.new()
 	nose.top_radius = 0.12
 	nose.bottom_radius = 1.05
 	nose.height = 1.1
 	nose.radial_segments = 20
-	_add_part(nose, Vector3(0, 3.7, 0), 20)
+	_add_part(nose, Vector3(0, 3.7, 0), 0.67)
 
 	for i in 3:
 		var fin := BoxMesh.new()
 		fin.size = Vector3(0.14, 1.1, 1.0)
 		var angle := TAU * i / 3.0
-		var fin_node := _add_part(fin, Vector3(cos(angle) * 1.5, 0.75, sin(angle) * 1.5), 25)
+		var fin_node := _add_part(fin, Vector3(cos(angle) * 1.5, 0.75, sin(angle) * 1.5), 0.83)
 		fin_node.rotation.y = -angle
 
 	var hatch := BoxMesh.new()
 	hatch.size = Vector3(0.9, 1.3, 0.1)
-	_add_part(hatch, Vector3(0, 1.15, 1.38), 30)
+	_add_part(hatch, Vector3(0, 1.15, 1.38), 1.0)
 
 	var window := SphereMesh.new()
 	window.radius = 0.34
 	window.height = 0.68
-	_add_part(window, Vector3(0, 2.75, 1.1), 30)
+	_add_part(window, Vector3(0, 2.75, 1.1), 1.0)
 
 	_glow = OmniLight3D.new()
 	_glow.name = "PodGlow"
 	_glow.light_color = Color(0.35, 0.7, 1.0)
-	_glow.light_energy = 1.0
+	_glow.light_energy = 0.15
 	_glow.omni_range = 7.0
 	_glow.position = Vector3(0, 2.0, 0)
 	add_child(_glow)
 
 
-func _add_part(mesh: Mesh, local_position: Vector3, stage: int) -> MeshInstance3D:
+func _add_part(mesh: Mesh, local_position: Vector3, share: float) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.name = "PodPart_%d" % _parts.size()
 	node.mesh = mesh
@@ -157,7 +158,9 @@ func _add_part(mesh: Mesh, local_position: Vector3, stage: int) -> MeshInstance3
 	node.position = local_position
 	add_child(node)
 	_parts.append(node)
-	_stages.append(stage)
+	# `share` is where this section turns solid within the whole build, so the
+	# pod keeps filling in evenly whatever `parts_needed` is set to.
+	_stages.append(clampi(roundi(parts_needed * share), 1, parts_needed))
 	return node
 
 
@@ -178,7 +181,7 @@ func _build_label() -> void:
 func _finish() -> void:
 	done = true
 	_glow.light_color = Color(0.45, 1.0, 0.55)
-	_glow.light_energy = 1.2
+	_glow.light_energy = 0.18
 	_label.text = "ESCAPE POD   COMPLETE"
 	_label.modulate = Color(0.55, 1.0, 0.65)
 

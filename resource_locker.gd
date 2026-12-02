@@ -1,6 +1,7 @@
 extends Node3D
-## A little wall cupboard holding one kind of escape-pod part. The name of the
-## part is written above it; stand next to it and press E to take one.
+## A little wall cupboard holding one kind of ship material. The name of the
+## material is written above it; stand next to it and press E to take one.
+## Lockers supply the jobs, not the pod: only finished work makes a pod part.
 
 @export var resource_name := "Hull Plate"
 @export var amount := 2
@@ -45,7 +46,7 @@ func _ready() -> void:
 	_light = OmniLight3D.new()
 	_light.name = "LockerLight"
 	_light.light_color = Color(1.0, 0.6, 0.2)
-	_light.light_energy = 0.5
+	_light.light_energy = 0.08
 	_light.omni_range = 2.8
 	_light.position = Vector3(0, 1.45, 0.35)
 	add_child(_light)
@@ -73,7 +74,6 @@ func interact() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
-	player.set("parts", int(player.get("parts")) + 1)
 	player.call("add_material", resource_name, 1)
 	left -= 1
 	_refresh()
@@ -98,7 +98,7 @@ func _refresh() -> void:
 		_label.modulate = Color(1.0, 0.75, 0.35)
 		_body.material_override = _mat_full
 		_plate.material_override = _mat_full
-		_light.light_energy = 0.5
+		_light.light_energy = 0.08
 		_light.light_color = Color(1.0, 0.6, 0.2)
 	else:
 		_label.text = "%s — empty" % resource_name

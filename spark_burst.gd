@@ -3,7 +3,7 @@ extends Node3D
 
 @export var interval_min := 2.0
 @export var interval_max := 5.0
-@export var flash_energy := 2.5
+@export var flash_energy := 1.0
 @export var particles_path: NodePath
 @export var light_path: NodePath
 
