@@ -1,4 +1,4 @@
-[gd_scene load_steps=178 format=3 uid="uid://cler5sfi7305n"]
+[gd_scene load_steps=186 format=3 uid="uid://cler5sfi7305n"]
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="Script" path="res://flicker.gd" id="2_flicker"]
 [ext_resource type="Script" path="res://ambience.gd" id="3_ambience"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://ship_detail.gd" id="15_ship"]
 [ext_resource type="Shader" path="res://vignette.gdshader" id="16_vig"]
 [ext_resource type="Script" path="res://monster_director.gd" id="17_monster"]
+[ext_resource type="Script" path="res://starfield.gd" id="18_stars"]
 
 [sub_resource type="StandardMaterial3D" id="mat_hull"]
 albedo_color = Color(0.2, 0.22, 0.26, 1)
@@ -528,6 +529,27 @@ size = Vector3(0.4, 1.5, 14.45)
 [sub_resource type="BoxShape3D" id="shp_win_Spine_low_s"]
 size = Vector3(0.4, 1.5, 3.05)
 
+[sub_resource type="BoxShape3D" id="shp_win_Spine_low_n"]
+size = Vector3(0.4, 1.5, 6.05)
+
+[sub_resource type="BoxShape3D" id="shp_win_Spine_high_n"]
+size = Vector3(0.4, 1.3, 6.05)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_low_e"]
+size = Vector3(2.5, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Bio_high_e"]
+size = Vector3(2.5, 1.8, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_low_e"]
+size = Vector3(1.0, 1.6, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Dock_high_e"]
+size = Vector3(1.0, 3.5, 0.4)
+
+[sub_resource type="BoxShape3D" id="shp_win_Cockpit_glass"]
+size = Vector3(16.0, 1.6, 0.1)
+
 [sub_resource type="BoxShape3D" id="shp_win_Spine_high"]
 size = Vector3(0.4, 1.3, 20.5)
 
@@ -615,6 +637,22 @@ mesh = SubResource("mesh_hull")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.75, 5.025)
 shape = SubResource("shp_win_Spine_low_s")
 
+[node name="Wall_Spine_Low_N" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.4, 0, 0, 0, 1.5, 0, 0, 0, 6.05, -4.2, 0.75, -16.975)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Spine_Low_N" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.75, -16.975)
+shape = SubResource("shp_win_Spine_low_n")
+
+[node name="Wall_Spine_High_N" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(0.4, 0, 0, 0, 1.3, 0, 0, 0, 6.05, -4.2, 3.75, -16.975)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Spine_High_N" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 3.75, -16.975)
+shape = SubResource("shp_win_Spine_high_n")
+
 [node name="Wall_Spine_High" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(0.4, 0, 0, 0, 1.3, 0, 0, 0, 20.5, -4.2, 3.75, -3.7)
 mesh = SubResource("mesh_hull")
@@ -660,11 +698,11 @@ transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, -10.959, 1.777, -6.8
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_1" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -15.302, 1.398, -3.018)
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -7.600, 1.398, -3.018)
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_2" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -14.123, 1.998, -1.089)
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -6.900, 1.998, -1.089)
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_3" type="MeshInstance3D" parent="Ship"]
@@ -676,19 +714,19 @@ transform = Transform3D(0.06, 0, 0, 0, 0.06, 0, 0, 0, 0.06, -10.901, 4.064, -7.6
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_5" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -17.121, 3.742, -2.731)
+transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -12.400, 3.742, -2.731)
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_6" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -14.75, 3.362, -0.823)
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -8.200, 3.362, -0.823)
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_7" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -14.419, 4.341, -6.179)
+transform = Transform3D(0.08, 0, 0, 0, 0.08, 0, 0, 0, 0.08, -9.400, 4.341, -6.179)
 mesh = SubResource("mesh_light")
 
 [node name="Star_Spine_8" type="MeshInstance3D" parent="Ship"]
-transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -14.066, 3.483, -3.5)
+transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -11.000, 3.483, -3.5)
 mesh = SubResource("mesh_light")
 
 [node name="Wall_Bio_Low" type="MeshInstance3D" parent="Ship"]
@@ -722,6 +760,22 @@ mesh = SubResource("mesh_hull")
 [node name="Col_Wall_Bio_B" type="CollisionShape3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.25, 2.4, -7.2)
 shape = SubResource("shp_win_Bio_b")
+
+[node name="Wall_Bio_Low_E" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(2.5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -15.25, 0.8, -7.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Bio_Low_E" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 0.8, -7.2)
+shape = SubResource("shp_win_Bio_low_e")
+
+[node name="Wall_Bio_High_E" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(2.5, 0, 0, 0, 1.8, 0, 0, 0, 0.4, -15.25, 4.1, -7.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Bio_High_E" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 4.1, -7.2)
+shape = SubResource("shp_win_Bio_high_e")
 
 [node name="Window_Bio_Glass" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(6, 0, 0, 0, 1.6, 0, 0, 0, 0.06, -23.5, 2.4, -7.11)
@@ -806,6 +860,22 @@ mesh = SubResource("mesh_hull")
 [node name="Col_Wall_Dock_B" type="CollisionShape3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 2.4, 8.2)
 shape = SubResource("shp_win_Dock_b")
+
+[node name="Wall_Dock_Low_E" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 31.5, 0.8, 8.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Dock_Low_E" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0.8, 8.2)
+shape = SubResource("shp_win_Dock_low_e")
+
+[node name="Wall_Dock_High_E" type="MeshInstance3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 3.5, 0, 0, 0, 0.4, 31.5, 4.95, 8.2)
+mesh = SubResource("mesh_hull")
+
+[node name="Col_Wall_Dock_High_E" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 4.95, 8.2)
+shape = SubResource("shp_win_Dock_high_e")
 
 [node name="Window_Dock_Glass" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(6, 0, 0, 0, 1.6, 0, 0, 0, 0.06, 22, 2.4, 8.11)
@@ -973,6 +1043,10 @@ mesh = SubResource("mesh_hull")
 [node name="Col_Wall_Cockpit_F_High" type="CollisionShape3D" parent="Ship"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, -25.4)
 shape = SubResource("shp_9")
+[node name="Col_Window_Cockpit" type="CollisionShape3D" parent="Ship"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -25)
+shape = SubResource("shp_win_Cockpit_glass")
+
 [node name="Wall_Cockpit_F_W" type="MeshInstance3D" parent="Ship"]
 transform = Transform3D(1.6, 0, 0, 0, 0.4, 0, 0, 0, 0.4, -7.2, 1.4, -25.4)
 mesh = SubResource("mesh_hull")
@@ -1611,12 +1685,8 @@ omni_range= 7.735
 transform = Transform3D(6.400, 0.000, 0.000, 0.000, 1.600, 0.000, 0.000, 0.000, 0.060, -3.200, 2.000, -24.980)
 mesh = SubResource("mesh_glass")
 
-[node name="Cockpit_WindowRL" type="MeshInstance3D" parent="Cockpit"]
-transform = Transform3D(3.200, 0.000, 0.000, 0.000, 1.600, 0.000, 0.000, 0.000, 0.060, -4.800, 2.000, -24.980)
-mesh = SubResource("mesh_glass")
-
 [node name="Cockpit_WindowRS" type="MeshInstance3D" parent="Cockpit"]
-transform = Transform3D(2.080, 0.000, 0.000, 0.000, 1.600, 0.000, 0.000, 0.000, 0.060, 5.360, 2.000, -24.980)
+transform = Transform3D(6.400, 0.000, 0.000, 0.000, 1.600, 0.000, 0.000, 0.000, 0.060, 3.200, 2.000, -24.980)
 mesh = SubResource("mesh_glass")
 
 [node name="Cockpit_WindowFrame" type="MeshInstance3D" parent="Cockpit"]
@@ -1626,6 +1696,14 @@ mesh = SubResource("mesh_panel")
 [node name="Cockpit_WindowSill" type="MeshInstance3D" parent="Cockpit"]
 transform = Transform3D(12.800, 0.000, 0.000, 0.000, 0.140, 0.000, 0.000, 0.000, 0.300, 0.000, 1.200, -24.850)
 mesh = SubResource("mesh_panel")
+
+[node name="Cockpit_WindowSL" type="MeshInstance3D" parent="Cockpit"]
+transform = Transform3D(1.600, 0.000, 0.000, 0.000, 1.200, 0.000, 0.000, 0.000, 0.060, -7.200, 2.200, -24.980)
+mesh = SubResource("mesh_glass")
+
+[node name="Cockpit_WindowSR" type="MeshInstance3D" parent="Cockpit"]
+transform = Transform3D(1.600, 0.000, 0.000, 0.000, 1.200, 0.000, 0.000, 0.000, 0.060, 7.200, 2.200, -24.980)
+mesh = SubResource("mesh_glass")
 
 [node name="Star_0" type="MeshInstance3D" parent="Cockpit"]
 transform = Transform3D(0.090, 0.000, 0.000, 0.000, 0.090, 0.000, 0.000, 0.000, 0.090, -11.200, 4.600, -35.000)
@@ -1681,39 +1759,39 @@ transform = Transform3D(0.000, 0.000, 1.000, 0.000, 1.000, 0.000, -1.000, 0.000,
 script = ExtResource("7_vent")
 
 [node name="Vent_Cockpit_Frame" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, -9.000)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, 0.000)
 mesh = SubResource("mesh_panel")
 
 [node name="Vent_Cockpit_Backing" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, -8.960)
+transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, 0.073)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Cockpit_Slat_0" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.210, -8.920)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Cockpit_Slat_1" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.070, -8.920)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Cockpit_Slat_2" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.070, -8.920)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Cockpit_Slat_3" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.210, -8.920)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Cockpit_Eye_L" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -0.176, 0.000, -8.930)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -0.176, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Cockpit_Eye_R" type="MeshInstance3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 0.176, 0.000, -8.930)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 0.176, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Cockpit_Light" type="OmniLight3D" parent="Cockpit/Vent_Cockpit"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, -8.600)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.727)
 light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
@@ -1848,39 +1926,39 @@ transform = Transform3D(0.000, 0.000, 1.000, 0.000, 1.000, 0.000, -1.000, 0.000,
 script = ExtResource("7_vent")
 
 [node name="Vent_Bio_Frame" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, -10.500, 0.000, 0.200)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, 0.000)
 mesh = SubResource("mesh_panel")
 
 [node name="Vent_Bio_Backing" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, -10.500, 0.000, 0.272)
+transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, 0.073)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Bio_Slat_0" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, -10.500, -0.210, 0.344)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Bio_Slat_1" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, -10.500, -0.070, 0.344)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Bio_Slat_2" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, -10.500, 0.070, 0.344)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Bio_Slat_3" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, -10.500, 0.210, 0.344)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Bio_Eye_L" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -10.628, 0.000, 0.326)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -0.128, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Bio_Eye_R" type="MeshInstance3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -10.372, 0.000, 0.326)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 0.128, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Bio_Light" type="OmniLight3D" parent="Bio/Vent_Bio"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, -10.500, 0.000, 0.920)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.727)
 light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
@@ -2257,39 +2335,39 @@ transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 
 script = ExtResource("7_vent")
 
 [node name="Vent_Dock_Frame" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 10.143, 0.000, -0.400)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, 0.000)
 mesh = SubResource("mesh_panel")
 
 [node name="Vent_Dock_Backing" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 10.143, 0.000, -0.344)
+transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, 0.073)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Dock_Slat_0" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 10.143, -0.210, -0.288)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Dock_Slat_1" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 10.143, -0.070, -0.288)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Dock_Slat_2" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 10.143, 0.070, -0.288)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Dock_Slat_3" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 10.143, 0.210, -0.288)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Dock_Eye_L" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 10.001, 0.000, -0.302)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -0.142, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Dock_Eye_R" type="MeshInstance3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 10.284, 0.000, -0.302)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 0.142, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Dock_Light" type="OmniLight3D" parent="Dock/Vent_Dock"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 10.143, 0.000, 0.160)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.727)
 light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
@@ -2644,39 +2722,39 @@ transform = Transform3D(0.000, 0.000, 1.000, 0.000, 1.000, 0.000, -1.000, 0.000,
 script = ExtResource("7_vent")
 
 [node name="Vent_Reactor_Frame" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, 4.571)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 0.750, 0.000, 0.000, 0.000, 0.100, 0.000, 0.000, 0.000)
 mesh = SubResource("mesh_panel")
 
 [node name="Vent_Reactor_Backing" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, 4.629)
+transform = Transform3D(0.860, 0.000, 0.000, 0.000, 0.620, 0.000, 0.000, 0.000, 0.020, 0.000, 0.000, 0.073)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Reactor_Slat_0" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.210, 4.686)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Reactor_Slat_1" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.070, 4.686)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, -0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Reactor_Slat_2" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.070, 4.686)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.070, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Reactor_Slat_3" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.210, 4.686)
+transform = Transform3D(0.800, 0.000, 0.000, 0.000, 0.050, 0.000, 0.000, 0.000, 0.050, 0.000, 0.210, 0.145)
 mesh = SubResource("mesh_dark")
 
 [node name="Vent_Reactor_Eye_L" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -0.157, 0.000, 4.671)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, -0.157, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Reactor_Eye_R" type="MeshInstance3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 0.157, 0.000, 4.671)
+transform = Transform3D(0.100, 0.000, 0.000, 0.000, 0.070, 0.000, 0.000, 0.000, 0.050, 0.157, 0.000, 0.127)
 mesh = SubResource("mesh_eye")
 
 [node name="Vent_Reactor_Light" type="OmniLight3D" parent="Reactor/Vent_Reactor"]
-transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 5.143)
+transform = Transform3D(1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.000, 1.000, 0.000, 0.000, 0.727)
 light_color = Color(1, 0.86, 0.55, 1)
 light_energy = 0.0
 omni_range= 4.42
@@ -3119,6 +3197,9 @@ room = "REACTOR"
 
 [node name="ShipDetail" type="Node3D" parent="."]
 script = ExtResource("15_ship")
+
+[node name="Starfield" type="Node3D" parent="."]
+script = ExtResource("18_stars")
 
 [node name="Vignette" type="CanvasLayer" parent="."]
 layer = 0
