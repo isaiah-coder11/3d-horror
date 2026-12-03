@@ -263,9 +263,10 @@ func _build_hud() -> void:
 	_task_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	task_col.add_child(_task_list)
 
-	# Right: every tool the suit is carrying.
+	# Right: what the suit is actually carrying right now — its tools and the
+	# materials scavenged from the lockers.
 	var tool_col := _make_side_panel(root, false, 200)
-	tool_col.add_child(_make_label("TOOLS", 14, Color(0.55, 0.79, 1.0)))
+	tool_col.add_child(_make_label("INVENTORY", 14, Color(0.55, 0.79, 1.0)))
 	_tool_list = VBoxContainer.new()
 	_tool_list.add_theme_constant_override("separation", 5)
 	_tool_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -275,8 +276,9 @@ func _build_hud() -> void:
 # ------------------------------------------------- side panels: tasks + tools
 
 ## Left panel lists the day's jobs and the parts each one hands over, right
-## panel lists the tools the suit is carrying. Both are rebuilt only when
-## something actually changed, so the per-frame HUD refresh stays cheap.
+## panel lists the suit's inventory: the tools it holds and the materials it
+## carries. Both are rebuilt only when something actually changed, so the
+## per-frame HUD refresh stays cheap.
 func _refresh_side() -> void:
 	var sig := ""
 	for task in _tasks:
@@ -285,6 +287,9 @@ func _refresh_side() -> void:
 			material, _material_count(material)]
 	for tool_name in _tools():
 		sig += str(tool_name) + ","
+	var carried := _carried_materials()
+	for material in carried.keys():
+		sig += "%s=%d;" % [str(material), int(carried[material])]
 	if sig == _side_sig:
 		return
 	_side_sig = sig
@@ -327,11 +332,21 @@ func _rebuild_tasks() -> void:
 func _rebuild_tools() -> void:
 	_clear(_tool_list)
 	var held := _tools()
-	if held.is_empty():
-		_tool_list.add_child(_make_label("empty handed", 13, Color(0.5, 0.54, 0.62)))
-		return
 	for tool_name in held:
 		_tool_list.add_child(_make_label("-  %s" % str(tool_name), 13, Color(0.63, 0.83, 1.0)))
+
+	var any_material := false
+	var carried := _carried_materials()
+	for material in carried.keys():
+		var count := int(carried[material])
+		if count <= 0:
+			continue
+		any_material = true
+		_tool_list.add_child(_make_label("-  %d x %s" % [count, str(material)], 13,
+			Color(0.86, 0.8, 0.62)))
+
+	if held.is_empty() and not any_material:
+		_tool_list.add_child(_make_label("empty handed", 13, Color(0.5, 0.54, 0.62)))
 
 
 func _material_count(material: String) -> int:
@@ -341,6 +356,16 @@ func _material_count(material: String) -> int:
 	if player == null:
 		return 0
 	return int(player.call("material_count", material))
+
+
+func _carried_materials() -> Dictionary:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return {}
+	var held: Variant = player.get("materials")
+	if held is Dictionary:
+		return held
+	return {}
 
 
 func _tools() -> Array:

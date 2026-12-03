@@ -21,7 +21,7 @@ var _pitch := 0.0
 var _spawn_point := Vector3.ZERO
 var parts := 0                            # escape-pod parts carried to the dock
 var materials: Dictionary = {}            # scavenged material name -> how many
-var tools: Array[String] = ["Suit Lamp", "Multi-tool"]
+var tools: Array[String] = ["Suit Lamp"]   # what the suit is carrying; jobs add more
 var _was_on_floor := true
 var frozen := false   # true while the thing has hold of the suit, or the run is over
 
