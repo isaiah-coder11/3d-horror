@@ -1,7 +1,7 @@
 extends CharacterBody3D
-## Heavy suit walk. The suit is planted and the jumps are short and snappy —
-## no floaty arcs — while the view itself is never steady (see view_shake.gd).
-## WASD = walk, Space = jump, Shift = sprint, Mouse = look, Esc = free cursor.
+## Heavy suit walk. The suit stays planted on the deck — no jumping — while the
+## view itself is never steady (see view_shake.gd).
+## WASD = walk, Shift = sprint, Mouse = look, Esc = free cursor.
 
 @export var gravity := 12.0               # real-ish gravity: the suit has weight
 @export var max_speed := 3.6
@@ -10,7 +10,6 @@ extends CharacterBody3D
 @export var air_accel := 3.5               # little steering once airborne
 @export var ground_damping := 10.0         # stops when you stop, no skidding
 @export var air_damping := 0.5
-@export var jump_velocity := 5.9           # ~1.35 m up: a heavy suited hop
 @export var mouse_sensitivity := 0.0025
 @export var pitch_limit := 1.45
 @export var respawn_height := -50.0        # fall off the slab and you get put back
@@ -54,10 +53,7 @@ func _physics_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 	var fall_speed := velocity.y
 
-	if on_floor:
-		if Input.is_physical_key_pressed(KEY_SPACE):
-			velocity.y = jump_velocity
-	else:
+	if not on_floor:
 		velocity.y -= gravity * delta
 
 	# Walk direction, camera-relative, flat on the ground plane.
