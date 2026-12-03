@@ -20,7 +20,7 @@ extends Node
 ## gets hold of the suit and the struggle is lost (defeat). Both freeze the
 ## suit, halt the shift clock and show a card until R is pressed.
 
-const MONSTER := preload("res://monster.gd")
+const MONSTER := preload("res://monster_creature.tscn")
 
 @export_group("Tiers")
 @export var hunt_integrity := 20
@@ -665,7 +665,7 @@ func _vent_mouth(vent: Node3D) -> Vector3:
 func _spawn_at(pos: Vector3) -> void:
 	if is_instance_valid(_monster):
 		_monster.queue_free()
-	_monster = MONSTER.new()
+	_monster = MONSTER.instantiate() as Node3D
 	add_child(_monster)
 	_monster.global_position = Vector3(pos.x, 0.0, pos.z)
 
