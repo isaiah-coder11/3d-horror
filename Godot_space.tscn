@@ -1760,7 +1760,7 @@ omni_range = 10.2
 [node name="Locker_Spine_W1" type="Node3D" parent="Spine" unique_id=2017641743]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, -16)
 script = ExtResource("14_locker")
-amount = 4
+amount = 3
 
 [node name="Locker_Spine_W2" type="Node3D" parent="Spine" unique_id=362654874]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, 4)
@@ -2402,7 +2402,7 @@ room = "BIO BAY"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0, -6.7)
 script = ExtResource("14_locker")
 resource_name = "Sealant Foam"
-amount = 4
+amount = 3
 room = "BIO BAY"
 
 [node name="Dock" type="Node3D" parent="." unique_id=221147804]
@@ -2832,7 +2832,7 @@ omni_range = 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.4, 0, 6.5)
 script = ExtResource("14_locker")
 resource_name = "Thruster Coil"
-amount = 4
+amount = 3
 room = "ESCAPE DOCK"
 
 [node name="Locker_Dock_2" type="Node3D" parent="Dock" unique_id=280117241]
@@ -3084,7 +3084,7 @@ omni_range = 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.6, 0, 33)
 script = ExtResource("14_locker")
 resource_name = "Circuit Board"
-amount = 4
+amount = 3
 room = "REACTOR"
 
 [node name="Locker_Reactor_E" type="Node3D" parent="Reactor" unique_id=1207833014]

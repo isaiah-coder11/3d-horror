@@ -4,6 +4,13 @@ extends Node
 ##
 ## Controls: stand next to a task marker and press E.
 
+## DEV ONLY — not a feature. Delete this block and the KEY_N / KEY_H branches
+## in _unhandled_input before the game ships.
+##   N  ends the shift at once, exactly like a real night (penalty included)
+##   H  cycles the hull 45 -> 15 -> 100 so the peek and hunt tiers are reachable
+const DEV_CHEATS := true
+const DEV_HULL_CYCLE := [45, 15, 100]
+
 @export var starting_integrity := 100
 @export var night_penalty := 10
 @export var day_length := 300.0
@@ -15,6 +22,7 @@ var time_left := 0.0
 var _tasks: Array[Node] = []
 var _spots: Array[Node] = []
 var _bar: ProgressBar
+var _pct: Label
 var _fill: StyleBoxFlat
 var _status: Label
 var _prompt: Label
@@ -63,6 +71,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var key := event as InputEventKey
+	if key.pressed and not key.echo and key.physical_keycode == KEY_N and DEV_CHEATS:
+		_skip_night()
+		return
+	if key.pressed and not key.echo and key.physical_keycode == KEY_H and DEV_CHEATS:
+		_cycle_test_hull()
+		return
 	if key.pressed and not key.echo and key.physical_keycode == KEY_E and _nearest != null:
 		_nearest.interact()
 		_nearest = null
@@ -118,6 +132,10 @@ func _update_nearest() -> void:
 func _refresh() -> void:
 	_bar.value = integrity
 	_fill.bg_color = _integrity_color()
+	if _pct != null:
+		var pct := roundi(100.0 * float(integrity) / float(maxi(1, starting_integrity)))
+		_pct.text = "%d%%" % pct
+		_pct.add_theme_color_override("font_color", _integrity_color())
 	_status.text = "DAY %d     %s     TASKS %d/%d     PARTS %d" % [day, _clock(), _completed(), _tasks.size(), _carried()]
 	if integrity <= 0:
 		_status.text += "     CRITICAL"
@@ -150,6 +168,30 @@ func _completed() -> int:
 		if task.is_done():
 			n += 1
 	return n
+
+
+## DEV ONLY: run the night transition right now instead of waiting out the
+## clock. It goes through the ordinary end-of-night path, penalty included.
+func _skip_night() -> void:
+	if _ending or not DEV_CHEATS:
+		return
+	time_left = 0.0
+	_end_day()
+
+
+## DEV ONLY: set the hull to a test value so the deeper tiers can be reached
+## without playing the shift down. Cycles 45 (peek) -> 15 (hunt) -> 100 (full).
+func _cycle_test_hull() -> void:
+	if not DEV_CHEATS:
+		return
+	var next: int = DEV_HULL_CYCLE[0]
+	for i in DEV_HULL_CYCLE.size():
+		if int(DEV_HULL_CYCLE[i]) == integrity:
+			next = DEV_HULL_CYCLE[(i + 1) % DEV_HULL_CYCLE.size()]
+			break
+	integrity = clampi(next, 0, starting_integrity)
+	_refresh()
+	_show_banner("[DEV] hull set to %d" % integrity, Color(0.62, 0.8, 1))
 
 
 func _end_day() -> void:
@@ -210,9 +252,19 @@ func _build_hud() -> void:
 	col.add_theme_constant_override("separation", 3)
 	top.add_child(col)
 
+	var head_row := HBoxContainer.new()
+	head_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	head_row.add_theme_constant_override("separation", 10)
+	col.add_child(head_row)
+
 	var title := _make_label("HULL INTEGRITY", 13, Color(0.7, 0.79, 0.9))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(title)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head_row.add_child(title)
+
+	# The number above the bar, so the hull never has to be judged by eye alone.
+	_pct = _make_label("100%", 19, _integrity_color())
+	_pct.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head_row.add_child(_pct)
 
 	_bar = ProgressBar.new()
 	_bar.custom_minimum_size = Vector2(460, 18)

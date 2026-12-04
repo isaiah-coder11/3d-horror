@@ -85,13 +85,16 @@ func _physics_process(delta: float) -> void:
 		_respawn()
 
 
-## Called by the monster: all control stops and the suit is turned to face it.
+## Called by the monster: all control stops and the suit is turned to face it,
+## tipped up or down so the thing's face lands in the middle of the visor.
 func force_look_at(point: Vector3) -> void:
 	var flat := Vector3(point.x, global_position.y, point.z)
 	if flat.distance_to(global_position) > 0.05:
 		look_at(flat, Vector3.UP)
-	_pitch = 0.0
-	_rig.rotation.x = 0.0
+	var to := point - _view.global_position
+	var level := Vector2(to.x, to.z).length()
+	_pitch = clampf(atan2(to.y, maxf(level, 0.05)), -pitch_limit, pitch_limit)
+	_rig.rotation.x = _pitch
 
 
 func add_tool(tool_name: String) -> void:

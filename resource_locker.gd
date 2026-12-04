@@ -4,7 +4,7 @@ extends Node3D
 ## Lockers supply the jobs, not the pod: only finished work makes a pod part.
 
 @export var resource_name := "Hull Plate"
-@export var amount := 2
+@export var amount := 1
 @export var interact_radius := 2.4
 @export var room := "SPINE"
 

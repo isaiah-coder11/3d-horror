@@ -5,7 +5,10 @@ extends Node
 ##   above 80   it only watches through the vents (the vents already do this).
 ##   50 to 80   it watches from a vent across the room, and red answers it.
 ##   20 to 50   it leans out of a vent. Come close and it lashes out: -10 hull.
-##   20 and lower  it leaves the vents and walks the ship. Contact ends the run.
+##   red (40 and below)  the last act: it steps out of a vent and runs the suit
+##              down, faster the longer the chase lasts. Contact ends the run.
+##   the amber stretch  every so often it is simply standing in a hall for a
+##              moment, and then it is not.
 ##
 ## Those thresholds are the baseline for night one. From the second night on the
 ## ship carries `escalation_per_night` extra points of pressure per night, and
@@ -26,6 +29,11 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var hunt_integrity := 20
 @export var peek_integrity := 50
 @export var eye_integrity := 80
+## The two bar colours from day_manager.gd. At `red_integrity` the run is in its
+## last act and the thing hunts for good; between red and `amber_integrity` the
+## halls can produce a scare.
+@export var red_integrity := 40
+@export var amber_integrity := 70
 
 @export_group("Beats")
 @export var eye_beat_min := 18.0
@@ -40,6 +48,8 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export_group("The hunt")
 @export var hunt_timeout := 75.0
 @export var hunt_speed := 4.6   # faster than a walk, slower than a sprint
+@export var chase_accel := 0.45  # m/s it adds for every second of the chase
+@export var chase_speed_cap := 5.55  # ...and it never quite matches a sprint
 @export var contact_radius := 1.35
 @export var grab_time := 3.6
 @export var grab_drain := 10
@@ -56,6 +66,35 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var beat_shorten_cap := 0.45       # ...but never shorter than this
 @export var hunt_speed_gain := 0.06        # the walk speeds up this much per night
 @export var hunt_speed_gain_cap := 0.6     # ...and stops here, still under a sprint
+
+@export_group("Spawn distance")
+## How far from the suit it appears, in metres. Close enough to be seen
+## plainly through the fog, far enough that the whole shape is in frame.
+@export var spawn_far_min := 6.0
+@export var spawn_far_max := 11.0
+## Where the point-blank hall scare lands, right out in front.
+@export var close_scare_distance := 4.0
+
+@export_group("Where it comes from")
+## The thing does not only live in the vents. This often, it is simply
+## already standing at the end of a corridor when the suit looks up.
+@export var hallway_chance := 0.45
+
+@export_group("Fog")
+## How thick the air gets while the thing is out. It eases in and out, never
+## snaps, because nothing on this ship strobes.
+@export var fog_density := 0.06
+@export var fog_fade := 1.6   # seconds to reach that thickness
+## The fog always starts to come up this long before the thing itself appears,
+## so the ship warns the suit before the jump-scare lands.
+@export var fog_lead := 1.9
+@export var scare_fog_lead := 1.1   # ...and this long before a hall scare
+
+@export_group("Hall scares")
+@export var scare_min := 24.0      # seconds between chances to see it in a hall
+@export var scare_max := 58.0
+@export var scare_chance := 0.6    # not every chance is taken: it is rare
+@export var scare_length := 1.2    # how long the shape stands before it is gone
 
 ## The room graph. Hand-placed on the deck (y = 0), joined through the doorways.
 const WAYPOINTS := {
@@ -108,6 +147,15 @@ var _presence := false
 var _grace := 12.0
 var _timer := 0.0
 var _hunt_time := 0.0
+var _chase := 0.0
+
+var _scare_timer := 16.0
+var _scare_left := 0.0
+var _scare_node: Node3D
+
+var _fog_target := 0.0
+var _preroll := -1.0   # >0 while the fog is rising ahead of a beat
+var _scare_lead := -1.0 # >0 while the fog is rising ahead of a hall scare
 
 var _monster: Node3D
 var _path := PackedVector3Array()
@@ -143,6 +191,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var player := _player()
+	_tick_fog(delta)
 	if player == null:
 		return
 	if _state == "over":
@@ -159,9 +208,29 @@ func _process(delta: float) -> void:
 
 	match _state:
 		"idle":
-			_grace -= delta
-			if _grace <= 0.0:
-				_pick_beat()
+			_tick_scares(delta)
+			# A scare owns the moment: no beat starts while one is on screen.
+			if not is_instance_valid(_scare_node) and _scare_lead < 0.0:
+				# In the red the waiting is over: it comes out at the first chance.
+				if _integrity() <= red_integrity:
+					_grace = minf(_grace, 1.0)
+				_grace -= delta
+				if _grace <= 0.0:
+					# The fog gets a head start: the air thickens and reddens, and
+					# only then does the thing itself turn up.
+					if _preroll < 0.0:
+						# On a quiet night nothing is coming, so there is nothing to warn
+						# about: the fog only leads a beat that will really happen.
+						_preroll = fog_lead if _tier >= 1 else 0.0
+						if _preroll > 0.0:
+							_warm_fog()
+					_preroll -= delta
+					if _preroll <= 0.0:
+						_preroll = -1.0
+						_pick_beat()
+						# A beat that never produced anything lets the air clear.
+						if _state == "idle":
+							_cool_fog()
 		"eyes":
 			_timer -= delta
 			if _timer <= 0.0:
@@ -200,9 +269,14 @@ func red_alert() -> bool:
 # ---------------------------------------------------------------- the tiers
 
 func _tier_now() -> int:
-	# The night's pressure is spent against the hull, so a clean run still gets
-	# stalked harder as the ship is kept whole and the pod fills up.
-	var hull := float(_integrity()) - _pressure()
+	var real := float(_integrity())
+	# Once the bar is red the run is in its last act: it stops watching and
+	# comes out of the vents, whatever night it is.
+	if real <= float(red_integrity):
+		return 3
+	# Before that the night's pressure is spent against the hull, so a clean run
+	# still gets stalked harder as the ship is kept whole and the pod fills up.
+	var hull := real - _pressure()
 	if hull <= float(hunt_integrity):
 		return 3
 	if hull <= float(peek_integrity):
@@ -230,7 +304,9 @@ func _beat(gap_min: float, gap_max: float) -> float:
 
 
 func _hunt_speed_now() -> float:
-	return hunt_speed + minf(hunt_speed_gain_cap, hunt_speed_gain * float(_night() - 1))
+	var walk := hunt_speed + minf(hunt_speed_gain_cap, hunt_speed_gain * float(_night() - 1))
+	# An unbroken chase winds it up, second by second, up to just under a sprint.
+	return minf(chase_speed_cap, walk + chase_accel * _chase)
 
 
 func _pick_beat() -> void:
@@ -248,7 +324,7 @@ func _pick_beat() -> void:
 ## Just the eyes: a vent somewhere across the room opens its eyes and the red
 ## comes up with them. The body never leaves the wall.
 func _start_eyes() -> void:
-	var vent := _pick_vent(7.0, 22.0)
+	var vent := _pick_vent(spawn_far_min + 1.0, 22.0)
 	if vent == null:
 		_grace = _beat(eye_beat_min, eye_beat_max)
 		return
@@ -259,14 +335,21 @@ func _start_eyes() -> void:
 	_timer = 3.2
 
 
-## It leans out of a vent and stares. Looking back drives it in; walking up to
-## it is a mistake.
+## It leans out of a vent and stares — or it is already standing in the hall.
+## Looking back drives it away; walking up to it is a mistake.
 func _start_peek() -> void:
-	var vent := _pick_vent(7.0, 18.0)
-	if vent == null:
-		_start_eyes()
-		return
-	_spawn_at(_vent_mouth(vent))
+	var at: Variant = null
+	if randf() < hallway_chance:
+		at = _hall_spawn(spawn_far_min, spawn_far_max)
+	if at == null:
+		var vent := _pick_vent(spawn_far_min, spawn_far_max)
+		if vent == null:
+			vent = _pick_vent(spawn_far_min, spawn_far_max + 8.0)
+		if vent == null:
+			_start_eyes()
+			return
+		at = _vent_mouth(vent)
+	_spawn_at(at)
 	_face_player()
 	_state = "peek"
 	_timer = peek_time
@@ -315,17 +398,26 @@ func _lash() -> void:
 	_retreat(_beat(peek_beat_min, peek_beat_max))
 
 
-## It leaves the vents and comes for the suit, down the room graph.
+## It comes for the suit down the room graph, out of a vent or out of a hall.
 func _start_hunt() -> void:
 	if is_instance_valid(_monster):
 		return
 
-	var vent := _pick_vent(12.0, 45.0)
-	var spawn := WAYPOINTS["spine_mid"] as Vector3
-	if vent != null:
-		spawn = _vent_mouth(vent)
+	var spawn: Variant = null
+	if randf() < hallway_chance:
+		spawn = _hall_spawn(spawn_far_min, spawn_far_max)
+	if spawn == null:
+		var vent := _pick_vent(spawn_far_min, spawn_far_max)
+		if vent == null:
+			vent = _pick_vent(spawn_far_min, 45.0)
+		if vent != null:
+			spawn = _vent_mouth(vent)
+	if spawn == null:
+		# Never on top of the suit: the farthest bit of deck it can reach.
+		spawn = _far_waypoint()
 
 	_spawn_at(spawn)
+	_chase = 0.0
 	_hunt_time = hunt_timeout
 	_path = PackedVector3Array()
 	_repath = 0.0
@@ -346,11 +438,20 @@ func _run_hunt(delta: float) -> void:
 		var from := _nearest_node(_monster.global_position)
 		var to := _nearest_node(player.global_position)
 		_path = _astar.get_point_path(int(_ids[from]), int(_ids[to]))
-		_path_i = 0
+		# The path starts with the waypoint it is standing on. Walking back to
+		# that point after every repath made it pace in place just past the
+		# first node, so start on the next one.
+		_path_i = 1 if _path.size() > 1 else 0
 
+	_chase += delta
 	_move_along(delta)
 
 	if _monster.global_position.distance_to(player.global_position) <= contact_radius:
+		# In the red there is no struggle left to win: it has the suit and the
+		# run is over. Above that a grab can still be broken off.
+		if _integrity() <= red_integrity:
+			_defeat()
+			return
 		_start_grapple()
 		return
 
@@ -404,8 +505,13 @@ func _start_grapple() -> void:
 	_face_player()
 
 	player.frozen = true
+	# The suit is turned to stare at its eyes, tilted up to them, so the grab is
+	# eyes and teeth rather than the middle of a chest.
+	var stare: Vector3 = _monster.global_position + Vector3(0, 2.4, 0)
+	if _monster.has_method("face_point"):
+		stare = _monster.call("face_point")
 	if player.has_method("force_look_at"):
-		player.call("force_look_at", _monster.global_position + Vector3(0, 2.4, 0))
+		player.call("force_look_at", stare)
 
 	var day := _day()
 	if day and day.has_method("halt"):
@@ -599,10 +705,10 @@ func _build_prompt() -> void:
 	fill.set_corner_radius_all(2)
 	_bar.add_theme_stylebox_override("fill", fill)
 
-	var wrap := CenterContainer.new()
-	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(_bar)
-	col.add_child(wrap)
+	var bar_center := CenterContainer.new()
+	bar_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_center.add_child(_bar)
+	col.add_child(bar_center)
 
 
 func _show_prompt() -> void:
@@ -665,9 +771,16 @@ func _vent_mouth(vent: Node3D) -> Vector3:
 func _spawn_at(pos: Vector3) -> void:
 	if is_instance_valid(_monster):
 		_monster.queue_free()
-	_monster = MONSTER.instantiate() as Node3D
-	add_child(_monster)
-	_monster.global_position = Vector3(pos.x, 0.0, pos.z)
+	_monster = _creature_at(pos)
+
+
+func _creature_at(pos: Vector3) -> Node3D:
+	var node := MONSTER.instantiate() as Node3D
+	if node == null:
+		return null
+	add_child(node)
+	node.global_position = Vector3(pos.x, 0.0, pos.z)
+	return node
 
 
 func _face_player() -> void:
@@ -691,8 +804,34 @@ func _is_gazed(at: Vector3) -> bool:
 
 func _set_presence(on: bool) -> void:
 	_presence = on
+	if on:
+		_warm_fog()
+	else:
+		_cool_fog()
+
+
+## The fog is started a little before anything shows, and put out again when
+## nothing came of it, so the world never snaps between thick and clear.
+func _warm_fog() -> void:
+	_fog_target = fog_density
 	if _env != null:
-		_env.fog_enabled = on
+		_env.fog_enabled = true
+
+
+func _cool_fog() -> void:
+	_fog_target = 0.0
+
+
+## The air thickens while it is out and thins again once it is back in the
+## walls, a little at a time.
+func _tick_fog(delta: float) -> void:
+	if _env == null or not _env.fog_enabled:
+		return
+	var rate := fog_density / maxf(fog_fade, 0.01)
+	_env.fog_density = move_toward(_env.fog_density, _fog_target, rate * delta)
+	if _fog_target <= 0.0 and _env.fog_density <= 0.001:
+		_env.fog_density = 0.0
+		_env.fog_enabled = false
 
 
 func _cache_env() -> void:
@@ -706,9 +845,10 @@ func _cache_env() -> void:
 	_env.fog_enabled = false
 	_env.fog_light_color = Color(0.55, 0.05, 0.04)
 	_env.fog_light_energy = 0.8
-	_env.fog_density = 0.02
+	_env.fog_density = 0.0
 	_env.fog_sky_affect = 0.0
 	_env.fog_aerial_perspective = 0.0
+	_fog_target = 0.0
 
 
 func _retreat(next_grace: float) -> void:
@@ -718,6 +858,152 @@ func _retreat(next_grace: float) -> void:
 	_set_presence(false)
 	_state = "idle"
 	_grace = next_grace
+
+
+# ------------------------------------------------------------ hall scares
+
+## Only in the amber stretch of the bar, only while nothing else is going on,
+## and only sometimes: a shape in a hall for a moment, then gone. It is a
+## glimpse, never a threat — nothing here can hurt the suit.
+func _tick_scares(delta: float) -> void:
+	if is_instance_valid(_scare_node):
+		_scare_left -= delta
+		if _scare_left <= 0.0:
+			_scare_node.queue_free()
+			_scare_node = null
+		return
+
+	# Fog first, shape second: the suit gets a moment to feel it coming.
+	if _scare_lead >= 0.0:
+		_scare_lead -= delta
+		if _scare_lead <= 0.0:
+			_scare_lead = -1.0
+			_hall_scare()
+			if not is_instance_valid(_scare_node):
+				_cool_fog()
+		return
+
+	if not _in_amber():
+		return
+
+	_scare_timer -= delta
+	if _scare_timer > 0.0:
+		return
+	_scare_timer = randf_range(scare_min, scare_max)
+	if randf() > scare_chance:
+		return
+	_scare_lead = scare_fog_lead
+	_warm_fog()
+
+
+func _in_amber() -> bool:
+	var hull := _integrity()
+	return hull > red_integrity and hull < amber_integrity
+
+
+func _hall_scare() -> void:
+	var player := _player()
+	if player == null:
+		return
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return
+	forward = forward.normalized()
+
+	var at := Vector3.ZERO
+	var far := true
+	if randf() < 0.45:
+		# Close: standing exactly where the suit is about to walk.
+		at = player.global_position + forward * close_scare_distance
+		far = false
+	else:
+		# Far: a shape at the end of the hall, there long enough to be sure of.
+		var spot: Variant = _scare_spot(player, forward)
+		if spot == null:
+			return
+		at = spot as Vector3
+
+	_scare_node = _creature_at(at)
+	if _scare_node == null:
+		return
+	var flat := Vector3(player.global_position.x, 0.0, player.global_position.z)
+	if flat.distance_to(_scare_node.global_position) > 0.1:
+		_scare_node.look_at(flat, Vector3.UP)
+	_scare_left = scare_length if far else 0.55
+
+	# One jolt of the view, no light show: nothing in the ship strobes.
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 0.55)
+
+
+## Sometimes it is not in the vents at all: a hand-placed point down a corridor
+## the suit is looking along, so it stands on open deck instead of inside a
+## wall. Null means there is no such spot and a vent will have to do.
+func _hall_spawn(min_d: float, max_d: float) -> Variant:
+	var player := _player()
+	if player == null:
+		return null
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return null
+	forward = forward.normalized()
+
+	var found: Array[Vector3] = []
+	for key in WAYPOINTS:
+		var p: Vector3 = WAYPOINTS[key]
+		var to := p - player.global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < min_d or d > max_d:
+			continue
+		if forward.dot(to / maxf(d, 0.01)) < 0.35:
+			continue
+		found.append(p)
+	if found.is_empty():
+		return null
+	return found[randi() % found.size()]
+
+
+## The farthest hand-placed point from the suit, used when neither a corridor
+## nor a vent is in range.
+func _far_waypoint() -> Vector3:
+	var player := _player()
+	var best: Vector3 = WAYPOINTS["spine_mid"] as Vector3
+	if player == null:
+		return best
+	var best_d := -1.0
+	for key in WAYPOINTS:
+		var p: Vector3 = WAYPOINTS[key]
+		var d := p.distance_to(player.global_position)
+		if d > best_d:
+			best_d = d
+			best = p
+	return best
+
+
+## A hand-placed waypoint down the hall in front of the suit, so the shape
+## always lands on open deck instead of inside a wall.
+func _scare_spot(player: CharacterBody3D, forward: Vector3) -> Variant:
+	var best: Variant = null
+	var best_score := 0.0
+	for key in WAYPOINTS:
+		var p: Vector3 = WAYPOINTS[key]
+		var to := p - player.global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < spawn_far_min or d > spawn_far_max + 3.0:
+			continue
+		var facing := forward.dot(to / maxf(d, 0.01))
+		if facing < 0.55:
+			continue
+		var score := facing * (1.0 - absf(d - (spawn_far_min + spawn_far_max) * 0.5) / 9.0)
+		if score > best_score:
+			best_score = score
+			best = p
+	return best
 
 
 # ------------------------------------------------------------------ refs
