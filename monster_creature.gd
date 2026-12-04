@@ -3,13 +3,15 @@ extends Node3D
 ## long toothed head and two ring-lit eyes. The body is built in the scene file
 ## so it can be nudged node by node in the editor; this script only animates it.
 ##
-## It is never quite still. It breathes, it lurches with every metre it walks,
-## its jaw keeps working, its head twitches now and then, and it tips its face
-## down to keep its eyes on the suit's visor — so what you see is the eyes and
-## the teeth, not just the chest.
+## It is never quite still. It breathes, its jaw keeps working, its head
+## twitches now and then, and it tips its face down to keep its eyes on the
+## suit's visor — so what you see is the eyes and the teeth, not a chest.
+## Once it is moving it runs: arms and legs swinging off their own joints, head
+## bobbing, body leaning into the chase.
 ##
-## monster_director.gd calls flare() when the thing takes hold of the suit, and
-## face_point() to point the suit's forced stare at its eyes.
+## monster_director.gd calls flare() when it takes hold of the suit, devour()
+## for the lunge that ends a run, and face_point() to point the suit's forced
+## stare at its eyes.
 
 @export var eye_glow := 3.2           # emission multiplier on the eye rings
 @export var eye_light_energy := 1.4   # the small white light between the eyes
@@ -17,14 +19,21 @@ extends Node3D
 @export var look_at_visor := true     # the head tips to keep its eyes on you
 @export var hunch := 0.3              # how far it leans over the suit (radians)
 @export var chomp := 0.05             # how far the lower jaw drops (metres)
+@export var stride_swing := 0.62      # how far the arms and legs swing (radians)
+@export var run_lean := 0.22          # how far it leans into a run (radians)
+@export var body_scale := 1.25        # how big it is: big enough to read in the dark
+@export var crawl_bend := 1.45        # body tipped flat when it is on the ceiling
+@export var crawl_limb := 1.1         # limbs bent up onto the ceiling (radians)
 
 var _t := 0.0
 var _flare := 0.0
 var _gait := 0.0
+var _stride := 0.0
 var _twitch := 0.0
 var _next_twitch := 2.0
 var _look_pitch := 0.0
 var _look_yaw := 0.0
+var _devour_left := 0.0
 
 var _body: Node3D
 var _head: Node3D
@@ -38,6 +47,15 @@ var _last_pos := Vector3.ZERO
 var _jaw: Array[Node3D] = []
 var _jaw_rest: Array[Vector3] = []
 
+var _arm_l: Node3D
+var _arm_r: Node3D
+var _leg_l: Node3D
+var _leg_r: Node3D
+
+const ARM_LIMB := ["UpperArm_%s", "Elbow_%s", "Forearm_%s", "Wrist_%s",
+	"ForearmTendon_%s_0", "ForearmTendon_%s_1", "ForearmTendon_%s_2", "Hand_%s"]
+const LEG_LIMB := ["Thigh_%s", "Knee_%s", "Shin_%s", "Ankle_%s", "Foot_%s"]
+
 
 func _ready() -> void:
 	_t = randf() * TAU
@@ -46,6 +64,8 @@ func _ready() -> void:
 	_light = get_node_or_null("Body/Neck/Head/EyeGlow") as OmniLight3D
 	if _body != null:
 		_body_rest = _body.transform
+		_body_rest.basis = _body_rest.basis.scaled(Vector3.ONE * body_scale)
+		_body.transform = _body_rest
 	if is_instance_valid(_head):
 		_head_rest = _head.transform
 		_collect_jaw()
@@ -53,6 +73,7 @@ func _ready() -> void:
 	if ring and ring.material_override is StandardMaterial3D:
 		_ring_mat = ring.material_override
 	_last_pos = global_position
+	_build_limbs()
 	_apply_glow()
 
 
@@ -61,13 +82,15 @@ func _process(delta: float) -> void:
 	if _flare > 0.0:
 		_flare = maxf(0.0, _flare - delta * 2.2)
 
-	# How fast it is actually travelling, so a walk reads as a walk and a shape
-	# that is standing still only breathes.
+	# How fast it is actually travelling, so a walk reads as a walk, a run as a
+	# run, and a body standing in a doorway only breathes.
 	var moved := global_position - _last_pos
 	_last_pos = global_position
 	var speed := moved.length() / maxf(delta, 0.0001)
 	var walking := clampf(speed / 3.0, 0.0, 1.0)
+	var run := clampf(speed / 4.0, 0.0, 1.0)
 	_gait += speed * delta * 2.4
+	_stride += speed * delta * 1.6
 
 	var cam := get_viewport().get_camera_3d()
 	var closeness := 0.0
@@ -76,14 +99,35 @@ func _process(delta: float) -> void:
 		var flat := Vector2(to_cam.x, to_cam.z).length()
 		closeness = clampf(1.0 - (flat - 1.2) / 4.5, 0.0, 1.0)
 
+	# Upside down on the ceiling: body flat along it, limbs bent up onto it,
+	# which is what puts it on all fours.
+	var on_ceiling := global_transform.basis.y.normalized().dot(Vector3.DOWN) > 0.8
+
+	# Arms and legs, swinging off their own joints.
+	var swing := sin(_stride * 2.4) * stride_swing * run
+	if _arm_l != null and on_ceiling:
+		var reach := sin(_stride * 2.4) * 0.25 * run
+		_arm_l.rotation = Vector3(crawl_limb + reach, 0.0, 0.0)
+		_arm_r.rotation = Vector3(crawl_limb - reach, 0.0, 0.0)
+		_leg_l.rotation = Vector3(crawl_limb - reach, 0.0, 0.0)
+		_leg_r.rotation = Vector3(crawl_limb + reach, 0.0, 0.0)
+	elif _arm_l != null:
+		_arm_l.rotation = Vector3(swing, 0.0, 0.0)
+		_arm_r.rotation = Vector3(-swing, 0.0, 0.0)
+		_leg_l.rotation = Vector3(-swing, 0.0, 0.0)
+		_leg_r.rotation = Vector3(swing, 0.0, 0.0)
+
 	if idle_motion and _body != null:
 		# All of this is on Body, the one node every limb hangs from, so nothing
-		# comes apart: breathing, a step lurch, a lean over the suit.
+		# comes apart: breathing, a step lurch, a lean over or into the suit.
 		_body.transform = _body_rest
-		_body.position.y += sin(_t * 1.05) * 0.014
+		_body.position.y += sin(_t * 1.05) * 0.014 + sin(_stride * 4.8) * 0.03 * run
 		_body.position.z += sin(_gait) * 0.035 * walking
 		_body.rotate_z(sin(_gait * 0.5) * 0.05 * walking + sin(_t * 0.41) * 0.012)
-		_body.rotate_x(-hunch * closeness)
+		if on_ceiling:
+			_body.rotate_x(-crawl_bend)
+		else:
+			_body.rotate_x(-hunch * closeness - run_lean * run)
 
 	if idle_motion and is_instance_valid(_head):
 		_head.transform = _head_rest
@@ -109,21 +153,63 @@ func _process(delta: float) -> void:
 			var local := neck.global_transform.affine_inverse() * cam.global_position
 			var to := local - _head_rest.origin
 			var reach := Vector2(to.x, to.z).length()
-			pitch = clampf(atan2(to.y, maxf(reach, 0.01)), -0.9, 0.12)
+			# Flat on the ceiling the head has to crane a long way down at you.
+			var low := -1.45 if on_ceiling else -1.15
+			var high := 1.45 if on_ceiling else 0.35
+			pitch = clampf(atan2(to.y, maxf(reach, 0.01)), low, high)
 			yaw = clampf(-atan2(to.x, maxf(-to.z, 0.01)), -0.6, 0.6)
 		_look_pitch = lerpf(_look_pitch, pitch, clampf(delta * 7.0, 0.0, 1.0))
 		_look_yaw = lerpf(_look_yaw, yaw, clampf(delta * 5.0, 0.0, 1.0))
 		_head.rotate_y(_look_yaw)
 		_head.rotate_x(_look_pitch + sway_x)
 		_head.rotate_z(sway_z)
-		_head.position.y += sin(_t * 1.05) * 0.01
+		_head.position.y += sin(_t * 1.05) * 0.01 + sin(_stride * 4.8) * 0.02 * run
 
 		# The jaw works, faster and wider the closer it gets.
 		var open := (sin(_t * (2.2 + closeness * 3.4)) * 0.5 + 0.5) * chomp * (0.35 + closeness)
 		for i in _jaw.size():
 			_jaw[i].position = _jaw_rest[i] + Vector3(0, -open, 0)
 
+	# The lunge that ends the run.
+	if _devour_left > 0.0:
+		_devour_left = maxf(0.0, _devour_left - delta)
+		var snap := 1.0 - absf(_devour_left / 0.75 - 0.5) * 2.0
+		if _body != null:
+			_body.position.z -= 0.32 * snap
+		if is_instance_valid(_head):
+			_head.rotate_x(-0.55 * snap)
+		for i in _jaw.size():
+			_jaw[i].position = _jaw_rest[i] + Vector3(0, -chomp * 3.0 * snap, 0)
+
 	_apply_glow()
+
+
+## The arms and legs are separate meshes hanging off Body, so each chain is
+## moved onto a pivot at its joint: that way the whole arm swings instead of
+## the bones drifting apart.
+func _build_limbs() -> void:
+	if _body == null:
+		return
+	_arm_l = _limb("ArmSwing_L", ARM_LIMB, "L", "Shoulder_L")
+	_arm_r = _limb("ArmSwing_R", ARM_LIMB, "R", "Shoulder_R")
+	_leg_l = _limb("LegSwing_L", LEG_LIMB, "L", "Thigh_L")
+	_leg_r = _limb("LegSwing_R", LEG_LIMB, "R", "Thigh_R")
+
+
+func _limb(pivot_name: String, parts: Array, side: String, joint: String) -> Node3D:
+	var joint_node := _body.get_node_or_null(joint) as Node3D
+	if joint_node == null:
+		return null
+	var pivot := Node3D.new()
+	pivot.name = pivot_name
+	_body.add_child(pivot)
+	# Local to Body, so the pivot is a clean joint with no scale of its own.
+	pivot.transform = Transform3D(Basis.IDENTITY, joint_node.position)
+	for part in parts:
+		var node := _body.get_node_or_null(str(part).replace("%s", side)) as Node3D
+		if node != null:
+			node.reparent(pivot, true)
+	return pivot
 
 
 ## The lower jaw is a row of separate meshes under the skull: dropping them
@@ -155,6 +241,12 @@ func face_point() -> Vector3:
 func flare() -> void:
 	_flare = 1.0
 	_apply_glow()
+
+
+## The last moment of a run: it shoves its face into the suit, mouth wide.
+func devour() -> void:
+	_flare = 1.0
+	_devour_left = 0.75
 
 
 func _apply_glow() -> void:

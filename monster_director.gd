@@ -3,10 +3,16 @@ extends Node
 ##
 ## Hull integrity is the control tier, exactly like the original:
 ##   above 80   it only watches through the vents (the vents already do this).
-##   50 to 80   it watches from a vent across the room, and red answers it.
-##   20 to 50   it leans out of a vent. Come close and it lashes out: -10 hull.
-##   red (40 and below)  the last act: it steps out of a vent and runs the suit
-##              down, faster the longer the chase lasts. Contact ends the run.
+##   45 to 80   it shows itself standing upright: in a doorway, in a hall, or
+##              leaning out of a vent. Come close and it lashes out: -10 hull.
+##   25 to 45   the close stretch: scares come sooner, it climbs the walls and
+##              hangs off the ceiling, and if the suit comes within
+##              `chase_distance` it drops down and runs it down, faster for as
+##              long as the chase lasts.
+##   25 and below  the hunt, every time.
+##   the grab   it holds the suit up and stares at it. Mashing [E] breaks the
+##              hold, and costs one material. With nothing left to spend, the
+##              hold is the end of the run.
 ##   the amber stretch  every so often it is simply standing in a hall for a
 ##              moment, and then it is not.
 ##
@@ -26,14 +32,25 @@ extends Node
 const MONSTER := preload("res://monster_creature.tscn")
 
 @export_group("Tiers")
-@export var hunt_integrity := 20
-@export var peek_integrity := 50
+## Above 80 it stays in the walls. 80 down to 45 it simply stands there and
+## stares. 45 down to 25 is the close stretch: scares come twice as often, it
+## spends its time on the walls and the ceiling, and if the suit comes near it
+## drops down and comes for it. Below 25 it hunts outright.
 @export var eye_integrity := 80
-## The two bar colours from day_manager.gd. At `red_integrity` the run is in its
-## last act and the thing hunts for good; between red and `amber_integrity` the
-## halls can produce a scare.
+@export var close_integrity := 45
+@export var hunt_integrity := 25
+## The two bar colours from day_manager.gd.
 @export var red_integrity := 40
 @export var amber_integrity := 70
+
+@export_group("The close stretch")
+## 45 to 25 gets its beats this much sooner than the stage above.
+@export var close_pace := 0.45
+## How near the suit can come before a showing turns into a chase.
+@export var chase_distance := 5.0
+## Breaking its hold costs this many units of a material. With none left in the
+## suit, the hold is the end of the run.
+@export var escape_cost := 1
 
 @export_group("Beats")
 @export var eye_beat_min := 18.0
@@ -52,7 +69,6 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var chase_speed_cap := 5.55  # ...and it never quite matches a sprint
 @export var contact_radius := 1.35
 @export var grab_time := 3.6
-@export var grab_drain := 10
 @export var mash_presses := 9
 
 @export_group("Aftermath")
@@ -67,6 +83,16 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var hunt_speed_gain := 0.06        # the walk speeds up this much per night
 @export var hunt_speed_gain_cap := 0.6     # ...and stops here, still under a sprint
 
+@export_group("Poses")
+## Where it can stick itself when it shows: a wall beside a doorway, a corridor
+## wall, or the ceiling over the suit.
+@export var wall_height := 1.2   # how high on the wall it clings
+@export var wall_inset := 0.12   # keeps the body just off the metal
+@export var ceiling_gap := 0.6   # drops the flat body until its limbs meet the ceiling
+## How much clear air a showing needs around it. A spot with racks and pipes
+## in it hides the thing instead of showing it, so those are passed over.
+@export var show_clearance := 1.5
+
 @export_group("Spawn distance")
 ## How far from the suit it appears, in metres. Close enough to be seen
 ## plainly through the fog, far enough that the whole shape is in frame.
@@ -76,8 +102,7 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var close_scare_distance := 4.0
 
 @export_group("Where it comes from")
-## The thing does not only live in the vents. This often, it is simply
-## already standing at the end of a corridor when the suit looks up.
+## This often a hunt starts in a corridor instead of climbing out of a vent.
 @export var hallway_chance := 0.45
 
 @export_group("Fog")
@@ -158,6 +183,7 @@ var _preroll := -1.0   # >0 while the fog is rising ahead of a beat
 var _scare_lead := -1.0 # >0 while the fog is rising ahead of a hall scare
 
 var _monster: Node3D
+var _monster_up := Vector3.UP   # which way is "up" for the pose it is in
 var _path := PackedVector3Array()
 var _path_i := 0
 var _repath := 0.0
@@ -269,17 +295,12 @@ func red_alert() -> bool:
 # ---------------------------------------------------------------- the tiers
 
 func _tier_now() -> int:
-	var real := float(_integrity())
-	# Once the bar is red the run is in its last act: it stops watching and
-	# comes out of the vents, whatever night it is.
-	if real <= float(red_integrity):
-		return 3
-	# Before that the night's pressure is spent against the hull, so a clean run
-	# still gets stalked harder as the ship is kept whole and the pod fills up.
-	var hull := real - _pressure()
+	# The night's pressure is spent against the hull, so a clean run still gets
+	# stalked harder as the ship is kept whole and the pod fills up.
+	var hull := float(_integrity()) - _pressure()
 	if hull <= float(hunt_integrity):
 		return 3
-	if hull <= float(peek_integrity):
+	if hull <= float(close_integrity):
 		return 2
 	if hull <= float(eye_integrity):
 		return 1
@@ -313,10 +334,9 @@ func _pick_beat() -> void:
 	match _tier_now():
 		3:
 			_start_hunt()
-		2:
+		1, 2:
+			# The 80 to 50 stretch: this is the stage where it shows itself.
 			_start_peek()
-		1:
-			_start_eyes()
 		_:
 			_grace = _beat(eye_beat_min, eye_beat_max)
 
@@ -335,21 +355,16 @@ func _start_eyes() -> void:
 	_timer = 3.2
 
 
-## It leans out of a vent and stares — or it is already standing in the hall.
-## Looking back drives it away; walking up to it is a mistake.
+## It shows itself: past a doorway frame, standing in a hall, leaning out of a
+## vent, or hanging off the ceiling with its body stuck to the metal. Looking
+## back drives it away; walking up to it is a mistake.
 func _start_peek() -> void:
-	var at: Variant = null
-	if randf() < hallway_chance:
-		at = _hall_spawn(spawn_far_min, spawn_far_max)
-	if at == null:
-		var vent := _pick_vent(spawn_far_min, spawn_far_max)
-		if vent == null:
-			vent = _pick_vent(spawn_far_min, spawn_far_max + 8.0)
-		if vent == null:
-			_start_eyes()
-			return
-		at = _vent_mouth(vent)
-	_spawn_at(at)
+	var spot: Variant = _pick_showing()
+	if spot == null:
+		_start_eyes()
+		return
+	var showing := spot as Dictionary
+	_spawn_at(showing["pos"], showing["up"])
 	_face_player()
 	_state = "peek"
 	_timer = peek_time
@@ -361,6 +376,239 @@ func _start_peek() -> void:
 		cam.call("land", 0.25)
 
 
+## Rolls for where it shows itself. Above the close stretch it is always on its
+## feet; inside it, most of the time it is on the metal. Every spot is found by
+## a ray, never a guess, and none of them is on top of the suit.
+func _pick_showing() -> Variant:
+	if _tier_now() >= 2:
+		var roll := randf()
+		if roll < 0.34:
+			var up: Variant = _ceiling_spot()
+			if up != null:
+				return up
+		elif roll < 0.68:
+			var flat: Variant = _wall_spot()
+			if flat != null:
+				return flat
+		elif roll < 0.82:
+			var frame: Variant = _door_spot()
+			if frame != null:
+				return frame
+	# Upright, which is all it does in the 80 to 45 stretch.
+	return _upright_spot()
+
+
+func _upright_spot() -> Variant:
+	var roll := randf()
+	if roll < 0.4:
+		var door: Variant = _door_standing()
+		if door != null:
+			return door
+	if roll < 0.72:
+		var hall: Variant = _hall_spawn(spawn_far_min, spawn_far_max)
+		if hall != null:
+			return {"pos": hall as Vector3, "up": Vector3.UP}
+
+	# A vent mouth, then the best of what is left.
+	var vent := _pick_vent(spawn_far_min, spawn_far_max)
+	if vent == null:
+		vent = _pick_vent(spawn_far_min, spawn_far_max + 4.0)
+	if vent != null:
+		return {"pos": _vent_mouth(vent), "up": Vector3.UP}
+	var again: Variant = _hall_spawn(spawn_far_min, spawn_far_max)
+	if again != null:
+		return {"pos": again as Vector3, "up": Vector3.UP}
+	return null
+
+
+## A doorway the suit is looking at, if there is one in reach.
+func _pick_door_point() -> Variant:
+	var player := _player()
+	if player == null:
+		return null
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return null
+	forward = forward.normalized()
+
+	var doors := ["cockpit_door", "reactor_door", "bio_door", "dock_door"]
+	var near: Array[Vector3] = []
+	for key in doors:
+		var p: Vector3 = WAYPOINTS[key]
+		var to := p - player.global_position
+		to.y = 0.0
+		var d := to.length()
+		if d < spawn_far_min or d > spawn_far_max + 6.0:
+			continue
+		if forward.dot(to / maxf(d, 0.01)) < 0.3:
+			continue
+		near.append(p)
+	if near.is_empty():
+		return null
+	return near[randi() % near.size()]
+
+
+## Stuck flat to the wall beside a doorway, so the frame cuts its body in half.
+func _door_spot() -> Variant:
+	var door: Variant = _pick_door_point()
+	if door == null:
+		return null
+	var spot: Variant = _wall_near(door as Vector3, 0.8, false)
+	if spot == null or not _in_band((spot as Dictionary)["pos"], 6.0):
+		return null
+	return spot
+
+
+## Standing in the doorway itself, feet on the deck, half cut off by the frame.
+func _door_standing() -> Variant:
+	var door: Variant = _pick_door_point()
+	if door == null:
+		return null
+	var at: Vector3 = door as Vector3
+	if not _in_band(at, 6.0):
+		return null
+	return {"pos": at, "up": Vector3.UP}
+
+
+## Any corridor wall near a point the suit can see, body sticking out of it.
+func _wall_spot() -> Variant:
+	var anchor: Variant = _sight_anchor()
+	if anchor == null:
+		return null
+	var spot: Variant = _wall_near(anchor as Vector3, 2.0)
+	if spot == null or not _in_band((spot as Dictionary)["pos"]):
+		return null
+	return spot
+
+
+## A point in front of the suit it can actually see, stopped short of whatever
+## the corridor ends at. That is where the metal is hung off.
+func _sight_anchor() -> Variant:
+	var player := _player()
+	var space := _space()
+	if player == null or space == null:
+		return null
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return null
+	forward = forward.normalized()
+	var from := player.global_position + Vector3(0, 1.2, 0)
+	var reach := spawn_far_max
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+		from, from + forward * reach))
+	var dist := reach
+	if not hit.is_empty() and (hit["collider"] is StaticBody3D):
+		dist = from.distance_to(hit["position"]) - 0.9
+		# Facing a bulkhead at point-blank range is no place to hang a body.
+		if dist < 3.5:
+			return null
+	return Vector3(from.x, 0.0, from.z) + forward * clampf(dist, spawn_far_min, reach)
+
+
+## A showing has to land inside the band the suit can see, never at its feet
+## and never three rooms over.
+func _in_band(at: Vector3, extra: float = 3.0) -> bool:
+	var player := _player()
+	if player == null:
+		return false
+	var d := player.global_position.distance_to(at)
+	return d >= spawn_far_min and d <= spawn_far_max + extra
+
+
+## The nearest wall around a point. `min_d` keeps it off props and out of
+## doorways: a corridor wall is metres away, a frame jamb is not. The side
+## walls of the walkway are preferred, so the body is not pinned to whatever
+## lone bulkhead happens to be closer.
+func _wall_near(anchor: Vector3, min_d: float, prefer_side: bool = true) -> Variant:
+	var space := _space()
+	if space == null:
+		return null
+	var all_dirs := [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]
+	if not prefer_side:
+		# A doorway frame is as good as a wall, whichever way it turns.
+		return _wall_ray(space, anchor, all_dirs, min_d)
+	for dirs in [[Vector3.RIGHT, Vector3.LEFT], [Vector3.FORWARD, Vector3.BACK]]:
+		var found: Variant = _wall_ray(space, anchor, dirs, min_d)
+		if found != null:
+			return found
+	return null
+
+
+func _wall_ray(space: PhysicsDirectSpaceState3D, anchor: Vector3, dirs: Array, min_d: float) -> Variant:
+	var best: Variant = null
+	var best_d := 9.0
+	var from := Vector3(anchor.x, wall_height, anchor.z)
+	for dir in dirs:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+			from, from + dir * best_d))
+		if hit.is_empty():
+			continue
+		# Only the ship itself: never the suit, never a prop.
+		if not (hit["collider"] is StaticBody3D):
+			continue
+		var at: Vector3 = hit["position"]
+		var d := from.distance_to(at)
+		if d < min_d or d > best_d:
+			continue
+		# The body reaches out of the wall, so the room in front has to be clear.
+		if not _clear_path(at - dir * 0.2, -dir, 2.6, show_clearance * 0.9):
+			continue
+		best_d = d
+		# Up on the wall means out of it: the body lies against the metal and
+		# reaches into the room.
+		best = {"pos": at - dir * wall_inset, "up": -dir}
+	return best
+
+
+## Hanging off the ceiling over a point the suit can see, head down.
+func _ceiling_spot() -> Variant:
+	var anchor: Variant = _sight_anchor()
+	if anchor == null:
+		return null
+	var space := _space()
+	if space == null:
+		return null
+	var p := anchor as Vector3
+	var from := Vector3(p.x, wall_height, p.z)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+		from, from + Vector3.UP * 9.0))
+	if hit.is_empty() or not (hit["collider"] is StaticBody3D):
+		return null
+	var at: Vector3 = hit["position"]
+	if at.y - from.y < 2.2:
+		return null
+	var mount := Vector3(p.x, at.y - ceiling_gap, p.z)
+	# It lies flat along the ceiling toward the suit, so that run has to be clear.
+	var player := _player()
+	if player != null:
+		var toward := player.global_position - mount
+		toward.y = 0.0
+		if toward.length() > 0.1 and not _clear_path(mount, toward, 2.8, show_clearance):
+			return null
+	return {"pos": mount, "up": Vector3.DOWN}
+
+
+## Is the air around a spot free of metal for `need` metres along `dir`?
+func _clear_path(from: Vector3, dir: Vector3, length: float, need: float) -> bool:
+	var space := _space()
+	if space == null or dir.length() < 0.01:
+		return false
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+		from, from + dir.normalized() * length))
+	if hit.is_empty():
+		return true
+	return from.distance_to(hit["position"]) >= need
+
+
+func _space() -> PhysicsDirectSpaceState3D:
+	var player := _player()
+	if player == null:
+		return null
+	return player.get_world_3d().direct_space_state
+
+
 func _run_peek(delta: float) -> void:
 	var player := _player()
 	if not is_instance_valid(_monster):
@@ -370,7 +618,10 @@ func _run_peek(delta: float) -> void:
 	_face_player()
 
 	# Stare at it and it slips back into the wall.
-	if _is_gazed(_monster.global_position + Vector3(0, 1.9, 0)):
+	var face := _monster.global_position + Vector3(0, 1.9, 0)
+	if _monster.has_method("face_point"):
+		face = _monster.call("face_point")
+	if _is_gazed(face):
 		_gaze += delta
 		if _gaze >= gaze_despawn:
 			_retreat(_beat(peek_beat_min, peek_beat_max))
@@ -378,14 +629,42 @@ func _run_peek(delta: float) -> void:
 	else:
 		_gaze = 0.0
 
-	# Step into reach and it lashes out once, then it is gone.
-	if player.global_position.distance_to(_monster.global_position) <= lash_radius:
-		_lash()
+	# Step into reach: in the close stretch it drops off the wall and comes for
+	# the suit. Above that it lashes out once and is gone.
+	var reach := chase_distance if _tier_now() >= 2 else lash_radius
+	if player.global_position.distance_to(_monster.global_position) <= reach:
+		if _tier_now() >= 2:
+			_start_chase()
+		else:
+			_lash()
 		return
 
 	_timer -= delta
 	if _timer <= 0.0:
 		_retreat(_beat(peek_beat_min, peek_beat_max))
+
+
+## Off the wall and after the suit, from wherever it was showing itself.
+func _start_chase() -> void:
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		return
+	# Back onto its feet first: a body that was flat on the ceiling cannot run.
+	_monster_up = Vector3.UP
+	_monster.global_position = Vector3(_monster.global_position.x, 0.0, _monster.global_position.z)
+	var flat := Vector3(player.global_position.x, 0.0, player.global_position.z)
+	if flat.distance_to(_monster.global_position) > 0.1:
+		_monster.look_at(flat, Vector3.UP)
+	_state = "hunt"
+	_chase = 0.0
+	_hunt_time = hunt_timeout
+	_path = PackedVector3Array()
+	_repath = 0.0
+	_set_presence(true)
+
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 0.7)
 
 
 func _lash() -> void:
@@ -447,11 +726,7 @@ func _run_hunt(delta: float) -> void:
 	_move_along(delta)
 
 	if _monster.global_position.distance_to(player.global_position) <= contact_radius:
-		# In the red there is no struggle left to win: it has the suit and the
-		# run is over. Above that a grab can still be broken off.
-		if _integrity() <= red_integrity:
-			_defeat()
-			return
+		# It has the suit: a hold to break, never a cutscene.
 		_start_grapple()
 		return
 
@@ -534,21 +809,67 @@ func _run_grapple(delta: float) -> void:
 
 func _escape() -> void:
 	_hide_prompt()
-
 	var player := _player()
+	# The hold only breaks if the suit has something to tear loose.
+	if not _spend_resource(player):
+		_devour()
+		return
+
 	if player != null:
 		player.frozen = false
 	var day := _day()
-	if day:
-		if day.has_method("damage"):
-			day.call("damage", grab_drain)
-		if day.has_method("resume"):
-			day.call("resume")
+	if day and day.has_method("resume"):
+		day.call("resume")
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.has_method("land"):
 		cam.call("land", 0.75)
 
 	_retreat(_beat(grace_after_peek, grace_after_hunt))
+
+
+## Breaking its hold spends one unit of whatever the suit is carrying most of.
+## An empty suit has nothing to tear loose with.
+func _spend_resource(player: Node) -> bool:
+	if player == null:
+		return false
+	var carried: Dictionary = player.get("materials")
+	var pick := ""
+	var most := 0
+	for material in carried:
+		var count := int(carried[material])
+		if count > most:
+			most = count
+			pick = str(material)
+	if pick.is_empty():
+		return false
+	if not bool(player.call("take_material", pick, escape_cost)):
+		return false
+
+	var day := _day()
+	if day != null and day.has_method("_show_banner"):
+		day.call("_show_banner", "TORN FREE   —   %d x %s spent" % [escape_cost, pick],
+			Color(1, 0.72, 0.42))
+	return true
+
+
+## The last thing the suit sees: it leans in with its mouth wide, and the run
+## is over. The card comes up a beat later so the lunge is visible.
+func _devour() -> void:
+	if _state == "over" or _state == "dying":
+		return
+	_state = "dying"
+	_hide_prompt()
+	_set_presence(true)
+	if is_instance_valid(_monster):
+		_monster_up = Vector3.UP
+		if _monster.has_method("devour"):
+			_monster.call("devour")
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 1.0)
+	await get_tree().create_timer(0.9).timeout
+	if _state == "dying":
+		_defeat()
 
 
 # ----------------------------------------------------------- win and lose
@@ -683,7 +1004,8 @@ func _build_prompt() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(col)
 
-	_prompt = _label("IT HAS YOU     —     MASH  [E]", 20, Color(1, 0.92, 0.84))
+	_prompt = _label("IT HAS YOU     —     MASH  [E]     (costs 1 material)", 20,
+		Color(1, 0.92, 0.84))
 	col.add_child(_prompt)
 
 	_bar = ProgressBar.new()
@@ -768,9 +1090,10 @@ func _vent_mouth(vent: Node3D) -> Vector3:
 	return mouth
 
 
-func _spawn_at(pos: Vector3) -> void:
+func _spawn_at(pos: Vector3, up: Vector3 = Vector3.UP) -> void:
 	if is_instance_valid(_monster):
 		_monster.queue_free()
+	_monster_up = up
 	_monster = _creature_at(pos)
 
 
@@ -779,17 +1102,24 @@ func _creature_at(pos: Vector3) -> Node3D:
 	if node == null:
 		return null
 	add_child(node)
-	node.global_position = Vector3(pos.x, 0.0, pos.z)
+	node.global_position = pos
 	return node
 
 
+## Turned to the suit, keeping whichever way is up for the pose it is in, so a
+## body stuck to a wall or hanging from the ceiling stays stuck.
 func _face_player() -> void:
 	var player := _player()
 	if player == null or not is_instance_valid(_monster):
 		return
-	var flat := Vector3(player.global_position.x, 0.0, player.global_position.z)
-	if flat.distance_to(_monster.global_position) > 0.1:
-		_monster.look_at(flat, Vector3.UP)
+	var aim := player.global_position + Vector3(0, 1.2, 0)
+	var to := aim - _monster.global_position
+	if to.length() <= 0.1:
+		return
+	# look_at has no answer when the aim is straight along its up axis.
+	if absf(to.normalized().dot(_monster_up)) > 0.97:
+		return
+	_monster.look_at(aim, _monster_up)
 
 
 func _is_gazed(at: Vector3) -> bool:
@@ -857,7 +1187,8 @@ func _retreat(next_grace: float) -> void:
 	_monster = null
 	_set_presence(false)
 	_state = "idle"
-	_grace = next_grace
+	# In the close stretch it comes back sooner.
+	_grace = next_grace if _tier_now() < 2 else next_grace * close_pace
 
 
 # ------------------------------------------------------------ hall scares
@@ -890,6 +1221,8 @@ func _tick_scares(delta: float) -> void:
 	if _scare_timer > 0.0:
 		return
 	_scare_timer = randf_range(scare_min, scare_max)
+	if _tier_now() >= 2:
+		_scare_timer *= close_pace
 	if randf() > scare_chance:
 		return
 	_scare_lead = scare_fog_lead
@@ -916,6 +1249,7 @@ func _hall_scare() -> void:
 	if randf() < 0.45:
 		# Close: standing exactly where the suit is about to walk.
 		at = player.global_position + forward * close_scare_distance
+		at.y = 0.0
 		far = false
 	else:
 		# Far: a shape at the end of the hall, there long enough to be sure of.
