@@ -14,6 +14,10 @@ extends Node3D
 @export var pivot := Vector3(0.0, 2.0, 0.0)   ## the ship's axis, world space
 ## Every star stays this far outside the hull's outside walls.
 @export var hull_margin := 0.6
+## The hand-placed stars are small and the glass is thick, so they are drawn
+## larger and brighter than life: a star has to be seen from inside a room.
+@export var star_scale := 2.2
+@export var star_energy := 8.0
 
 const SAMPLE_STEP_DEGREES := 0.1   ## fine enough to catch a star grazing a room
 
@@ -41,11 +45,24 @@ func _ready() -> void:
 	if _stars.is_empty():
 		return
 
+	_brighten_stars()
 	_measure_arc()
 	if is_zero_approx(_arc):
 		return
 	# A sine swing is fastest mid-way, and that fastest turn is the export.
 	_swing_seconds = PI * absf(_arc) / maxf(drift_degrees_per_second, 0.001)
+
+
+func _brighten_stars() -> void:
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.92, 0.97, 1.0)
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.emission_enabled = true
+	glow.emission = Color(0.78, 0.9, 1.0)
+	glow.emission_energy_multiplier = star_energy
+	for star in _stars:
+		star.scale *= star_scale
+		star.material_override = glow
 
 
 func _collect_rooms(scene_root: Node) -> void:

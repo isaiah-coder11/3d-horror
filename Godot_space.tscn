@@ -18,9 +18,17 @@
 [ext_resource type="Shader" uid="uid://dguj0cuqywjpw" path="res://vignette.gdshader" id="16_vig"]
 [ext_resource type="Script" uid="uid://os1bc1yw3432" path="res://monster_director.gd" id="17_monster"]
 [ext_resource type="Script" uid="uid://dneb1fngpfocj" path="res://starfield.gd" id="18_stars"]
+[ext_resource type="Shader" path="res://space_sky.gdshader" id="19_sky"]
+
+[sub_resource type="ShaderMaterial" id="mat_sky_space"]
+shader = ExtResource("19_sky")
+
+[sub_resource type="Sky" id="sky_space"]
+sky_material = SubResource("mat_sky_space")
 
 [sub_resource type="Environment" id="Environment_space"]
-background_mode = 1
+background_mode = 2
+sky = SubResource("sky_space")
 background_color = Color(0.004, 0.006, 0.012, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.1, 0.13, 0.22, 1)
@@ -49,36 +57,36 @@ roughness = 0.55
 material = SubResource("mat_hull")
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_low"]
-size = Vector3(0.4, 1.5, 14.45)
+size = Vector3(0.4, 1.05, 14.45)
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_low_s"]
-size = Vector3(0.4, 1.5, 3.05)
+size = Vector3(0.4, 1.05, 3.05)
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_low_n"]
-size = Vector3(0.4, 1.5, 6.05)
+size = Vector3(0.4, 1.05, 6.05)
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_high_n"]
-size = Vector3(0.4, 1.3, 6.05)
+size = Vector3(0.4, 0.7, 6.05)
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_high"]
-size = Vector3(0.4, 1.3, 20.5)
+size = Vector3(0.4, 0.7, 20.5)
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_a"]
-size = Vector3(0.4, 1.6, 13.6)
+size = Vector3(0.4, 2.65, 13.6)
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_b"]
-size = Vector3(0.4, 1.6, 1.5)
+size = Vector3(0.4, 2.65, 1.5)
 
 [sub_resource type="StandardMaterial3D" id="mat_glass"]
 transparency = 1
-albedo_color = Color(0.1, 0.14, 0.18, 0.3)
-roughness = 0.5
+albedo_color = Color(0.1, 0.14, 0.18, 0.14)
+roughness = 0.18
 
 [sub_resource type="BoxMesh" id="mesh_glass"]
 material = SubResource("mat_glass")
 
 [sub_resource type="BoxShape3D" id="shp_win_Spine_glass"]
-size = Vector3(0.12, 1.6, 5.4)
+size = Vector3(0.12, 2.65, 5.4)
 
 [sub_resource type="StandardMaterial3D" id="mat_panel"]
 albedo_color = Color(0.31, 0.33, 0.38, 1)
@@ -98,46 +106,46 @@ emission_energy_multiplier = 3.0
 material = SubResource("mat_light")
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_low"]
-size = Vector3(14, 1.6, 0.4)
+size = Vector3(14, 1.05, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_high"]
-size = Vector3(14, 1.8, 0.4)
+size = Vector3(14, 1.3, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_a"]
-size = Vector3(1.5, 1.6, 0.4)
+size = Vector3(1.5, 2.65, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_b"]
-size = Vector3(6.5, 1.6, 0.4)
+size = Vector3(6.5, 2.65, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_low_e"]
-size = Vector3(2.5, 1.6, 0.4)
+size = Vector3(2.5, 1.05, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_high_e"]
-size = Vector3(2.5, 1.8, 0.4)
+size = Vector3(2.5, 1.3, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Bio_glass"]
-size = Vector3(6, 1.6, 0.12)
+size = Vector3(6, 2.65, 0.12)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_low"]
-size = Vector3(18, 1.6, 0.4)
+size = Vector3(18, 1.05, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_high"]
-size = Vector3(18, 3.5, 0.4)
+size = Vector3(18, 3.0, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_a"]
-size = Vector3(5, 1.6, 0.4)
+size = Vector3(5, 2.65, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_b"]
-size = Vector3(7, 1.6, 0.4)
+size = Vector3(7, 2.65, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_low_e"]
-size = Vector3(1, 1.6, 0.4)
+size = Vector3(1, 1.05, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_high_e"]
-size = Vector3(1, 3.5, 0.4)
+size = Vector3(1, 3.0, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Dock_glass"]
-size = Vector3(6, 1.6, 0.12)
+size = Vector3(6, 2.65, 0.12)
 
 [sub_resource type="BoxShape3D" id="shp_2"]
 size = Vector3(0.4, 4.4, 16.5)
@@ -161,16 +169,16 @@ size = Vector3(16.4, 0.4, 5.6)
 size = Vector3(0.4, 4.6, 5.2)
 
 [sub_resource type="BoxShape3D" id="shp_8"]
-size = Vector3(16, 1.2, 0.4)
+size = Vector3(16, 1.05, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_9"]
-size = Vector3(16, 1.8, 0.4)
+size = Vector3(16, 0.9, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_win_Cockpit_glass"]
-size = Vector3(16, 1.6, 0.1)
+size = Vector3(16, 2.65, 0.1)
 
 [sub_resource type="BoxShape3D" id="shp_10"]
-size = Vector3(1.6, 0.4, 0.4)
+size = Vector3(1.6, 1.05, 0.4)
 
 [sub_resource type="BoxShape3D" id="shp_11"]
 size = Vector3(6.5, 4.6, 0.4)
@@ -482,75 +490,75 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, 0)
 shape = SubResource("shp_0")
 
 [node name="Wall_Spine_Low" type="MeshInstance3D" parent="Ship" unique_id=322256044]
-transform = Transform3D(0.4, 0, 0, 0, 1.5, 0, 0, 0, 14.45, -4.2, 0.75, -6.725)
+transform = Transform3D(0.4, 0, 0, 0, 1.05, 0, 0, 0, 14.45, -4.2, 0.525, -6.725)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_Low" type="CollisionShape3D" parent="Ship" unique_id=1343453579]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.75, -6.725)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.525, -6.725)
 shape = SubResource("shp_win_Spine_low")
 
 [node name="Wall_Spine_Low_S" type="MeshInstance3D" parent="Ship" unique_id=44260901]
-transform = Transform3D(0.4, 0, 0, 0, 1.5, 0, 0, 0, 3.05, -4.2, 0.75, 5.025)
+transform = Transform3D(0.4, 0, 0, 0, 1.05, 0, 0, 0, 3.05, -4.2, 0.525, 5.025)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_Low_S" type="CollisionShape3D" parent="Ship" unique_id=1259494911]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.75, 5.025)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.525, 5.025)
 shape = SubResource("shp_win_Spine_low_s")
 
 [node name="Wall_Spine_Low_N" type="MeshInstance3D" parent="Ship" unique_id=1126189392]
-transform = Transform3D(0.4, 0, 0, 0, 1.5, 0, 0, 0, 6.05, -4.2, 0.75, -16.975)
+transform = Transform3D(0.4, 0, 0, 0, 1.05, 0, 0, 0, 6.05, -4.2, 0.525, -16.975)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_Low_N" type="CollisionShape3D" parent="Ship" unique_id=1182717637]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.75, -16.975)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.525, -16.975)
 shape = SubResource("shp_win_Spine_low_n")
 
 [node name="Wall_Spine_High_N" type="MeshInstance3D" parent="Ship" unique_id=1942371189]
-transform = Transform3D(0.4, 0, 0, 0, 1.3, 0, 0, 0, 6.05, -4.2, 3.75, -16.975)
+transform = Transform3D(0.4, 0, 0, 0, 0.7, 0, 0, 0, 6.05, -4.2, 4.05, -16.975)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_High_N" type="CollisionShape3D" parent="Ship" unique_id=1452232989]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 3.75, -16.975)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 4.05, -16.975)
 shape = SubResource("shp_win_Spine_high_n")
 
 [node name="Wall_Spine_High" type="MeshInstance3D" parent="Ship" unique_id=119698559]
-transform = Transform3D(0.4, 0, 0, 0, 1.3, 0, 0, 0, 20.5, -4.2, 3.75, -3.7)
+transform = Transform3D(0.4, 0, 0, 0, 0.7, 0, 0, 0, 20.5, -4.2, 4.05, -3.7)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_High" type="CollisionShape3D" parent="Ship" unique_id=32701661]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 3.75, -3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 4.05, -3.7)
 shape = SubResource("shp_win_Spine_high")
 
 [node name="Wall_Spine_A" type="MeshInstance3D" parent="Ship" unique_id=841205956]
-transform = Transform3D(0.4, 0, 0, 0, 1.6, 0, 0, 0, 13.6, -4.2, 2.3, -13.2)
+transform = Transform3D(0.4, 0, 0, 0, 2.65, 0, 0, 0, 13.6, -4.2, 2.375, -13.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_A" type="CollisionShape3D" parent="Ship" unique_id=223905082]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.3, -13.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.375, -13.2)
 shape = SubResource("shp_win_Spine_a")
 
 [node name="Wall_Spine_B" type="MeshInstance3D" parent="Ship" unique_id=310905884]
-transform = Transform3D(0.4, 0, 0, 0, 1.6, 0, 0, 0, 1.5, -4.2, 2.3, -0.25)
+transform = Transform3D(0.4, 0, 0, 0, 2.65, 0, 0, 0, 1.5, -4.2, 2.375, -0.25)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Spine_B" type="CollisionShape3D" parent="Ship" unique_id=130213069]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.3, -0.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 2.375, -0.25)
 shape = SubResource("shp_win_Spine_b")
 
 [node name="Window_Spine_Glass" type="MeshInstance3D" parent="Ship" unique_id=1060292262]
-transform = Transform3D(0.06, 0, 0, 0, 1.6, 0, 0, 0, 5.4, -4.11, 2.3, -3.7)
+transform = Transform3D(0.06, 0, 0, 0, 2.65, 0, 0, 0, 5.4, -4.11, 2.375, -3.7)
 mesh = SubResource("mesh_glass")
 
 [node name="Col_Window_Spine_Glass" type="CollisionShape3D" parent="Ship" unique_id=789538196]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.11, 2.3, -3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.11, 2.375, -3.7)
 shape = SubResource("shp_win_Spine_glass")
 
 [node name="Window_Spine_Sill" type="MeshInstance3D" parent="Ship" unique_id=1853228182]
-transform = Transform3D(0.3, 0, 0, 0, 0.14, 0, 0, 0, 5.6, -4.05, 1.43, -3.7)
+transform = Transform3D(0.3, 0, 0, 0, 0.14, 0, 0, 0, 5.6, -4.05, 0.98, -3.7)
 mesh = SubResource("mesh_panel")
 
 [node name="Window_Spine_Mullion" type="MeshInstance3D" parent="Ship" unique_id=1083755881]
-transform = Transform3D(0.16, 0, 0, 0, 1.6, 0, 0, 0, 0.12, -4.14, 2.3, -3.7)
+transform = Transform3D(0.16, 0, 0, 0, 2.65, 0, 0, 0, 0.12, -4.14, 2.375, -3.7)
 mesh = SubResource("mesh_panel")
 
 [node name="Star_Spine_0" type="MeshInstance3D" parent="Ship" unique_id=211589394]
@@ -590,67 +598,67 @@ transform = Transform3D(0.05, 0, 0, 0, 0.05, 0, 0, 0, 0.05, -11, 3.483, -3.5)
 mesh = SubResource("mesh_light")
 
 [node name="Wall_Bio_Low" type="MeshInstance3D" parent="Ship" unique_id=1567920658]
-transform = Transform3D(14, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -23.5, 0.8, -7.2)
+transform = Transform3D(14, 0, 0, 0, 1.05, 0, 0, 0, 0.4, -23.5, 0.525, -7.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Bio_Low" type="CollisionShape3D" parent="Ship" unique_id=764217715]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.8, -7.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.525, -7.2)
 shape = SubResource("shp_win_Bio_low")
 
 [node name="Wall_Bio_High" type="MeshInstance3D" parent="Ship" unique_id=1666992512]
-transform = Transform3D(14, 0, 0, 0, 1.8, 0, 0, 0, 0.4, -23.5, 4.1, -7.2)
+transform = Transform3D(14, 0, 0, 0, 1.3, 0, 0, 0, 0.4, -23.5, 4.35, -7.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Bio_High" type="CollisionShape3D" parent="Ship" unique_id=2028155960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 4.1, -7.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 4.35, -7.2)
 shape = SubResource("shp_win_Bio_high")
 
 [node name="Wall_Bio_A" type="MeshInstance3D" parent="Ship" unique_id=1129756721]
-transform = Transform3D(1.5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -27.25, 2.4, -7.2)
+transform = Transform3D(1.5, 0, 0, 0, 2.65, 0, 0, 0, 0.4, -27.25, 2.375, -7.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Bio_A" type="CollisionShape3D" parent="Ship" unique_id=691794475]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.25, 2.4, -7.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.25, 2.375, -7.2)
 shape = SubResource("shp_win_Bio_a")
 
 [node name="Wall_Bio_B" type="MeshInstance3D" parent="Ship" unique_id=501414677]
-transform = Transform3D(6.5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -17.25, 2.4, -7.2)
+transform = Transform3D(6.5, 0, 0, 0, 2.65, 0, 0, 0, 0.4, -17.25, 2.375, -7.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Bio_B" type="CollisionShape3D" parent="Ship" unique_id=696031478]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.25, 2.4, -7.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.25, 2.375, -7.2)
 shape = SubResource("shp_win_Bio_b")
 
 [node name="Wall_Bio_Low_E" type="MeshInstance3D" parent="Ship" unique_id=503554771]
-transform = Transform3D(2.5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, -15.25, 0.8, -7.2)
+transform = Transform3D(2.5, 0, 0, 0, 1.05, 0, 0, 0, 0.4, -15.25, 0.525, -7.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Bio_Low_E" type="CollisionShape3D" parent="Ship" unique_id=1434593735]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 0.8, -7.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 0.525, -7.2)
 shape = SubResource("shp_win_Bio_low_e")
 
 [node name="Wall_Bio_High_E" type="MeshInstance3D" parent="Ship" unique_id=1962328628]
-transform = Transform3D(2.5, 0, 0, 0, 1.8, 0, 0, 0, 0.4, -15.25, 4.1, -7.2)
+transform = Transform3D(2.5, 0, 0, 0, 1.3, 0, 0, 0, 0.4, -15.25, 4.35, -7.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Bio_High_E" type="CollisionShape3D" parent="Ship" unique_id=918318064]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 4.1, -7.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.25, 4.35, -7.2)
 shape = SubResource("shp_win_Bio_high_e")
 
 [node name="Window_Bio_Glass" type="MeshInstance3D" parent="Ship" unique_id=1714504205]
-transform = Transform3D(6, 0, 0, 0, 1.6, 0, 0, 0, 0.06, -23.5, 2.4, -7.11)
+transform = Transform3D(6, 0, 0, 0, 2.65, 0, 0, 0, 0.06, -23.5, 2.375, -7.11)
 mesh = SubResource("mesh_glass")
 
 [node name="Col_Window_Bio_Glass" type="CollisionShape3D" parent="Ship" unique_id=1162685895]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 2.4, -7.11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 2.375, -7.11)
 shape = SubResource("shp_win_Bio_glass")
 
 [node name="Window_Bio_Sill" type="MeshInstance3D" parent="Ship" unique_id=682914886]
-transform = Transform3D(6.2, 0, 0, 0, 0.14, 0, 0, 0, 0.3, -23.5, 1.53, -7.05)
+transform = Transform3D(6.2, 0, 0, 0, 0.14, 0, 0, 0, 0.3, -23.5, 0.98, -7.05)
 mesh = SubResource("mesh_panel")
 
 [node name="Window_Bio_Mullion" type="MeshInstance3D" parent="Ship" unique_id=454840307]
-transform = Transform3D(0.12, 0, 0, 0, 1.6, 0, 0, 0, 0.16, -23.5, 2.4, -7.14)
+transform = Transform3D(0.12, 0, 0, 0, 2.65, 0, 0, 0, 0.16, -23.5, 2.375, -7.14)
 mesh = SubResource("mesh_panel")
 
 [node name="Star_Bio_0" type="MeshInstance3D" parent="Ship" unique_id=911643440]
@@ -690,67 +698,67 @@ transform = Transform3D(0.13, 0, 0, 0, 0.13, 0, 0, 0, 0.13, -22.421, 2.847, -18.
 mesh = SubResource("mesh_light")
 
 [node name="Wall_Dock_Low" type="MeshInstance3D" parent="Ship" unique_id=1120287368]
-transform = Transform3D(18, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 22, 0.8, 8.2)
+transform = Transform3D(18, 0, 0, 0, 1.05, 0, 0, 0, 0.4, 22, 0.525, 8.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Dock_Low" type="CollisionShape3D" parent="Ship" unique_id=1850100285]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.8, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.525, 8.2)
 shape = SubResource("shp_win_Dock_low")
 
 [node name="Wall_Dock_High" type="MeshInstance3D" parent="Ship" unique_id=1741415146]
-transform = Transform3D(18, 0, 0, 0, 3.5, 0, 0, 0, 0.4, 22, 4.95, 8.2)
+transform = Transform3D(18, 0, 0, 0, 3, 0, 0, 0, 0.4, 22, 5.2, 8.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Dock_High" type="CollisionShape3D" parent="Ship" unique_id=915953520]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 4.95, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 5.2, 8.2)
 shape = SubResource("shp_win_Dock_high")
 
 [node name="Wall_Dock_A" type="MeshInstance3D" parent="Ship" unique_id=876192255]
-transform = Transform3D(5, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 16.5, 2.4, 8.2)
+transform = Transform3D(5, 0, 0, 0, 2.65, 0, 0, 0, 0.4, 16.5, 2.375, 8.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Dock_A" type="CollisionShape3D" parent="Ship" unique_id=800815698]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 2.4, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 2.375, 8.2)
 shape = SubResource("shp_win_Dock_a")
 
 [node name="Wall_Dock_B" type="MeshInstance3D" parent="Ship" unique_id=2045392840]
-transform = Transform3D(7, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 28.5, 2.4, 8.2)
+transform = Transform3D(7, 0, 0, 0, 2.65, 0, 0, 0, 0.4, 28.5, 2.375, 8.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Dock_B" type="CollisionShape3D" parent="Ship" unique_id=639509935]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 2.4, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.5, 2.375, 8.2)
 shape = SubResource("shp_win_Dock_b")
 
 [node name="Wall_Dock_Low_E" type="MeshInstance3D" parent="Ship" unique_id=1700482266]
-transform = Transform3D(1, 0, 0, 0, 1.6, 0, 0, 0, 0.4, 31.5, 0.8, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1.05, 0, 0, 0, 0.4, 31.5, 0.525, 8.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Dock_Low_E" type="CollisionShape3D" parent="Ship" unique_id=512427707]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0.8, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 0.525, 8.2)
 shape = SubResource("shp_win_Dock_low_e")
 
 [node name="Wall_Dock_High_E" type="MeshInstance3D" parent="Ship" unique_id=1936271940]
-transform = Transform3D(1, 0, 0, 0, 3.5, 0, 0, 0, 0.4, 31.5, 4.95, 8.2)
+transform = Transform3D(1, 0, 0, 0, 3, 0, 0, 0, 0.4, 31.5, 5.2, 8.2)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Dock_High_E" type="CollisionShape3D" parent="Ship" unique_id=1011813461]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 4.95, 8.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.5, 5.2, 8.2)
 shape = SubResource("shp_win_Dock_high_e")
 
 [node name="Window_Dock_Glass" type="MeshInstance3D" parent="Ship" unique_id=56885541]
-transform = Transform3D(6, 0, 0, 0, 1.6, 0, 0, 0, 0.06, 22, 2.4, 8.11)
+transform = Transform3D(6, 0, 0, 0, 2.65, 0, 0, 0, 0.06, 22, 2.375, 8.11)
 mesh = SubResource("mesh_glass")
 
 [node name="Col_Window_Dock_Glass" type="CollisionShape3D" parent="Ship" unique_id=1260115244]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.4, 8.11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.375, 8.11)
 shape = SubResource("shp_win_Dock_glass")
 
 [node name="Window_Dock_Sill" type="MeshInstance3D" parent="Ship" unique_id=1725173440]
-transform = Transform3D(6.2, 0, 0, 0, 0.14, 0, 0, 0, 0.3, 22, 1.53, 8.05)
+transform = Transform3D(6.2, 0, 0, 0, 0.14, 0, 0, 0, 0.3, 22, 0.98, 8.05)
 mesh = SubResource("mesh_panel")
 
 [node name="Window_Dock_Mullion" type="MeshInstance3D" parent="Ship" unique_id=1343888594]
-transform = Transform3D(0.12, 0, 0, 0, 1.6, 0, 0, 0, 0.16, 22, 2.4, 8.14)
+transform = Transform3D(0.12, 0, 0, 0, 2.65, 0, 0, 0, 0.16, 22, 2.375, 8.14)
 mesh = SubResource("mesh_panel")
 
 [node name="Star_Dock_0" type="MeshInstance3D" parent="Ship" unique_id=1169958807]
@@ -926,39 +934,39 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 2.3, -22.6)
 shape = SubResource("shp_7")
 
 [node name="Wall_Cockpit_F_Low" type="MeshInstance3D" parent="Ship" unique_id=1765649088]
-transform = Transform3D(16, 0, 0, 0, 1.2, 0, 0, 0, 0.4, 0, 0.6, -25.4)
+transform = Transform3D(16, 0, 0, 0, 1.05, 0, 0, 0, 0.4, 0, 0.525, -25.4)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Cockpit_F_Low" type="CollisionShape3D" parent="Ship" unique_id=1012478840]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -25.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.525, -25.4)
 shape = SubResource("shp_8")
 
 [node name="Wall_Cockpit_F_High" type="MeshInstance3D" parent="Ship" unique_id=1619475958]
-transform = Transform3D(16, 0, 0, 0, 1.8, 0, 0, 0, 0.4, 0, 3.7, -25.4)
+transform = Transform3D(16, 0, 0, 0, 0.9, 0, 0, 0, 0.4, 0, 4.15, -25.4)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Cockpit_F_High" type="CollisionShape3D" parent="Ship" unique_id=778341519]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.7, -25.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.15, -25.4)
 shape = SubResource("shp_9")
 
 [node name="Col_Window_Cockpit" type="CollisionShape3D" parent="Ship" unique_id=1581309295]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.375, -25)
 shape = SubResource("shp_win_Cockpit_glass")
 
 [node name="Wall_Cockpit_F_W" type="MeshInstance3D" parent="Ship" unique_id=762872500]
-transform = Transform3D(1.6, 0, 0, 0, 0.4, 0, 0, 0, 0.4, -7.2, 1.4, -25.4)
+transform = Transform3D(1.6, 0, 0, 0, 1.05, 0, 0, 0, 0.4, -7.2, 0.525, -25.4)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Cockpit_F_W" type="CollisionShape3D" parent="Ship" unique_id=726669236]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 1.4, -25.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.2, 0.525, -25.4)
 shape = SubResource("shp_10")
 
 [node name="Wall_Cockpit_F_E" type="MeshInstance3D" parent="Ship" unique_id=1555189328]
-transform = Transform3D(1.6, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 7.2, 1.4, -25.4)
+transform = Transform3D(1.6, 0, 0, 0, 1.05, 0, 0, 0, 0.4, 7.2, 0.525, -25.4)
 mesh = SubResource("mesh_hull")
 
 [node name="Col_Wall_Cockpit_F_E" type="CollisionShape3D" parent="Ship" unique_id=972260506]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 1.4, -25.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 0.525, -25.4)
 shape = SubResource("shp_10")
 
 [node name="Wall_Cockpit_R_W" type="MeshInstance3D" parent="Ship" unique_id=671153476]
@@ -1783,19 +1791,19 @@ transform = Transform3D(6.4, 0, 0, 0, 1.6, 0, 0, 0, 0.06, 3.2, 2, -24.98)
 mesh = SubResource("mesh_glass")
 
 [node name="Cockpit_WindowFrame" type="MeshInstance3D" parent="Cockpit" unique_id=2008911864]
-transform = Transform3D(0.192, 0, 0, 0, 1.6, 0, 0, 0, 0.14, 0, 2, -24.95)
+transform = Transform3D(0.192, 0, 0, 0, 2.65, 0, 0, 0, 0.14, 0, 2.375, -24.95)
 mesh = SubResource("mesh_panel")
 
 [node name="Cockpit_WindowSill" type="MeshInstance3D" parent="Cockpit" unique_id=218494266]
-transform = Transform3D(12.8, 0, 0, 0, 0.14, 0, 0, 0, 0.3, 0, 1.2, -24.85)
+transform = Transform3D(12.8, 0, 0, 0, 0.14, 0, 0, 0, 0.3, 0, 1.05, -24.85)
 mesh = SubResource("mesh_panel")
 
 [node name="Cockpit_WindowSL" type="MeshInstance3D" parent="Cockpit" unique_id=1563656048]
-transform = Transform3D(1.6, 0, 0, 0, 1.2, 0, 0, 0, 0.06, -7.2, 2.2, -24.98)
+transform = Transform3D(1.6, 0, 0, 0, 2.65, 0, 0, 0, 0.06, -7.2, 2.375, -24.98)
 mesh = SubResource("mesh_glass")
 
 [node name="Cockpit_WindowSR" type="MeshInstance3D" parent="Cockpit" unique_id=886039974]
-transform = Transform3D(1.6, 0, 0, 0, 1.2, 0, 0, 0, 0.06, 7.2, 2.2, -24.98)
+transform = Transform3D(1.6, 0, 0, 0, 2.65, 0, 0, 0, 0.06, 7.2, 2.375, -24.98)
 mesh = SubResource("mesh_glass")
 
 [node name="Star_0" type="MeshInstance3D" parent="Cockpit" unique_id=2143917666]

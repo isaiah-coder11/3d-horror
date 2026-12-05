@@ -21,9 +21,19 @@ extends Node3D
 @export var chomp := 0.05             # how far the lower jaw drops (metres)
 @export var stride_swing := 0.62      # how far the arms and legs swing (radians)
 @export var run_lean := 0.22          # how far it leans into a run (radians)
+@export var run_bob := 0.045          # how hard each stride drops and lifts it
+@export var hip_twist := 0.13         # the pelvis swinging under a run
+@export var torso_twist := 0.18       # the chest turning against the hips
+@export var torso_roll := 0.09        # ...and leaning side to side
 @export var body_scale := 1.25        # how big it is: big enough to read in the dark
 @export var crawl_bend := 1.45        # body tipped flat when it is on the ceiling
 @export var crawl_limb := 1.1         # limbs bent up onto the ceiling (radians)
+@export var eye_widen := 1.6          # how much bigger the eyes are
+@export var eye_spread := 0.015       # ...and how much wider apart
+@export var tooth_size := 1.6         # how much bigger the teeth are
+@export var tooth_out := 0.035        # how far they poke out of the mouth
+@export var wobble_strength := 0.16   # how hard the head shakes while it has you
+@export var wobble_speed := 9.0
 
 var _t := 0.0
 var _flare := 0.0
@@ -34,6 +44,10 @@ var _next_twitch := 2.0
 var _look_pitch := 0.0
 var _look_yaw := 0.0
 var _devour_left := 0.0
+var _held := false
+var _wobble := 0.0
+var _neck: Node3D
+var _neck_rest := Transform3D.IDENTITY
 
 var _body: Node3D
 var _head: Node3D
@@ -61,6 +75,9 @@ func _ready() -> void:
 	_t = randf() * TAU
 	_body = get_node_or_null("Body") as Node3D
 	_head = get_node_or_null("Body/Neck/Head") as Node3D
+	_neck = _head.get_parent() as Node3D
+	if _neck != null:
+		_neck_rest = _neck.transform
 	_light = get_node_or_null("Body/Neck/Head/EyeGlow") as OmniLight3D
 	if _body != null:
 		_body_rest = _body.transform
@@ -68,6 +85,7 @@ func _ready() -> void:
 		_body.transform = _body_rest
 	if is_instance_valid(_head):
 		_head_rest = _head.transform
+		_sharpen_face()
 		_collect_jaw()
 	var ring := get_node_or_null("Body/Neck/Head/Eye_L/Ring") as MeshInstance3D
 	if ring and ring.material_override is StandardMaterial3D:
@@ -121,13 +139,26 @@ func _process(delta: float) -> void:
 		# All of this is on Body, the one node every limb hangs from, so nothing
 		# comes apart: breathing, a step lurch, a lean over or into the suit.
 		_body.transform = _body_rest
-		_body.position.y += sin(_t * 1.05) * 0.014 + sin(_stride * 4.8) * 0.03 * run
+		_body.position.y += sin(_t * 1.05) * 0.014 + sin(_stride * 4.8) * run_bob * run
 		_body.position.z += sin(_gait) * 0.035 * walking
-		_body.rotate_z(sin(_gait * 0.5) * 0.05 * walking + sin(_t * 0.41) * 0.012)
+		# A run is not two arms and two legs on a board: the hips swing under
+		# the stride and the whole trunk rolls and bobs with it.
+		_body.rotate_y(sin(_stride * 2.4) * hip_twist * run)
+		_body.rotate_z(sin(_gait * 0.5) * 0.05 * walking + sin(_t * 0.41) * 0.012
+			+ sin(_stride * 2.4 + PI * 0.5) * torso_roll * run)
 		if on_ceiling:
 			_body.rotate_x(-crawl_bend)
 		else:
 			_body.rotate_x(-hunch * closeness - run_lean * run)
+
+	# The chest counter-turns against the hips, so the run is driven from the
+	# shoulders down and the head arrives a beat late.
+	if idle_motion and _neck != null:
+		_neck.transform = _neck_rest
+		_neck.position.y += sin(_stride * 4.8 + 0.6) * run_bob * 0.5 * run
+		_neck.rotate_y(-sin(_stride * 2.4) * torso_twist * run)
+		_neck.rotate_z(-sin(_stride * 2.4 + PI * 0.5) * torso_roll * 0.8 * run)
+		_neck.rotate_x(sin(_stride * 4.8 + 0.6) * 0.07 * run)
 
 	if idle_motion and is_instance_valid(_head):
 		_head.transform = _head_rest
@@ -144,6 +175,13 @@ func _process(delta: float) -> void:
 		if _twitch > 0.0:
 			_twitch = maxf(0.0, _twitch - delta * 5.5)
 			sway_z += sin(_t * 34.0) * 0.1 * _twitch
+
+		# Held by the suit's shoulders, the skull shakes: it cannot keep still
+		# with its face this close to yours.
+		if _held:
+			_wobble += delta * wobble_speed
+			sway_z += sin(_wobble) * wobble_strength
+			sway_x += sin(_wobble * 0.7 + 1.1) * wobble_strength * 0.6
 
 		# Keep the eyes on the suit's visor, wherever it is.
 		var pitch := 0.0
@@ -212,6 +250,30 @@ func _limb(pivot_name: String, parts: Array, side: String, joint: String) -> Nod
 	return pivot
 
 
+## Bigger eyes and bigger teeth: wide rings set further apart, and teeth that
+## come out past the jaw. Both rows are found by their material, so the twin
+## meshes under the skull are widened with the named ones.
+func _sharpen_face() -> void:
+	if not is_instance_valid(_head):
+		return
+	for side in ["L", "R"]:
+		var eye := _head.get_node_or_null("Eye_%s" % side) as Node3D
+		if eye == null:
+			continue
+		eye.scale = eye.scale * eye_widen
+		eye.position.x += (1.0 if eye.position.x > 0.0 else -1.0) * eye_spread
+
+	var sample := _head.get_node_or_null("Tooth_Upper_0") as MeshInstance3D
+	if sample == null or sample.material_override == null:
+		return
+	for child in _head.get_children():
+		var part := child as MeshInstance3D
+		if part == null or part.material_override != sample.material_override:
+			continue
+		part.scale = part.scale * tooth_size
+		part.position.z -= tooth_out
+
+
 ## The lower jaw is a row of separate meshes under the skull: dropping them
 ## together opens the maw without pulling the head apart.
 func _collect_jaw() -> void:
@@ -235,6 +297,11 @@ func face_point() -> Vector3:
 			return eye.global_position
 		return _head.global_position
 	return global_position + Vector3(0, 2.0, 0)
+
+
+## It has the suit: the head starts to shake.
+func hold() -> void:
+	_held = true
 
 
 ## Momentary flare, used when it takes hold of the suit.

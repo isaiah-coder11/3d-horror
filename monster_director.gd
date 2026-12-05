@@ -62,6 +62,17 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var lash_radius := 3.4
 @export var lash_damage := 10
 
+@export_group("Leaving")
+## When it loses the suit it does not blink out of the room: it hunts around the
+## deck for a moment, then opens a vent and pulls itself back into the walls.
+@export var leave_wander_time := 2.8
+@export var leave_wander_speed := 1.5
+@export var leave_search_radius := 4.5
+## How near a vent has to be before it will use it to get away.
+@export var leave_vent_range := 22.0
+## How long it takes to drag itself through the slats.
+@export var leave_climb_time := 0.9
+
 @export_group("The hunt")
 @export var hunt_timeout := 75.0
 @export var hunt_speed := 4.6   # faster than a walk, slower than a sprint
@@ -263,6 +274,8 @@ func _process(delta: float) -> void:
 				_retreat(_beat(eye_beat_min, eye_beat_max))
 		"peek":
 			_run_peek(delta)
+		"leave":
+			_run_leave(delta)
 		"hunt":
 			_run_hunt(delta)
 		"grapple":
@@ -674,7 +687,7 @@ func _lash() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.has_method("land"):
 		cam.call("land", 0.9)
-	_retreat(_beat(peek_beat_min, peek_beat_max))
+	_retreat(_beat(peek_beat_min, peek_beat_max), false)
 
 
 ## It comes for the suit down the room graph, out of a vent or out of a hall.
@@ -777,6 +790,8 @@ func _start_grapple() -> void:
 	_monster.global_position.y = 0.0
 	if _monster.has_method("flare"):
 		_monster.call("flare")
+	if _monster.has_method("hold"):
+		_monster.call("hold")
 	_face_player()
 
 	player.frozen = true
@@ -824,7 +839,7 @@ func _escape() -> void:
 	if cam and cam.has_method("land"):
 		cam.call("land", 0.75)
 
-	_retreat(_beat(grace_after_peek, grace_after_hunt))
+	_retreat(_beat(grace_after_peek, grace_after_hunt), false)
 
 
 ## Breaking its hold spends one unit of whatever the suit is carrying most of.
@@ -1181,7 +1196,14 @@ func _cache_env() -> void:
 	_fog_target = 0.0
 
 
-func _retreat(next_grace: float) -> void:
+## Called when the beat is over. A body that is still standing on the deck is
+## not blinked out of it: it walks off and climbs back into the walls. Pass
+## `leave` false for the moments where it should be gone at once (a lash, a
+## hold torn off), where there is nothing to see it walk away.
+func _retreat(next_grace: float, leave := true) -> void:
+	if is_instance_valid(_monster) and leave:
+		_begin_leave(next_grace)
+		return
 	if is_instance_valid(_monster):
 		_monster.queue_free()
 	_monster = null
@@ -1189,6 +1211,154 @@ func _retreat(next_grace: float) -> void:
 	_state = "idle"
 	# In the close stretch it comes back sooner.
 	_grace = next_grace if _tier_now() < 2 else next_grace * close_pace
+
+
+# --------------------------------------------------------------- leaving
+
+var _leave_phase := ""       # "wander", then "vent", then "climb"
+var _leave_t := 0.0          # time left of the search
+var _leave_wait := 0.0       # time left before it picks the next place to look
+var _leave_guard := 0.0      # a walk to a vent that never arrives has to end
+var _leave_grace := 0.0      # what it waits once it is back inside the walls
+var _leave_from := Vector3.ZERO
+var _leave_to := Vector3.ZERO
+var _leave_vent: Node3D = null
+
+
+## It lost the suit. A shape that simply vanishes reads as a bug, so it looks
+## around for a moment first, then goes back through a vent.
+func _begin_leave(next_grace: float) -> void:
+	_leave_grace = next_grace if _tier_now() < 2 else next_grace * close_pace
+	_leave_phase = "wander"
+	_leave_t = randf_range(leave_wander_time * 0.6, leave_wander_time * 1.4)
+	_leave_wait = 0.3
+	_leave_vent = null
+	_leave_from = _monster.global_position
+	_leave_to = _leave_from
+	_state = "leave"
+	_path = PackedVector3Array()
+
+
+func _run_leave(delta: float) -> void:
+	if not is_instance_valid(_monster) or _leave_phase.is_empty():
+		_finish_leave()
+		return
+
+	match _leave_phase:
+		"wander":
+			_leave_t -= delta
+			_leave_wait -= delta
+			if _leave_wait <= 0.0:
+				_leave_wait = randf_range(0.9, 1.7)
+				_leave_to = _search_point()
+			if _leave_t <= 0.0:
+				_begin_vent()
+				return
+			_leave_walk(delta, _leave_to, leave_wander_speed)
+		"vent":
+			if _leave_vent == null or not is_instance_valid(_leave_vent):
+				_finish_leave()
+				return
+			_leave_guard -= delta
+			if _leave_guard <= 0.0 or _leave_walk(delta, _leave_to, leave_wander_speed * 1.4):
+				_begin_climb()
+		"climb":
+			_leave_t += delta
+			var t := clampf(_leave_t / maxf(leave_climb_time, 0.05), 0.0, 1.0)
+			# Pulled in: it goes to the slats and shrinks through them.
+			_monster.global_position = _leave_from.lerp(_leave_to, t)
+			_monster.scale = Vector3.ONE * (0.12 + 0.88 * pow(1.0 - t, 1.7))
+			if t >= 1.0:
+				_finish_leave()
+
+
+## Picks the vent it goes back through: the nearest one it can walk to from
+## here. Null means nowhere close enough, and then it is simply gone.
+func _begin_vent() -> void:
+	var vent := _nearest_vent(leave_vent_range)
+	if vent == null:
+		_finish_leave()
+		return
+	_leave_vent = vent
+	_leave_to = _vent_mouth(vent)
+	_leave_phase = "vent"
+	_leave_guard = 7.0
+
+
+## The slats part, the red comes up behind them, and it drags itself through.
+func _begin_climb() -> void:
+	_leave_phase = "climb"
+	_leave_t = 0.0
+	_leave_from = _monster.global_position
+	if _leave_vent != null and is_instance_valid(_leave_vent):
+		if _leave_vent.has_method("force_eyes"):
+			_leave_vent.call("force_eyes", leave_climb_time + 1.2)
+		# Into the wall, not just up to it.
+		var mouth := _vent_mouth(_leave_vent)
+		var into := _leave_vent.global_position - mouth
+		into.y = 0.0
+		if into.length() > 0.01:
+			_leave_to = mouth + into.normalized() * 0.45
+		_leave_to.y = maxf(0.0, _leave_vent.global_position.y - 0.6)
+
+
+func _finish_leave() -> void:
+	if is_instance_valid(_monster):
+		_monster.queue_free()
+	_monster = null
+	_leave_vent = null
+	_leave_phase = ""
+	_set_presence(false)
+	_state = "idle"
+	_grace = _leave_grace
+
+
+## Walks to a point in the deck plane, keeping whatever height it is at, so a
+## body that was stuck to the ceiling creeps along the metal instead of
+## dropping onto the floor. True once it has arrived.
+func _leave_walk(delta: float, target: Vector3, speed: float) -> bool:
+	var here := _monster.global_position
+	var to := Vector3(target.x - here.x, 0.0, target.z - here.z)
+	var dist := to.length()
+	if dist < 0.4:
+		return true
+	var dir := to / dist
+	_monster.global_position = here + dir * minf(speed * delta, dist)
+	# Turned into the walk, keeping its own idea of up, so a ceiling body
+	# turns about the ceiling rather than about the world.
+	if absf(dir.dot(_monster_up)) < 0.95:
+		_monster.look_at(_monster.global_position + dir, _monster_up)
+	return false
+
+
+## Where it looks next: a point a few metres off, in a direction a ray says is
+## open, so it does not walk into a bulkhead while it searches.
+func _search_point() -> Vector3:
+	var here := _monster.global_position
+	for i in 6:
+		var angle := randf() * TAU
+		var dist := randf_range(leave_search_radius * 0.35, leave_search_radius)
+		var at := here + Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
+		var dir := Vector3(at.x - here.x, 0.0, at.z - here.z)
+		if _clear_path(here + Vector3(0, 0.9, 0), dir, dir.length(), dir.length()):
+			return at
+	return here
+
+
+func _nearest_vent(max_d: float) -> Node3D:
+	if not is_instance_valid(_monster):
+		return null
+	var best: Node3D = null
+	var best_d := max_d
+	for node in get_tree().get_nodes_in_group("vent"):
+		var vent := node as Node3D
+		if vent == null:
+			continue
+		var d := vent.global_position.distance_to(_monster.global_position)
+		if d <= best_d:
+			best_d = d
+			best = vent
+	return best
 
 
 # ------------------------------------------------------------ hall scares
