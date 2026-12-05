@@ -1,0 +1,78 @@
+name: Browser build
+
+# Exports the game to WebAssembly and publishes it to GitHub Pages, so the
+# repository has a playable link: https://isaiah-coder11.github.io/3d-horror/
+#
+# One-time setup in the repository: Settings -> Pages -> Build and deployment
+# -> Source: GitHub Actions.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out the game
+        uses: actions/checkout@v4
+
+      - name: Fetch Godot and the web export templates
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          curl -fsSL -o templates.tpz "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q templates.tpz -d templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mv templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+
+      - name: Import the project
+        run: ./godot --headless --path . --import
+
+      - name: Export the web build
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          ./godot --headless --path . --export-release "Web" build/index.html
+          touch build/.nojekyll
+
+      - name: Check the build is all there
+        run: |
+          set -euo pipefail
+          test -s build/index.html
+          test -s build/index.wasm
+          test -s build/index.pck
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
