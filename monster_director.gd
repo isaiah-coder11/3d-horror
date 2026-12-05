@@ -305,6 +305,23 @@ func red_alert() -> bool:
 	return _presence
 
 
+## True when nothing at all is on screen: no body standing in the ship, no fog
+## rising, no hunt, no grab. window_scares.gd waits for this, so the thing is
+## never in two places at once.
+func is_quiet() -> bool:
+	if _state != "idle":
+		return false
+	if _presence or _preroll >= 0.0 or _scare_lead >= 0.0:
+		return false
+	return not is_instance_valid(_monster) and not is_instance_valid(_scare_node)
+
+
+## A glimpse at the glass uses up one of the quiet moments: hold the next beat
+## off for a while so two scares never land on top of each other.
+func pause_beats(seconds: float) -> void:
+	_grace = maxf(_grace, seconds)
+
+
 # ---------------------------------------------------------------- the tiers
 
 func _tier_now() -> int:

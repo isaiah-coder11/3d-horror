@@ -19,6 +19,8 @@
 [ext_resource type="Script" uid="uid://os1bc1yw3432" path="res://monster_director.gd" id="17_monster"]
 [ext_resource type="Script" uid="uid://dneb1fngpfocj" path="res://starfield.gd" id="18_stars"]
 [ext_resource type="Shader" path="res://space_sky.gdshader" id="19_sky"]
+[ext_resource type="Script" path="res://space_bodies.gd" id="20_bodies"]
+[ext_resource type="Script" path="res://window_scares.gd" id="21_glass"]
 
 [sub_resource type="ShaderMaterial" id="mat_sky_space"]
 shader = ExtResource("19_sky")
@@ -469,6 +471,12 @@ script = ExtResource("9_day")
 
 [node name="MonsterDirector" type="Node" parent="." unique_id=254276376 groups=["director"]]
 script = ExtResource("17_monster")
+
+[node name="SpaceBodies" type="Node3D" parent="." unique_id=1907382451]
+script = ExtResource("20_bodies")
+
+[node name="WindowScares" type="Node" parent="." unique_id=1907382452]
+script = ExtResource("21_glass")
 
 [node name="Ship" type="StaticBody3D" parent="." unique_id=1623391196]
 physics_material_override = SubResource("PhysicsMaterial_it7on")
