@@ -1,0 +1,22 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://black_hole.gd" id="1_hole"]
+[ext_resource type="Shader" path="res://black_hole.gdshader" id="2_disk_shader"]
+[ext_resource type="Texture2D" path="res://black_hole_disk.webp" id="3_disk_texture"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_disc"]
+size = Vector2(46, 25.9)
+
+[sub_resource type="ShaderMaterial" id="mat_disc"]
+shader = ExtResource("2_disk_shader")
+shader_parameter/brightness = 2.2
+shader_parameter/aspect = 1.775
+shader_parameter/disk_texture = ExtResource("3_disk_texture")
+
+[node name="BlackHole" type="Node3D"]
+script = ExtResource("1_hole")
+
+[node name="Disc" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("QuadMesh_disc")
+material_override = SubResource("mat_disc")

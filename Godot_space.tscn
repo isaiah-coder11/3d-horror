@@ -21,6 +21,8 @@
 [ext_resource type="Shader" path="res://space_sky.gdshader" id="19_sky"]
 [ext_resource type="Script" path="res://space_bodies.gd" id="20_bodies"]
 [ext_resource type="Script" path="res://window_scares.gd" id="21_glass"]
+[ext_resource type="Script" path="res://ship_finish.gd" id="22_finish"]
+[ext_resource type="PackedScene" path="res://black_hole.tscn" id="23_blackhole"]
 
 [sub_resource type="ShaderMaterial" id="mat_sky_space"]
 shader = ExtResource("19_sky")
@@ -36,6 +38,9 @@ ambient_light_source = 2
 ambient_light_color = Color(0.1, 0.13, 0.22, 1)
 ambient_light_energy = 0.012
 glow_enabled = true
+glow_intensity = 1.0
+glow_bloom = 0.06
+glow_hdr_threshold = 1.1
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_it7on"]
 
@@ -474,6 +479,11 @@ script = ExtResource("17_monster")
 
 [node name="SpaceBodies" type="Node3D" parent="." unique_id=1907382451]
 script = ExtResource("20_bodies")
+
+[node name="BlackHole" parent="SpaceBodies" instance=ExtResource("23_blackhole")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9, -190)
+diameter = 200.0
+brightness = 2.4
 
 [node name="WindowScares" type="Node" parent="." unique_id=1907382452]
 script = ExtResource("21_glass")
@@ -1774,17 +1784,17 @@ light_color = Color(1, 0.13, 0.09, 1)
 omni_range = 10.2
 
 [node name="Locker_Spine_W1" type="Node3D" parent="Spine" unique_id=2017641743]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, -16)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.75, 0, -16)
 script = ExtResource("14_locker")
 amount = 3
 
 [node name="Locker_Spine_W2" type="Node3D" parent="Spine" unique_id=362654874]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.75, 0, 4)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.75, 0, 4)
 script = ExtResource("14_locker")
 resource_name = "Wire Spool"
 
 [node name="Locker_Spine_E1" type="Node3D" parent="Spine" unique_id=2022010607]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.75, 0, 12)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.75, 0, 12)
 script = ExtResource("14_locker")
 resource_name = "Bolt Pack"
 
@@ -3166,6 +3176,9 @@ max_gap = 900
 
 [node name="ShipDetail" type="Node3D" parent="." unique_id=1992491846]
 script = ExtResource("15_ship")
+
+[node name="ShipFinish" type="Node" parent="." unique_id=1907382453]
+script = ExtResource("22_finish")
 
 [node name="Starfield" type="Node3D" parent="." unique_id=17279309]
 script = ExtResource("18_stars")

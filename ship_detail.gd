@@ -1,11 +1,23 @@
 extends Node3D
-## Structural dressing that makes the boxed-out rooms read as a ship: deck
-## plating, wall ribs with horizontal stringers, ceiling beams with a duct run,
-## and framed doorways. Everything is derived from the Ship hull meshes, so it
-## follows the rooms if the hull is moved or resized in the editor.
+## Gives the ship a finished, manufactured look:
 ##
-## The detail is merged into a handful of MultiMesh instances, so all of it
-## costs about four draw calls. Tune the spacing below to taste.
+## * the hull, decks, ceilings, window surrounds and door trim get a procedural
+##   panelled-metal finish (`hull_surface.gdshader`), with plate seams, rivets,
+##   structural frames, worn edges, floor grime and drip streaks;
+## * every long wall gets an industrial service run — cable trunking with
+##   clamps, junction boxes with status lamps, and a painted ID plate;
+## * ceilings get a steel cable tray with clamps along their long axis;
+## * every doorway gets a worn hazard-painted threshold.
+##
+## All of it is merged into a handful of MultiMesh batches, so the whole
+## dressing costs a few draw calls. Spacing and colours are exported for
+## tuning in the inspector.
+##
+## Nothing here moves: a MultiMesh cannot be picked or collided with, which is
+## what we want for trim that only exists to be looked at.
+
+const HULL_SHADER: Shader = preload("res://hull_surface.gdshader")
+const HAZARD_SHADER: Shader = preload("res://hazard_stripes.gdshader")
 
 @export_group("What to build")
 @export var build_plating := true
@@ -20,9 +32,20 @@ extends Node3D
 @export var beam_spacing := 3.4     # ceiling cross beams (m)
 @export var strut_height := 0.14    # thickness of the wall stringers (m)
 
-const MAT_FRAME := Color(0.26, 0.28, 0.32)
-const MAT_PLATE := Color(0.15, 0.16, 0.19)
-const MAT_DOOR := Color(0.31, 0.33, 0.37)
+@export_group("Service runs")
+@export var build_wall_trim := true     # skirting and head trim on every wall
+@export var build_wall_runs := true     # cable trunking at the wall base
+@export var build_wall_boxes := true    # junction boxes, lamps, ID plates
+@export var build_ceiling_trays := true # cable tray under the deckhead
+@export var build_thresholds := true    # hazard-painted hatch sills
+@export var clamp_spacing := 1.9        # trunking clamps (m)
+@export var box_spacing := 3.6          # junction box spacing (m)
+
+const MAT_FRAME := Color(0.25, 0.27, 0.31)
+const MAT_PLATE := Color(0.14, 0.15, 0.18)
+const MAT_DOOR := Color(0.30, 0.32, 0.36)
+const MAT_RUN := Color(0.11, 0.115, 0.13)
+const MAT_BOX := Color(0.33, 0.35, 0.39)
 
 ## Doorways: axis = which way the wall faces, at = wall coordinate on that
 ## axis, center = position along the other axis, width/bottom/top = the hole.
@@ -36,20 +59,35 @@ const DOORS := [
 	{"axis": "z", "at": -20.00, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
 ]
 
-var _frame_mat: StandardMaterial3D
-var _plate_mat: StandardMaterial3D
-var _door_mat: StandardMaterial3D
+var _frame_mat: ShaderMaterial
+var _plate_mat: ShaderMaterial
+var _door_mat: ShaderMaterial
+var _run_mat: ShaderMaterial
+var _box_mat: ShaderMaterial
+var _lamp_mat: StandardMaterial3D
+var _hazard_mat: ShaderMaterial
 
 var _plates: Array[Transform3D] = []
 var _ribs: Array[Transform3D] = []
 var _beams: Array[Transform3D] = []
 var _doors: Array[Transform3D] = []
+var _trims: Array[Transform3D] = []
+var _runs: Array[Transform3D] = []
+var _boxes: Array[Transform3D] = []
+var _lamps: Array[Transform3D] = []
+var _trays: Array[Transform3D] = []
+var _marks: Array[Transform3D] = []
 
 
 func _ready() -> void:
-	_frame_mat = _metal(MAT_FRAME, 0.8, 0.42)
-	_plate_mat = _metal(MAT_PLATE, 0.55, 0.72)
-	_door_mat = _metal(MAT_DOOR, 0.85, 0.35)
+	_frame_mat = _metal(MAT_FRAME, 0.75, 0.45, 1.9, 0.35, 0.5)
+	_plate_mat = _metal(MAT_PLATE, 0.5, 0.72, 1.75, 0.0, 0.65)
+	_door_mat = _metal(MAT_DOOR, 0.38, 0.36, 1.5, 0.25, 0.35, 1.0)
+	_run_mat = _metal(MAT_RUN, 0.55, 0.58, 1.1, 0.2, 0.0)
+	_box_mat = _metal(MAT_BOX, 0.55, 0.5, 0.8, 0.15, 0.4, 0.6)
+	_lamp_mat = _status_lamp()
+	_hazard_mat = ShaderMaterial.new()
+	_hazard_mat.shader = HAZARD_SHADER
 
 	var shell := _shell()
 	if shell == null:
@@ -61,8 +99,16 @@ func _ready() -> void:
 	_batch("ShipFrame_Structure", _ribs, _frame_mat)
 	_batch("ShipFrame_Ceiling", _beams, _frame_mat)
 	_batch("ShipFrame_Doorways", _doors, _door_mat)
+	_batch("ShipFrame_Trim", _trims, _door_mat)
+	_batch("ShipFrame_ServiceRuns", _runs, _run_mat)
+	_batch("ShipFrame_JunctionBoxes", _boxes, _box_mat)
+	_batch("ShipFrame_StatusLamps", _lamps, _lamp_mat)
+	_batch("ShipFrame_CableTrays", _trays, _frame_mat)
+	_batch("ShipFrame_Thresholds", _marks, _hazard_mat)
 	print("ship_detail: %d plates, %d wall ribs, %d ceiling parts, %d door parts"
 		% [_plates.size(), _ribs.size(), _beams.size(), _doors.size()])
+	print("ship_detail: %d trim, %d service runs, %d junction boxes, %d trays, %d thresholds"
+		% [_trims.size(), _runs.size(), _boxes.size(), _trays.size(), _marks.size()])
 
 
 func _shell() -> Node3D:
@@ -95,10 +141,14 @@ func _collect(shell: Node3D) -> void:
 		elif part.begins_with("Wall_"):
 			if build_wall_detail:
 				_wall(box)
+			_wall_dress(box)
 
 	if build_door_frames:
 		for spec in DOORS:
 			_door(spec)
+	if build_thresholds:
+		for spec in DOORS:
+			_threshold(spec)
 
 
 # ------------------------------------------------------------------ pieces
@@ -151,6 +201,34 @@ func _ceiling(box: AABB) -> void:
 			_beams.append(_box(Vector3(center.x, y, center.z),
 				Vector3(long_len - 1.20, 0.22, 0.34)))
 
+	_ceiling_tray(box, along_z, long_len, short_len)
+
+
+## A cable tray along the deckhead, with clamps: the utilities have to run
+## somewhere, and a bare ceiling is the fastest way to read as a box again.
+func _ceiling_tray(box: AABB, along_z: bool, long_len: float, short_len: float) -> void:
+	if not build_ceiling_trays or long_len < 3.0 or short_len < 2.4:
+		return
+	var center := box.get_center()
+	var y := box.position.y + 0.25
+	var offset := short_len * 0.5 - 0.85
+	if along_z:
+		_trays.append(_box(Vector3(center.x + offset, y, center.z),
+			Vector3(0.30, 0.09, long_len - 1.0)))
+	else:
+		_trays.append(_box(Vector3(center.x, y, center.z + offset),
+			Vector3(long_len - 1.0, 0.09, 0.30)))
+
+	var count := maxi(1, int(long_len / 1.8))
+	for i in count + 1:
+		var t := -long_len * 0.5 + long_len * float(i) / float(count)
+		if along_z:
+			_trays.append(_box(Vector3(center.x + offset, y - 0.01, center.z + t),
+				Vector3(0.38, 0.14, 0.07)))
+		else:
+			_trays.append(_box(Vector3(center.x + t, y - 0.01, center.z + offset),
+				Vector3(0.07, 0.14, 0.38)))
+
 
 ## Walls: vertical ribs and two horizontal stringers, each standing about 6 cm
 ## proud of the wall face on both sides.
@@ -181,6 +259,72 @@ func _wall(box: AABB) -> void:
 				Vector3(long_len - 0.05, strut_height, thick + 0.10)))
 
 
+## Everything that turns a bulkhead into a working ship: base and head trim,
+## trunking with clamps along the floor line, junction boxes with a status lamp
+## and an ID plate. Only floor-standing walls get the low runs, so nothing is
+## left floating across a window band.
+func _wall_dress(box: AABB) -> void:
+	if box.size.y < 1.0:
+		return
+	var along_z := box.size.z >= box.size.x
+	var long_len := box.size.z if along_z else box.size.x
+	var thick := box.size.x if along_z else box.size.z
+	var center := box.get_center()
+	var floor_wall := box.position.y < 0.2
+
+	if build_wall_trim:
+		for y: float in [box.position.y + 0.055, box.end.y - 0.055]:
+			if along_z:
+				_trims.append(_box(Vector3(center.x, y, center.z),
+					Vector3(thick + 0.10, 0.11, long_len)))
+			else:
+				_trims.append(_box(Vector3(center.x, y, center.z),
+					Vector3(long_len, 0.11, thick + 0.10)))
+
+	if build_wall_runs and floor_wall and long_len > 4.0:
+		var y := box.position.y + 0.32
+		var face := thick * 0.5 + 0.065
+		for side: float in [-1.0, 1.0]:
+			if along_z:
+				_runs.append(_box(Vector3(center.x + side * face, y, center.z),
+					Vector3(0.13, 0.13, long_len - 0.10)))
+			else:
+				_runs.append(_box(Vector3(center.x, y, center.z + side * face),
+					Vector3(long_len - 0.10, 0.13, 0.13)))
+		var count := maxi(1, int(long_len / clamp_spacing))
+		for i in count + 1:
+			var t := -long_len * 0.5 + long_len * float(i) / float(count)
+			for side: float in [-1.0, 1.0]:
+				if along_z:
+					_runs.append(_box(Vector3(center.x + side * face, y, center.z + t),
+						Vector3(0.20, 0.20, 0.09)))
+				else:
+					_runs.append(_box(Vector3(center.x + t, y, center.z + side * face),
+						Vector3(0.09, 0.20, 0.20)))
+
+	if build_wall_boxes and floor_wall and long_len > 3.4:
+		var count := maxi(1, int(long_len / box_spacing))
+		for i in count:
+			var t := -long_len * 0.5 + long_len * (float(i) + 0.5) / float(count)
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var face := thick * 0.5 + 0.035
+			var y := box.position.y + 0.70
+			if along_z:
+				_boxes.append(_box(Vector3(center.x + side * face, y, center.z + t),
+					Vector3(0.13, 0.44, 0.36)))
+				_trims.append(_box(Vector3(center.x + side * face, y - 0.32, center.z + t),
+					Vector3(0.10, 0.15, 0.34)))
+				_lamps.append(_box(Vector3(center.x + side * (face + 0.075), y + 0.10, center.z + t),
+					Vector3(0.035, 0.05, 0.05)))
+			else:
+				_boxes.append(_box(Vector3(center.x + t, y, center.z + side * face),
+					Vector3(0.36, 0.44, 0.13)))
+				_trims.append(_box(Vector3(center.x + t, y - 0.32, center.z + side * face),
+					Vector3(0.34, 0.15, 0.10)))
+				_lamps.append(_box(Vector3(center.x + t, y + 0.10, center.z + side * (face + 0.075)),
+					Vector3(0.05, 0.05, 0.035)))
+
+
 ## Doorways: jambs and a head, thick enough to stand proud of the bulkhead.
 func _door(spec: Dictionary) -> void:
 	var width: float = spec["width"]
@@ -204,6 +348,19 @@ func _door(spec: Dictionary) -> void:
 	else:
 		_doors.append(_box(Vector3(center, top + 0.12, at),
 			Vector3(width + side * 2.0, 0.24, depth)))
+
+
+## A worn hazard stripe across the sill of each hatch.
+func _threshold(spec: Dictionary) -> void:
+	var width: float = spec["width"]
+	var bottom: float = spec["bottom"]
+	var at: float = spec["at"]
+	var center: float = spec["center"]
+	var y := bottom + 0.032
+	if String(spec["axis"]) == "x":
+		_marks.append(_box(Vector3(at, y, center), Vector3(0.22, 0.024, width)))
+	else:
+		_marks.append(_box(Vector3(center, y, at), Vector3(width, 0.024, 0.22)))
 
 
 # ------------------------------------------------------------------ helpers
@@ -243,9 +400,31 @@ func _box(center: Vector3, size: Vector3) -> Transform3D:
 	return Transform3D(Basis().scaled(size), center)
 
 
-func _metal(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+func _status_lamp() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = metallic
-	mat.roughness = roughness
+	mat.albedo_color = Color(1.0, 0.72, 0.32)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.58, 0.16)
+	mat.emission_energy_multiplier = 1.6
+	mat.roughness = 0.3
+	return mat
+
+
+## The same procedural finish the hull uses, tuned per part. Colours are the
+## part's paint; seams, rivets and grime do the rest.
+func _metal(color: Color, metalness: float, grain: float, panel := 2.0,
+		seams := 0.3, rivets := 0.0, painted := 0.0) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = HULL_SHADER
+	mat.set_shader_parameter("upper_tint", color)
+	mat.set_shader_parameter("lower_tint", color)
+	mat.set_shader_parameter("lower_fade", 0.0)
+	mat.set_shader_parameter("metallic", metalness)
+	mat.set_shader_parameter("roughness", grain)
+	mat.set_shader_parameter("panel_size", panel)
+	mat.set_shader_parameter("seam_strength", seams)
+	mat.set_shader_parameter("rivet_strength", rivets)
+	mat.set_shader_parameter("paint", painted)
+	mat.set_shader_parameter("grime_strength", 0.4)
+	mat.set_shader_parameter("wear_strength", 0.5)
 	return mat
