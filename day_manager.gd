@@ -152,7 +152,8 @@ func _integrity_color() -> Color:
 
 func _clock() -> String:
 	var t := int(ceil(time_left))
-	return "%02d:%02d" % [t / 60, t % 60]
+	# Whole minutes left, then the seconds on top of them.
+	return "%02d:%02d" % [floori(t / 60.0), t % 60]
 
 
 func _carried() -> int:

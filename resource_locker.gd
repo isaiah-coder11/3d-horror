@@ -266,7 +266,7 @@ func _stock_bolts() -> void:
 	_box(_stock, Vector3(0.24, 0.13, 0.20), Vector3(0.0, 1.123, -0.02), _trim, "BoltCrate")
 	for i in 6:
 		_cyl(_stock, 0.016, 0.055,
-			Vector3(-0.07 + float(i % 3) * 0.05, 1.215, -0.06 + float(i / 3) * 0.06),
+			Vector3(-0.07 + float(i % 3) * 0.05, 1.215, -0.06 + floorf(i / 3.0) * 0.06),
 			_steel, "Bolt%d" % i)
 
 

@@ -7,7 +7,9 @@ extends Node3D
 ## The bodies are the ship's history: the salvage job, the thing outside, the
 ## crew that was here before. Edit them here.
 
-@export var interact_radius := 3.0
+## Reach from this node's own spot on the console, which has to span the whole
+## bank of terminals: the outer two stand three metres off the middle.
+@export var interact_radius := 3.6
 @export var room := "NAVIGATION"
 
 const SCREEN_ON := Color(0.42, 0.82, 1.0)
@@ -85,22 +87,29 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _open < 0:
 		return
-	# Putting a log down is just walking away from the console.
-	var player := get_tree().get_first_node_in_group("player")
-	if player == null or global_position.distance_to(player.global_position) > interact_radius + 1.0:
+	# Putting a log down is just walking away from the terminal you opened.
+	if _station_distance(_open) > interact_radius + 1.0:
 		_close()
+
+
+## How far the suit stands from one terminal, not from the middle of the bank:
+## a reader at the end of the console is reading, however far the others are.
+func _station_distance(index: int) -> float:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null or index < 0 or index >= _stations.size():
+		return 1e9
+	return _stations[index].global_position.distance_to(player.global_position)
 
 
 # ------------------------------------------------------------- interaction
 
 func display_prompt() -> String:
-	var player := get_tree().get_first_node_in_group("player")
-	if player == null or global_position.distance_to(player.global_position) > interact_radius:
-		return ""
 	if _open >= 0:
+		if _station_distance(_open) > interact_radius + 1.0:
+			return ""
 		return "[E]  Close log      %s" % room
 	var i := _nearest_log()
-	if i < 0:
+	if i < 0 or _station_distance(i) > interact_radius:
 		return ""
 	var state := "read" if _read[i] else "new"
 	return "[E]  Read %s  (%s)      %s" % [str(LOGS[i]["title"]).to_lower(), state, room]

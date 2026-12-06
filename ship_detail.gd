@@ -325,29 +325,48 @@ func _wall_dress(box: AABB) -> void:
 					Vector3(0.05, 0.05, 0.035)))
 
 
-## Doorways: jambs and a head, thick enough to stand proud of the bulkhead.
+## Doorways: two jambs and a head, each a single bar that butt-joins the next.
+##
+## Two frame bars must never share a volume. When they do, the bars' own faces
+## end up in the same plane in the overlap, and the pair fights for the pixel:
+## that is the shimmer down the corner of every hatch. So the jambs stop at the
+## head's underside instead of running up through it, the head laps a little
+## past their outer faces instead of splitting them, and nothing is deeper than
+## needed — a frame only has to clear the bulkhead by a couple of centimetres
+## more than the wall trim does.
+##
+## The frame still laps `inset` over the bulkhead's cut faces and `sill` under
+## the deck, so the hatch's own cuts are buried inside the frame rather than
+## left lying beside it.
 func _door(spec: Dictionary) -> void:
 	var width: float = spec["width"]
 	var bottom: float = spec["bottom"]
 	var top: float = spec["top"]
 	var at: float = spec["at"]
 	var center: float = spec["center"]
-	var depth := 0.64
-	var side := 0.20
-	var height := top - bottom + 0.24
-	var mid := bottom + height * 0.5 - 0.12
-	for s: float in [-1.0, 1.0]:
-		var offset := s * (width * 0.5 + side * 0.5)
-		if String(spec["axis"]) == "x":
-			_doors.append(_box(Vector3(at, mid, center + offset), Vector3(depth, height, side)))
-		else:
-			_doors.append(_box(Vector3(center + offset, mid, at), Vector3(side, height, depth)))
+	var depth := 0.56          # 8 cm proud of the bulkhead on both sides
+	var side := 0.18           # jamb face width
+	var thick := 0.24          # how deep the head hangs
+	var inset := 0.04          # how far the frame laps the bulkhead's cuts
+	var sill := 0.12           # and how far under the deck
+	var head_bottom := top - inset
+	var jamb_mid := (bottom - sill + head_bottom) * 0.5
+	var jamb_height := head_bottom - bottom + sill
+	var jamb_off := width * 0.5 + side * 0.5 - inset   # centred on the cut edge
+	var head_len := width + side * 2.0 + 0.06          # laps past both jambs
+	var head_mid := head_bottom + thick * 0.5
 	if String(spec["axis"]) == "x":
-		_doors.append(_box(Vector3(at, top + 0.12, center),
-			Vector3(depth, 0.24, width + side * 2.0)))
+		for s: float in [-1.0, 1.0]:
+			_doors.append(_box(Vector3(at, jamb_mid, center + s * jamb_off),
+				Vector3(depth, jamb_height, side)))
+		_doors.append(_box(Vector3(at, head_mid, center),
+			Vector3(depth, thick, head_len)))
 	else:
-		_doors.append(_box(Vector3(center, top + 0.12, at),
-			Vector3(width + side * 2.0, 0.24, depth)))
+		for s: float in [-1.0, 1.0]:
+			_doors.append(_box(Vector3(center + s * jamb_off, jamb_mid, at),
+				Vector3(side, jamb_height, depth)))
+		_doors.append(_box(Vector3(center, head_mid, at),
+			Vector3(head_len, thick, depth)))
 
 
 ## A worn hazard stripe across the sill of each hatch.
