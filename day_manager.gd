@@ -4,13 +4,6 @@ extends Node
 ##
 ## Controls: stand next to a task marker and press E.
 
-## DEV ONLY — not a feature. Delete this block and the KEY_N / KEY_H branches
-## in _unhandled_input before the game ships.
-##   N  ends the shift at once, exactly like a real night (penalty included)
-##   H  cycles the hull 45 -> 15 -> 100 so the peek and hunt tiers are reachable
-const DEV_CHEATS := true
-const DEV_HULL_CYCLE := [45, 15, 100]
-
 @export var starting_integrity := 100
 @export var night_penalty := 10
 @export var day_length := 180.0
@@ -71,12 +64,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey):
 		return
 	var key := event as InputEventKey
-	if key.pressed and not key.echo and key.physical_keycode == KEY_N and DEV_CHEATS:
-		_skip_night()
-		return
-	if key.pressed and not key.echo and key.physical_keycode == KEY_H and DEV_CHEATS:
-		_cycle_test_hull()
-		return
 	if key.pressed and not key.echo and key.physical_keycode == KEY_E and _nearest != null:
 		_nearest.interact()
 		_nearest = null
@@ -169,30 +156,6 @@ func _completed() -> int:
 		if task.is_done():
 			n += 1
 	return n
-
-
-## DEV ONLY: run the night transition right now instead of waiting out the
-## clock. It goes through the ordinary end-of-night path, penalty included.
-func _skip_night() -> void:
-	if _ending or not DEV_CHEATS:
-		return
-	time_left = 0.0
-	_end_day()
-
-
-## DEV ONLY: set the hull to a test value so the deeper tiers can be reached
-## without playing the shift down. Cycles 45 (peek) -> 15 (hunt) -> 100 (full).
-func _cycle_test_hull() -> void:
-	if not DEV_CHEATS:
-		return
-	var next: int = DEV_HULL_CYCLE[0]
-	for i in DEV_HULL_CYCLE.size():
-		if int(DEV_HULL_CYCLE[i]) == integrity:
-			next = DEV_HULL_CYCLE[(i + 1) % DEV_HULL_CYCLE.size()]
-			break
-	integrity = clampi(next, 0, starting_integrity)
-	_refresh()
-	_show_banner("[DEV] hull set to %d" % integrity, Color(0.62, 0.8, 1))
 
 
 func _end_day() -> void:
