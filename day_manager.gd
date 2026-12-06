@@ -8,6 +8,15 @@ extends Node
 @export var night_penalty := 10
 @export var day_length := 180.0
 
+## The first shift's hints. Each line stays on screen until the suit has really
+## done the thing it asks for, so nothing has to be read twice or guessed at.
+const TUTORIAL := [
+	{"text": "W A S D  to walk the deck   ·   SHIFT to run"},
+	{"text": "Press  E  at a wall locker to pull the parts a job asks for"},
+	{"text": "Press  E  at the work station in this room to hand them in"},
+	{"text": "Every finished job makes pod parts: load them at the ESCAPE POD, out in the dock"},
+]
+
 var integrity := 100
 var day := 1
 var time_left := 0.0
@@ -26,6 +35,12 @@ var _side_sig := "<none>"
 var _banner_timer := 0.0
 var _nearest: Node = null
 var _ending := false
+var _room_label: Label
+var _room_now := ""
+var _hint: Label
+var _tut_step := 0
+var _tut_walked := 0.0
+var _tut_from := Vector3.ZERO
 var halted := false   # the shift clock stops while a grab or a run end is on screen
 
 
@@ -34,6 +49,7 @@ func _ready() -> void:
 	integrity = starting_integrity
 	time_left = day_length
 	_build_hud()
+	_hint.text = tutorial_line()
 	await get_tree().process_frame
 	_tasks = get_tree().get_nodes_in_group("task")
 	_spots = get_tree().get_nodes_in_group("interactable")
@@ -46,11 +62,14 @@ func _process(delta: float) -> void:
 		if _banner_timer <= 0.0:
 			_banner.text = ""
 
+	_update_room()
+
 	if halted or _ending:
 		return
 
 	time_left = maxf(0.0, time_left - delta)
 	_update_nearest()
+	_tutorial_tick(delta)
 	_refresh()
 
 	var all_done := _tasks.size() > 0 and _completed() == _tasks.size()
@@ -216,6 +235,12 @@ func _build_hud() -> void:
 	col.add_theme_constant_override("separation", 3)
 	top.add_child(col)
 
+	# Which room the suit is standing in, right at the top of the screen: the
+	# deck is a long spine of doors, and the job list is named by room.
+	_room_label = _make_label("SPINE", 20, Color(0.93, 0.96, 1.0))
+	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_room_label)
+
 	var head_row := HBoxContainer.new()
 	head_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	head_row.add_theme_constant_override("separation", 10)
@@ -263,6 +288,10 @@ func _build_hud() -> void:
 	bcol.add_theme_constant_override("separation", 6)
 	bottom.add_child(bcol)
 
+	_hint = _make_label("", 15, Color(1.0, 0.86, 0.55))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bcol.add_child(_hint)
+
 	_banner = _make_label("", 17, Color(1, 0.9, 0.6))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	bcol.add_child(_banner)
@@ -299,7 +328,7 @@ func _refresh_side() -> void:
 	var sig := ""
 	for task in _tasks:
 		var material := str(task.get("resource_name"))
-		sig += "%s:%d:%s:%d;" % [str(task.get("task_title")), 1 if task.is_done() else 0,
+		sig += "%s:%d:%s:%d;" % [str(task.get("room")), 1 if task.is_done() else 0,
 			material, _material_count(material)]
 	for tool_name in _tools():
 		sig += str(tool_name) + ","
@@ -325,7 +354,12 @@ func _rebuild_tasks() -> void:
 		row.add_theme_constant_override("separation", 0)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-		var title := _make_label("%s  %s" % ["[x]" if done else "[ ]", str(task.get("task_title"))],
+		# The job is listed by the room it stands in, not by its work order name:
+		# the deck is learned as rooms, and the station's plate says the same.
+		var room_name := str(task.get("room"))
+		if room_name.is_empty():
+			room_name = str(task.get("task_title"))
+		var title := _make_label("%s  %s" % ["[x]" if done else "[ ]", room_name],
 			13, Color(0.55, 0.92, 0.62) if done else Color(0.95, 0.89, 0.79))
 		row.add_child(title)
 
@@ -363,6 +397,92 @@ func _rebuild_tools() -> void:
 
 	if held.is_empty() and not any_material:
 		_tool_list.add_child(_make_label("empty handed", 13, Color(0.5, 0.54, 0.62)))
+
+
+# ---------------------------------------------------------- room + tutorial
+
+## The deck in the ship's own space: a long spine with the cockpit forward, the
+## reactor aft and the two working rooms off each side. The halls count as the
+## room they lead to, which is how the job list names them.
+func _room_at(point: Vector3) -> String:
+	if point.z <= -18.0:
+		return "COCKPIT"
+	if point.z >= 17.0:
+		return "REACTOR"
+	if point.x <= -7.0:
+		return "BIO PLANT"
+	if point.x >= 7.0:
+		return "DOCK"
+	return "SPINE"
+
+
+func _update_room() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null or _room_label == null:
+		return
+	var point := player.global_position
+	# In the ship's own space, so her slow turn does not slide the label about.
+	var ship := get_parent().get_node_or_null("Ship") as Node3D
+	if ship != null:
+		point = ship.global_transform.affine_inverse() * point
+	var here := _room_at(point)
+	if here == _room_now:
+		return
+	_room_now = here
+	_room_label.text = here
+
+
+func tutorial_line() -> String:
+	if _tut_step >= TUTORIAL.size():
+		return ""
+	return String((TUTORIAL[_tut_step] as Dictionary)["text"])
+
+
+func _tutorial_tick(_delta: float) -> void:
+	if _hint == null or _tut_step >= TUTORIAL.size():
+		return
+	var finished := false
+	match _tut_step:
+		0:
+			var player := get_tree().get_first_node_in_group("player") as Node3D
+			if player != null:
+				if _tut_from == Vector3.ZERO:
+					_tut_from = player.global_position
+				_tut_walked += player.global_position.distance_to(_tut_from)
+				_tut_from = player.global_position
+			finished = _tut_walked >= 6.0
+		1:
+			finished = _carried_total() > 0
+		2:
+			finished = _completed() > 0
+		3:
+			finished = _pod_progress() > 0
+	if not finished:
+		return
+	_tut_step += 1
+	if _tut_step >= TUTORIAL.size():
+		_hint.text = ""
+		return
+	# The next line comes up bright, then settles, so a new hint is noticed.
+	_hint.text = tutorial_line()
+	_hint.modulate.a = 0.35
+	var tween := create_tween()
+	tween.tween_property(_hint, "modulate:a", 1.0, 0.45)
+
+
+func _carried_total() -> int:
+	var total := 0
+	var carried := _carried_materials()
+	for material in carried:
+		total += int(carried[material])
+	return total
+
+
+func _pod_progress() -> int:
+	var pod := get_tree().get_first_node_in_group("escape_pod")
+	if pod == null:
+		return 0
+	return int(pod.get("progress"))
 
 
 func _material_count(material: String) -> int:

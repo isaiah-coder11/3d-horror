@@ -1,14 +1,14 @@
 extends Node3D
-## Dresses the sump under the reactor core.
+## Dresses the deck the reactor core stands on.
 ##
-## The pit is a hole in the deck with the core column running straight through
-## it, so on its own it reads as an unfinished box: bare plating, a column
-## disappearing into the floor and nothing marking where the machine ends and
-## the deck begins. This adds the parts that make it look built:
+## The deck under the core used to drop into an open sump: a 2.2 m well with no
+## way back up, wall gaps that let the suit slide in under the plating, and a
+## column vanishing through the hole. The floor is now solid, so this is what
+## makes the core read as mounted instead of simply planted in the middle of an
+## empty room:
 ##
 ## * a machined plinth and a hot ring where the core meets it;
-## * a worn hazard circle painted on the sump floor;
-## * hazard edging around the pit opening, so the drop is visible from the deck;
+## * a worn hazard circle painted around the plinth;
 ## * coolant conduits running from the walls into the plinth;
 ## * two pieces of torn plating lying flat on the floor.
 ##
@@ -19,7 +19,7 @@ extends Node3D
 const HAZARD: Shader = preload("res://hazard_stripes.gdshader")
 
 const CORE := Vector3(0.0, 0.0, 28.143)   # the core column's footprint
-const FLOOR_TOP := -2.20                  # top of the sump plating
+const FLOOR_TOP := 0.0                    # the reactor deck, solid all the way
 const DECK_TOP := 0.0
 
 var _dark: StandardMaterial3D
@@ -42,7 +42,6 @@ func _ready() -> void:
 
 	_plinth()
 	_dressing()
-	_pit_rim()
 
 
 ## The base the core actually stands on: a machined plinth with a hot collar at
@@ -97,8 +96,8 @@ func _dressing() -> void:
 	add_child(circle)
 
 	var feeds := [
-		{"len": 1.55, "at": Vector3(-2.35, -2.13, 27.30)},
-		{"len": 1.55, "at": Vector3(2.35, -2.13, 28.90)},
+		{"len": 1.55, "at": Vector3(-2.35, 0.07, 27.30)},
+		{"len": 1.55, "at": Vector3(2.35, 0.07, 28.90)},
 	]
 	for i in feeds.size():
 		var feed: Dictionary = feeds[i]
@@ -110,29 +109,14 @@ func _dressing() -> void:
 		clamp.position = (feed["at"] as Vector3) + Vector3(1.1 if i == 0 else -1.1, 0.0, 0.0)
 
 	var debris := [
-		{"size": Vector3(0.95, 0.06, 0.58), "at": Vector3(-2.05, -2.165, 29.62), "yaw": 0.42},
-		{"size": Vector3(0.82, 0.06, 0.50), "at": Vector3(2.15, -2.165, 26.72), "yaw": -0.28},
+		{"size": Vector3(0.95, 0.06, 0.58), "at": Vector3(-2.05, 0.035, 29.62), "yaw": 0.42},
+		{"size": Vector3(0.82, 0.06, 0.50), "at": Vector3(2.15, 0.035, 26.72), "yaw": -0.28},
 	]
 	for i in debris.size():
 		var piece: Dictionary = debris[i]
 		var mi := _box("Sump_Plate_%d" % i, piece["size"], _panel)
 		mi.position = piece["at"]
 		mi.rotation = Vector3(0.04, piece["yaw"], -0.03)
-
-
-## Hazard edging around the pit opening. The long strips run the full width and
-## the short ones butt against them, so no two markings share a face.
-func _pit_rim() -> void:
-	var strips := [
-		{"size": Vector3(6.82, 0.02, 0.42), "at": Vector3(0, DECK_TOP + 0.012, 24.80)},
-		{"size": Vector3(6.82, 0.02, 0.42), "at": Vector3(0, DECK_TOP + 0.012, 31.20)},
-		{"size": Vector3(0.42, 0.02, 5.98), "at": Vector3(-3.20, DECK_TOP + 0.012, 28.0)},
-		{"size": Vector3(0.42, 0.02, 5.98), "at": Vector3(3.20, DECK_TOP + 0.012, 28.0)},
-	]
-	for i in strips.size():
-		var strip: Dictionary = strips[i]
-		var mi := _box("Sump_Rim_%d" % i, strip["size"], _hazard)
-		mi.position = strip["at"]
 
 
 func _box(node_name: String, size: Vector3, mat: Material) -> MeshInstance3D:
