@@ -23,6 +23,15 @@ const SKY_SHADER := preload("res://space_sky.gdshader")
 ## Keep it turned to whoever is looking.
 @export var faces_camera := true
 
+@export_group("Orbit")
+## Degrees of the ship's slow circle around the hole that pass each second:
+## the hole swings across the windows instead of hanging there like a poster.
+## Slower than the worlds nearer the ship, which is what distance does.
+@export var orbit_degrees := 0.1
+## What the ship circles: her own axis, so the hole keeps its height in the sky
+## and never comes near the hull.
+@export var orbit_center := Vector3(0.0, 2.0, 0.0)
+
 @export_group("Preview")
 ## Metres from the disc where the preview camera stands.
 @export var preview_distance := 25.0
@@ -31,6 +40,9 @@ const SKY_SHADER := preload("res://space_sky.gdshader")
 @onready var _disc: MeshInstance3D = $Disc
 
 var _material: ShaderMaterial
+var _orbit_angle := 0.0
+var _orbit_radius := -1.0
+var _orbit_height := 0.0
 
 
 func _ready() -> void:
@@ -63,9 +75,29 @@ func _maybe_preview() -> void:
 	_start_preview()
 
 
-func _process(_delta: float) -> void:
-	if not faces_camera:
+func _process(delta: float) -> void:
+	_orbit(delta)
+	if faces_camera:
+		_face_camera()
+
+
+## The ship is not standing still: she is falling around the hole, so the hole
+## swings across her windows. Only the angle changes. The distance and the
+## height stay put, exactly as a world seen from orbit would.
+func _orbit(delta: float) -> void:
+	if _orbit_radius < 0.0:
+		var offset := global_position - orbit_center
+		_orbit_radius = Vector2(offset.x, offset.z).length()
+		_orbit_height = offset.y
+		_orbit_angle = atan2(offset.z, offset.x)
+	if _orbit_radius < 0.01 or is_zero_approx(orbit_degrees):
 		return
+	_orbit_angle = fposmod(_orbit_angle + deg_to_rad(orbit_degrees) * delta, TAU)
+	global_position = orbit_center + Vector3(
+		cos(_orbit_angle) * _orbit_radius, _orbit_height, sin(_orbit_angle) * _orbit_radius)
+
+
+func _face_camera() -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

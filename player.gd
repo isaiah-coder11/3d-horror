@@ -27,7 +27,9 @@ var frozen := false   # true while the thing has hold of the suit, or the run is
 
 
 func _ready() -> void:
-	_spawn_point = global_position
+	# Kept in the ship's own space: she turns slowly, and the suit turns with
+	# her, so a respawn must not be aimed at a place the ship has left behind.
+	_spawn_point = position
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -122,7 +124,7 @@ func take_material(material: String, count: int) -> bool:
 
 
 func _respawn() -> void:
-	global_position = _spawn_point
+	position = _spawn_point
 	velocity = Vector3.ZERO
 
 

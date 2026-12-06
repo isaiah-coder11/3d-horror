@@ -22,6 +22,7 @@ const DOOR_W := 0.76
 const DOOR_H := 1.62
 const DOOR_T := 0.035
 const DOOR_SLIDE := 0.70     # metres the door runs sideways on its track
+const GRAB_TIME := 0.40      # how long the stock takes to be pulled out
 
 @export_group("Stock")
 @export var resource_name := "Hull Plate"
@@ -36,9 +37,9 @@ const DOOR_SLIDE := 0.70     # metres the door runs sideways on its track
 @export_range(0.0, 1.0) var grime := 0.5
 
 @export_group("Door")
-@export var open_time := 0.45
-@export var hold_time := 2.2
-@export var close_time := 0.65
+@export var open_time := 0.30
+@export var hold_time := 1.6
+@export var close_time := 0.45
 
 var left := 0
 
@@ -64,6 +65,7 @@ var _hazard: ShaderMaterial
 
 var _open_tween: Tween = null
 var _close_tween: Tween = null
+var _grab_tween: Tween = null
 
 
 func _ready() -> void:
@@ -330,7 +332,11 @@ func display_prompt() -> String:
 func _cycle_door() -> void:
 	_stop_tweens()
 	_door.position = Vector3(0.0, 0.0, _door_z)
+	_reset_stock()
 	_set_contents()
+	# The unit being taken out still sits on the shelf even when it is the last
+	# one, so the grab below always has something to hand over.
+	_stock.visible = true
 
 	# A short pop off the frame, then the panel runs along its track while the
 	# interior comes up to light.
@@ -341,8 +347,19 @@ func _cycle_door() -> void:
 	_open_tween.tween_property(_door, "position:x", -DOOR_SLIDE, open_time) \
 		.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 
+	# The grab: once the doorway has cleared, the stock lifts off the shelf,
+	# turns toward the suit and is drawn out through the opening, then gone.
+	_grab_tween = create_tween()
+	_grab_tween.tween_interval(0.07 + open_time * 0.7)
+	_grab_tween.tween_property(_stock, "position", Vector3(0.0, 0.20, 0.34), GRAB_TIME) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_grab_tween.parallel().tween_property(_stock, "rotation", Vector3(0.1, 0.5, 0.15), GRAB_TIME)
+	_grab_tween.tween_property(_stock, "scale", Vector3.ONE * 0.02, 0.14) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_grab_tween.tween_callback(_hide_stock)
+
 	_close_tween = create_tween()
-	_close_tween.tween_interval(0.07 + open_time + hold_time)
+	_close_tween.tween_interval(0.07 + open_time + GRAB_TIME + 0.14 + hold_time)
 	_close_tween.tween_callback(_close_door)
 
 
@@ -364,6 +381,7 @@ func _close_door() -> void:
 
 func _on_closed() -> void:
 	_door.position = Vector3(0.0, 0.0, _door_z)
+	_reset_stock()
 	_set_contents()
 
 
@@ -372,6 +390,7 @@ func _on_closed() -> void:
 func _shut_door() -> void:
 	_stop_tweens()
 	_door.position = Vector3(0.0, 0.0, _door_z)
+	_reset_stock()
 	_inner_light.light_energy = 0.0
 	_strip_mat.emission_energy_multiplier = 0.0
 
@@ -381,12 +400,27 @@ func _stop_tweens() -> void:
 		_open_tween.kill()
 	if _close_tween != null and _close_tween.is_valid():
 		_close_tween.kill()
+	if _grab_tween != null and _grab_tween.is_valid():
+		_grab_tween.kill()
 	_open_tween = null
 	_close_tween = null
+	_grab_tween = null
 
 
 func _set_contents() -> void:
 	_stock.visible = left > 0
+
+
+## Put the stock back on the shelf at full size after a grab.
+func _reset_stock() -> void:
+	_stock.position = Vector3.ZERO
+	_stock.rotation = Vector3.ZERO
+	_stock.scale = Vector3.ONE
+
+
+func _hide_stock() -> void:
+	if is_inside_tree():
+		_stock.visible = false
 
 
 func _refresh() -> void:

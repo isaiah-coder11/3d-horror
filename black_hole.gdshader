@@ -17,14 +17,14 @@ uniform float brightness : hint_range(0.0, 6.0) = 2.2;
 
 // The picture's black background becomes transparency between these two
 // luminances, so the gas fades into space rather than ending at a hard edge.
-uniform float fade_low : hint_range(0.0, 0.3) = 0.010;
-uniform float fade_high : hint_range(0.01, 0.6) = 0.045;
+uniform float fade_low : hint_range(0.0, 0.3) = 0.008;
+uniform float fade_high : hint_range(0.01, 0.6) = 0.20;
 
 // The hole itself: a black disc in the picture that has to stay opaque, or a
 // star would shine through it. Measured from the picture at import.
 uniform vec2 shadow_center = vec2(0.449, 0.415);
-uniform float shadow_radius : hint_range(0.0, 0.6) = 0.235;
-uniform float shadow_softness : hint_range(0.001, 0.2) = 0.05;
+uniform float shadow_radius : hint_range(0.0, 0.6) = 0.225;
+uniform float shadow_softness : hint_range(0.001, 0.2) = 0.055;
 
 // The picture's width over its height, so the shadow stays round on a quad
 // that is wider than it is tall. The script sets this from the texture.

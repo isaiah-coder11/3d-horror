@@ -13,7 +13,7 @@ const DEV_HULL_CYCLE := [45, 15, 100]
 
 @export var starting_integrity := 100
 @export var night_penalty := 10
-@export var day_length := 300.0
+@export var day_length := 180.0
 
 var integrity := 100
 var day := 1

@@ -23,6 +23,10 @@
 [ext_resource type="Script" path="res://window_scares.gd" id="21_glass"]
 [ext_resource type="Script" path="res://ship_finish.gd" id="22_finish"]
 [ext_resource type="PackedScene" path="res://black_hole.tscn" id="23_blackhole"]
+[ext_resource type="Script" path="res://ship_rotation.gd" id="24_ship_turn"]
+[ext_resource type="Script" path="res://passing_shadows.gd" id="25_shadows"]
+[ext_resource type="Script" path="res://wall_lore.gd" id="26_lore"]
+[ext_resource type="Script" path="res://nav_logs.gd" id="27_logs"]
 
 [sub_resource type="ShaderMaterial" id="mat_sky_space"]
 shader = ExtResource("19_sky")
@@ -35,8 +39,8 @@ background_mode = 2
 sky = SubResource("sky_space")
 background_color = Color(0.004, 0.006, 0.012, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.1, 0.13, 0.22, 1)
-ambient_light_energy = 0.012
+ambient_light_color = Color(0.18, 0.22, 0.34, 1)
+ambient_light_energy = 6.0
 glow_enabled = true
 glow_intensity = 1.0
 glow_bloom = 0.06
@@ -464,6 +468,7 @@ shader_parameter/outer_radius = 0.58
 shader_parameter/strength = 0.97
 
 [node name="Node3D" type="Node3D" unique_id=719524028]
+script = ExtResource("24_ship_turn")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1684137859]
 environment = SubResource("Environment_space")
@@ -477,16 +482,26 @@ script = ExtResource("9_day")
 [node name="MonsterDirector" type="Node" parent="." unique_id=254276376 groups=["director"]]
 script = ExtResource("17_monster")
 
+[node name="WallLore" type="Node3D" parent="."]
+script = ExtResource("26_lore")
+
+[node name="NavLogs" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.59, -23.25)
+script = ExtResource("27_logs")
+
 [node name="SpaceBodies" type="Node3D" parent="." unique_id=1907382451]
 script = ExtResource("20_bodies")
 
 [node name="BlackHole" parent="SpaceBodies" instance=ExtResource("23_blackhole")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9, -190)
-diameter = 200.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 40, -300)
+diameter = 340.0
 brightness = 2.4
 
 [node name="WindowScares" type="Node" parent="." unique_id=1907382452]
 script = ExtResource("21_glass")
+
+[node name="PassingShadows" type="Node" parent="."]
+script = ExtResource("25_shadows")
 
 [node name="Ship" type="StaticBody3D" parent="." unique_id=1623391196]
 physics_material_override = SubResource("PhysicsMaterial_it7on")
@@ -1784,17 +1799,17 @@ light_color = Color(1, 0.13, 0.09, 1)
 omni_range = 10.2
 
 [node name="Locker_Spine_W1" type="Node3D" parent="Spine" unique_id=2017641743]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.75, 0, -16)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.75, 0, -16)
 script = ExtResource("14_locker")
 amount = 3
 
 [node name="Locker_Spine_W2" type="Node3D" parent="Spine" unique_id=362654874]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -3.75, 0, 4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.75, 0, 4)
 script = ExtResource("14_locker")
 resource_name = "Wire Spool"
 
 [node name="Locker_Spine_E1" type="Node3D" parent="Spine" unique_id=2022010607]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 3.75, 0, 12)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.75, 0, 12)
 script = ExtResource("14_locker")
 resource_name = "Bolt Pack"
 
