@@ -21,6 +21,7 @@ const LOGS := [
 	{
 		"title": "NAV LOG 01 — ARRIVAL",
 		"at": Vector3(-3.0, 0.0, 0.0),
+		"rule": "The suit lamp burns its cell while it is lit. Walk dark to save it.",
 		"body": "HAULER BEZALEEL. TOWED IN OFF A DERELICT TAGGED UNLISTED, "
 			+ "0.4 AU SPINWARD OF THE ANOMALY.\n"
 			+ "CONTRACT SAYS SALVE THE HULL AND GO. CONTRACT SAYS NOTHING ABOUT "
@@ -32,6 +33,7 @@ const LOGS := [
 	{
 		"title": "NAV LOG 02 — THE ANOMALY",
 		"at": Vector3(0.0, 0.0, 0.0),
+		"rule": "It hears boots, not eyes. A sprint carries down the spine.",
 		"body": "SECOND PLOT. SAME NUMBER AS THE FIRST.\n"
 			+ "THE ANOMALY HAS MASS AND NO SPECTRUM. TULLY CALLS IT A HOLE. IT "
 			+ "IS NOT A HOLE. A HOLE DOES NOT TURN TO LOOK AT YOU.\n"
@@ -42,6 +44,7 @@ const LOGS := [
 	{
 		"title": "NAV LOG 03 — THE BOOK",
 		"at": Vector3(1.0, 0.0, 0.0),
+		"rule": "Keep the hull above forty. Below that it stops pretending.",
 		"body": "FOUND THE OLD CREW'S LOGBOOK TAPED UNDER THIS DESK. TWELVE "
 			+ "NAMES, TWELVE SHIFTS.\n"
 			+ "THE LAST ENTRY IS NOT IN A HAND I KNOW: 'THE HULL COUNTS FOR US "
@@ -52,6 +55,7 @@ const LOGS := [
 	{
 		"title": "NAV LOG 04 — LAST HAND",
 		"at": Vector3(3.0, 0.0, 0.0),
+		"rule": "A breach bleeds the hull dry. Two units of sealant weld it shut.",
 		"body": "POD NEEDS NINETY-SIX. EVERY NIGHT THE HULL LOSES TEN AND THE "
 			+ "LOCKERS FILL BACK UP.\n"
 			+ "I STOPPED ASKING WHO REFILLS THEM ON THE THIRD NIGHT.\n"
@@ -64,6 +68,7 @@ const LOGS := [
 var _stations: Array[Node3D] = []
 var _screens: Array[StandardMaterial3D] = []
 var _read: Array[bool] = []
+var _rule_shown: Array[bool] = []
 var _open := -1
 
 var _panel: PanelContainer
@@ -80,6 +85,7 @@ func _ready() -> void:
 	_body_mat = _metal(Color(0.15, 0.16, 0.19), 0.55, 0.55)
 	_edge_mat = _metal(Color(0.09, 0.10, 0.12), 0.4, 0.6)
 	_read.resize(LOGS.size())
+	_rule_shown.resize(LOGS.size())
 	_build_terminals()
 	_build_panel()
 
@@ -141,6 +147,15 @@ func _nearest_log() -> int:
 func _show(index: int) -> void:
 	_open = index
 	_read[index] = true
+	# Some entries carry a rule of the ship. The first read of one hands it to
+	# the shift HUD, which keeps it for the rest of the run.
+	if not _rule_shown[index]:
+		_rule_shown[index] = true
+		var rule := str(LOGS[index].get("rule", ""))
+		if not rule.is_empty():
+			var day := get_tree().get_first_node_in_group("day_manager")
+			if day != null and day.has_method("unlock_rule"):
+				day.call("unlock_rule", rule)
 	_title.text = str(LOGS[index]["title"])
 	_body.text = str(LOGS[index]["body"])
 	_hint.text = "[E]  put the log down"

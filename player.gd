@@ -1,7 +1,11 @@
 extends CharacterBody3D
 ## Heavy suit walk. The suit stays planted on the deck — no jumping — while the
 ## view itself is never steady (see view_shake.gd).
-## WASD = walk, Shift = sprint, Mouse = look, Esc = free cursor.
+## WASD = walk, Shift = sprint, Mouse = look, F = suit lamp, Esc = free cursor.
+##
+## The suit also carries the two numbers the rest of the ship reads from it:
+## `lamp_charge`, so the beam can be rationed, and `noise`, how far its boots
+## carry — the thing in the walls listens for the second one.
 
 @export var gravity := 12.0               # real-ish gravity: the suit has weight
 @export var max_speed := 3.6
@@ -14,6 +18,13 @@ extends CharacterBody3D
 @export var pitch_limit := 1.45
 @export var respawn_height := -50.0        # fall off the slab and you get put back
 
+@export_group("Suit lamp")
+## How many seconds of beam the cell holds. A night is three minutes, so the
+## lamp has to be switched off and rested somewhere to make it to the end.
+@export var lamp_seconds := 150.0
+## How long the cell takes to fill again with the beam off.
+@export var lamp_rest_seconds := 330.0
+
 @onready var _rig: Node3D = $ViewRig
 @onready var _view: Camera3D = $ViewRig/Camera3D
 
@@ -22,6 +33,9 @@ var _spawn_point := Vector3.ZERO
 var parts := 0                            # escape-pod parts carried to the dock
 var materials: Dictionary = {}            # scavenged material name -> how many
 var tools: Array[String] = ["Suit Lamp"]   # what the suit is carrying; jobs add more
+var lamp_charge := 100.0                  # percent left in the suit lamp's cell
+var lamp_on := true
+var noise := 0.0                          # 0 standing still, 1 at a sprint
 var _was_on_floor := true
 var frozen := false   # true while the thing has hold of the suit, or the run is over
 
@@ -42,13 +56,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_rig.rotation.x = _pitch
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and (event as InputEventKey).physical_keycode == KEY_F:
+		toggle_lamp()
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _physics_process(delta: float) -> void:
+	_tick_lamp(delta)
 	if frozen:
 		velocity = Vector3.ZERO
+		noise = move_toward(noise, 0.0, delta * 2.0)
 		move_and_slide()
 		return
 
@@ -83,8 +102,35 @@ func _physics_process(delta: float) -> void:
 		_view.land(clampf(-fall_speed / 9.0, 0.15, 1.0))
 	_was_on_floor = is_on_floor()
 
+	noise = lerpf(noise, _noise_target(), 1.0 - exp(-5.0 * delta))
+
 	if global_position.y < respawn_height:
 		_respawn()
+
+
+## The lamp is a cell, not a switch left on: it burns while it is lit and
+## trickles back only in the dark, so a lit hallway costs light later.
+func _tick_lamp(delta: float) -> void:
+	if lamp_on:
+		lamp_charge = maxf(0.0, lamp_charge - 100.0 / maxf(lamp_seconds, 1.0) * delta)
+		if lamp_charge <= 0.0:
+			lamp_on = false
+			return
+	lamp_charge = minf(100.0, lamp_charge + 100.0 / maxf(lamp_rest_seconds, 1.0) * delta)
+
+
+func toggle_lamp() -> void:
+	if not lamp_on and lamp_charge <= 1.0:
+		return   # nothing left in the cell to light it with
+	lamp_on = not lamp_on
+
+
+## How much of the deck the suit's boots are telling the ship about. Walking
+## is quiet enough to be missed; a sprint is heard down the spine.
+func _noise_target() -> float:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var top := max_speed * sprint_scale
+	return clampf((speed - 0.4) / maxf(top - 0.4, 0.1), 0.0, 1.0)
 
 
 ## Called by the monster: all control stops and the suit is turned to face it,

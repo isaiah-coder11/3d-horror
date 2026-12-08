@@ -48,6 +48,10 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var close_pace := 0.45
 ## How near the suit can come before a showing turns into a chase.
 @export var chase_distance := 5.0
+
+@export_group("Taking things")
+## Walking away, it sometimes takes a part or a material out of the suit's hands.
+@export_range(0.0, 1.0) var steal_chance := 0.35
 ## Breaking its hold costs this many units of a material. With none left in the
 ## suit, the hold is the end of the run.
 @export var escape_cost := 1
@@ -251,7 +255,9 @@ func _process(delta: float) -> void:
 				# In the red the waiting is over: it comes out at the first chance.
 				if _integrity() <= red_integrity:
 					_grace = minf(_grace, 1.0)
-				_grace -= delta
+				# It hears the boots before it sees the suit: a sprint brings the
+				# next beat on far quicker than standing still does.
+				_grace -= delta * (1.0 + 1.2 * _noise())
 				if _grace <= 0.0:
 					# The fog gets a head start: the air thickens and reddens, and
 					# only then does the thing itself turn up.
@@ -1218,6 +1224,10 @@ func _cache_env() -> void:
 ## `leave` false for the moments where it should be gone at once (a lash, a
 ## hold torn off), where there is nothing to see it walk away.
 func _retreat(next_grace: float, leave := true) -> void:
+	# On its way out it takes what it can reach: a coil out of the hand, a part
+	# off the rack. Nothing doing on a clean hull, where it is only watching.
+	if leave and is_instance_valid(_monster) and _tier_now() >= 1:
+		_maybe_steal()
 	if is_instance_valid(_monster) and leave:
 		_begin_leave(next_grace)
 		return
@@ -1228,6 +1238,44 @@ func _retreat(next_grace: float, leave := true) -> void:
 	_state = "idle"
 	# In the close stretch it comes back sooner.
 	_grace = next_grace if _tier_now() < 2 else next_grace * close_pace
+
+
+## How loud the suit is right now, 0 to 1, straight off the player's boots.
+func _noise() -> float:
+	var player := _player()
+	if player == null:
+		return 0.0
+	return clampf(float(player.get("noise")), 0.0, 1.0)
+
+
+func _maybe_steal() -> void:
+	if randf() > steal_chance:
+		return
+	var player := _player()
+	if player == null:
+		return
+
+	var took := ""
+	var carried: Variant = player.get("materials")
+	var pool: Array[String] = []
+	if carried is Dictionary:
+		for material in (carried as Dictionary):
+			if int((carried as Dictionary)[material]) > 0:
+				pool.append(str(material))
+	if not pool.is_empty():
+		var pick := pool[randi() % pool.size()]
+		if bool(player.call("take_material", pick, 1)):
+			took = "1 x " + pick
+	elif int(player.get("parts")) > 0:
+		player.set("parts", int(player.get("parts")) - 1)
+		took = "1 pod part"
+	if took.is_empty():
+		return
+
+	var day := _day()
+	if day != null and day.has_method("_show_banner"):
+		day.call("_show_banner", "IT TOOK SOMETHING   —   %s" % took,
+			Color(0.95, 0.64, 0.5))
 
 
 # --------------------------------------------------------------- leaving

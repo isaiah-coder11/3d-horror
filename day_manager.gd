@@ -2,7 +2,12 @@ extends Node
 ## Daily task loop. Every room has one job per day; when night falls, hull
 ## integrity drops by 10 for each night where any job was left undone.
 ##
-## Controls: stand next to a task marker and press E.
+## The deck itself is dealt out each shift: a room's lamps can fail and leave it
+## to the suit lamp, and from the third day the hull can be torn open somewhere
+## that bleeds integrity until it is welded. Rules of the ship, learned from the
+## logs and the writing on the walls, land in the side panel and stay there.
+##
+## Controls: stand next to a task marker and press E; F on the suit lamp.
 
 @export var starting_integrity := 100
 @export var night_penalty := 10
@@ -12,10 +17,35 @@ extends Node
 ## done the thing it asks for, so nothing has to be read twice or guessed at.
 const TUTORIAL := [
 	{"text": "W A S D  to walk the deck   ·   SHIFT to run"},
+	{"text": "F  switches the suit lamp.  The cell drains while it burns — walk dark to save it"},
 	{"text": "Press  E  at a wall locker to pull the parts a job asks for"},
 	{"text": "Press  E  at the work station in this room to hand them in"},
 	{"text": "Every finished job makes pod parts: load them at the ESCAPE POD, out in the dock"},
 ]
+
+## The room nodes that carry the deck lamps, keyed by the name the HUD uses.
+const ROOM_NODES := {
+	"COCKPIT": "Cockpit",
+	"BIO PLANT": "Bio",
+	"DOCK": "Dock",
+	"REACTOR": "Reactor",
+	"SPINE": "Spine",
+}
+
+## Where a breach can tear through: on the inner face of a room's wall, and the
+## way it faces into the room. They live in the room nodes' own space, so they
+## stay on the plate while the ship turns under the stars.
+const BREACH_SPOTS := {
+	"SPINE": {"at": Vector3(-3.94, 0.0, -6.0), "yaw": 90.0},
+	"COCKPIT": {"at": Vector3(-7.94, 0.0, -22.6), "yaw": 90.0},
+	"BIO PLANT": {"at": Vector3(-27.94, 0.0, 2.0), "yaw": 90.0},
+	"DOCK": {"at": Vector3(31.94, 0.0, 4.0), "yaw": -90.0},
+	"REACTOR": {"at": Vector3(9.94, 0.0, 28.0), "yaw": -90.0},
+}
+
+const BREACH := preload("res://hull_breach.gd")
+const BLACKOUT := 0.16          # what is left of a lamp's light when a room goes dark
+const BREACH_NIGHT_EVERY := 3   # from here on, every third night tears the hull
 
 var integrity := 100
 var day := 1
@@ -41,6 +71,13 @@ var _hint: Label
 var _tut_step := 0
 var _tut_walked := 0.0
 var _tut_from := Vector3.ZERO
+var _systems: Label
+var _rules: Array[String] = []
+var _stock_rooms: Dictionary = {}     # material -> the rooms whose lockers hold it
+var _lamps: Dictionary = {}           # HUD room -> that room's deck lamps
+var _dark_room := ""
+var _breach: Node = null
+var _breach_bleed := 0.0
 var halted := false   # the shift clock stops while a grab or a run end is on screen
 
 
@@ -53,6 +90,8 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_tasks = get_tree().get_nodes_in_group("task")
 	_spots = get_tree().get_nodes_in_group("interactable")
+	_index_stock()
+	_index_lamps()
 	_refresh()
 
 
@@ -71,6 +110,7 @@ func _process(delta: float) -> void:
 	_update_nearest()
 	_tutorial_tick(delta)
 	_refresh()
+	_tick_breach(delta)
 
 	var all_done := _tasks.size() > 0 and _completed() == _tasks.size()
 	if time_left <= 0.0 or (all_done and time_left < day_length - 5.0):
@@ -145,6 +185,7 @@ func _refresh() -> void:
 	_status.text = "DAY %d     %s     TASKS %d/%d     PARTS %d" % [day, _clock(), _completed(), _tasks.size(), _carried()]
 	if integrity <= 0:
 		_status.text += "     CRITICAL"
+	_refresh_systems()
 	_refresh_side()
 
 
@@ -203,13 +244,204 @@ func _end_day() -> void:
 	day += 1
 	time_left = day_length
 	_ending = false
-	_refresh()
+	_start_day()
 
 
 func _show_banner(text: String, color: Color) -> void:
 	_banner.text = text
 	_banner.add_theme_color_override("font_color", color)
 	_banner_timer = 3.4
+
+
+# --------------------------------------------------- the deck dealt each day
+
+## A new shift is dealt out: the lamps are wired back up, then one room may lose
+## them, and on breach nights a hole is torn in the hull somewhere.
+func _start_day() -> void:
+	_restore_lamps()
+	_dark_room = ""
+	_spawn_breach()
+
+	var notes: Array[String] = []
+	if day >= 2 and not _lamps.is_empty():
+		var rooms: Array = _lamps.keys()
+		_dark_room = String(rooms[randi() % rooms.size()])
+		_dim_room(_dark_room)
+		notes.append("%s LAMPS FAILED" % _dark_room)
+	if _breach != null and is_instance_valid(_breach):
+		notes.append("HULL BREACH IN %s" % str(_breach.get("room")))
+
+	if not notes.is_empty():
+		var line := "   ·   ".join(PackedStringArray(notes))
+		if not _dark_room.is_empty():
+			line += "   —   the suit lamp is all that is left"
+		_show_banner(line, Color(1, 0.74, 0.42))
+	_refresh()
+
+
+## Deck lamps are found by name, room by room, so a room that goes dark goes
+## dark wherever its fittings happen to hang.
+func _index_lamps() -> void:
+	_lamps.clear()
+	var root := get_parent()
+	if root == null:
+		return
+	for room in ROOM_NODES:
+		var node := root.get_node_or_null(String(ROOM_NODES[room]))
+		if node == null:
+			continue
+		var found: Array = []
+		_gather_lamps(node, found)
+		if not found.is_empty():
+			_lamps[room] = found
+
+
+func _gather_lamps(node: Node, found: Array) -> void:
+	for child in node.get_children():
+		if child is OmniLight3D and _is_room_lamp(child.name):
+			found.append(child)
+		if child.get_child_count() > 0:
+			_gather_lamps(child, found)
+
+
+## Only the deck lamps fail. The alarms keep their red: on this ship red is the
+## thing's colour, and it must work when the lights do not.
+func _is_room_lamp(light_name: String) -> bool:
+	var lower := light_name.to_lower()
+	if not lower.contains("lamp"):
+		return false
+	return not lower.contains("emergency") and not lower.contains("alarm")
+
+
+func _dim_room(room: String) -> void:
+	for key in _lamps:
+		var dim: bool = String(key) == room
+		for light in _lamps[key]:
+			var lamp := light as OmniLight3D
+			if not is_instance_valid(lamp):
+				continue
+			if not lamp.has_meta("base_energy"):
+				lamp.set_meta("base_energy", lamp.light_energy)
+			lamp.light_energy = float(lamp.get_meta("base_energy")) * (BLACKOUT if dim else 1.0)
+
+
+func _restore_lamps() -> void:
+	for key in _lamps:
+		for light in _lamps[key]:
+			var lamp := light as OmniLight3D
+			if is_instance_valid(lamp) and lamp.has_meta("base_energy"):
+				lamp.light_energy = float(lamp.get_meta("base_energy"))
+
+
+## Breach nights: a rent opens in one room's plate, and the deck loses air and
+## hull until the suit has welded it shut.
+func _spawn_breach() -> void:
+	if _breach != null and is_instance_valid(_breach):
+		_breach.queue_free()
+	_breach = null
+	_breach_bleed = 0.0
+	if day < BREACH_NIGHT_EVERY or day % BREACH_NIGHT_EVERY != 0:
+		return
+
+	var rooms: Array = BREACH_SPOTS.keys()
+	var room := String(rooms[randi() % rooms.size()])
+	var host := get_parent().get_node_or_null(String(ROOM_NODES.get(room, "")))
+	if host == null:
+		return
+	var spot: Dictionary = BREACH_SPOTS[room]
+	var breach := Node3D.new()
+	breach.name = "HullBreach"
+	breach.set_script(BREACH)
+	breach.set("room", room)
+	breach.position = spot["at"]
+	breach.rotation_degrees = Vector3(0, float(spot["yaw"]), 0)
+	host.add_child(breach)
+	_breach = breach
+
+
+## The open breach costs integrity in whole points, so the bar drops in visible
+## steps rather than as a smooth slide nobody notices.
+func _tick_breach(delta: float) -> void:
+	if _breach == null or not is_instance_valid(_breach):
+		return
+	if not _breach.has_method("bleed_now"):
+		return
+	var rate := float(_breach.call("bleed_now"))
+	if rate <= 0.0:
+		return
+	_breach_bleed += rate * delta
+	var points := int(floorf(_breach_bleed))
+	if points <= 0:
+		return
+	_breach_bleed -= float(points)
+	integrity = maxi(0, integrity - points)
+
+
+# -------------------------------------------------------------- the rules
+
+## A rule of the ship, learned by reading a log: it is called out once and then
+## kept in the side panel for the rest of the run.
+func unlock_rule(rule: String) -> void:
+	if rule.is_empty() or _rules.has(rule):
+		return
+	_rules.append(rule)
+	_show_banner("RULE LEARNED   —   %s" % rule, Color(0.72, 0.9, 1.0))
+	_refresh()
+
+
+## Where every material is kept, learned from the lockers themselves, so the job
+## list can name the room to fetch a part from instead of leaving it to search.
+func _index_stock() -> void:
+	_stock_rooms.clear()
+	for locker in get_tree().get_nodes_in_group("locker"):
+		var material := str(locker.get("resource_name"))
+		var where := str(locker.get("room"))
+		if material.is_empty() or where.is_empty():
+			continue
+		var places: Array = _stock_rooms.get(material, [])
+		if not places.has(where):
+			places.append(where)
+		_stock_rooms[material] = places
+
+
+func _stock_line(material: String) -> String:
+	if material.is_empty() or not _stock_rooms.has(material):
+		return ""
+	return " / ".join(PackedStringArray(_stock_rooms[material]))
+
+
+## Lamp, boots and deck, on one line under the shift clock.
+func _refresh_systems() -> void:
+	if _systems == null:
+		return
+	var parts: Array[String] = []
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null:
+		var charge := roundi(float(player.get("lamp_charge")))
+		var lamp_line := "LAMP %d%%" % charge
+		if not bool(player.get("lamp_on")):
+			lamp_line = "LAMP OFF  (%d%%)" % charge
+		parts.append(lamp_line)
+		var noise := float(player.get("noise"))
+		var word := "QUIET"
+		if noise >= 0.8:
+			word = "RUNNING"
+		elif noise >= 0.45:
+			word = "HEAVY"
+		elif noise >= 0.15:
+			word = "FOOTSTEPS"
+		parts.append("NOISE " + word)
+
+	var danger := _breach != null and is_instance_valid(_breach) \
+		and not bool(_breach.get("sealed"))
+	if danger:
+		parts.append("HULL BREACH")
+	if not _dark_room.is_empty():
+		parts.append("%s LIGHTS OUT" % _dark_room)
+
+	_systems.text = "     ·     ".join(PackedStringArray(parts))
+	_systems.add_theme_color_override("font_color",
+		Color(0.94, 0.62, 0.5) if danger else Color(0.62, 0.72, 0.84))
 
 
 # ---------------------------------------------------------------- HUD
@@ -278,6 +510,12 @@ func _build_hud() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(_status)
 
+	# The suit's own systems: how much lamp is left, how loud the boots are, and
+	# what the deck is doing to the suit right now.
+	_systems = _make_label("", 13, Color(0.62, 0.72, 0.84))
+	_systems.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_systems)
+
 	var bottom := CenterContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_top = -130
@@ -335,6 +573,8 @@ func _refresh_side() -> void:
 	var carried := _carried_materials()
 	for material in carried.keys():
 		sig += "%s=%d;" % [str(material), int(carried[material])]
+	for rule in _rules:
+		sig += str(rule) + "|"
 	if sig == _side_sig:
 		return
 	_side_sig = sig
@@ -373,6 +613,12 @@ func _rebuild_tasks() -> void:
 			row.add_child(_make_label("         %d x %s   (have %d)" % [want, material, have],
 				12, tint))
 
+			# Which rooms keep it, so the run is planned rather than searched for.
+			var stores := _stock_line(material)
+			if not done and not stores.is_empty():
+				row.add_child(_make_label("         stowed in %s" % stores, 11,
+					Color(0.46, 0.54, 0.62)))
+
 		row.add_child(_make_label("         +%d pod parts" % int(task.get("reward_parts")), 12,
 			Color(0.4, 0.52, 0.66) if done else Color(0.56, 0.76, 1.0)))
 
@@ -397,6 +643,15 @@ func _rebuild_tools() -> void:
 
 	if held.is_empty() and not any_material:
 		_tool_list.add_child(_make_label("empty handed", 13, Color(0.5, 0.54, 0.62)))
+
+	# Rules of the ship, once read, are never forgotten.
+	if not _rules.is_empty():
+		_tool_list.add_child(_make_label("RULES", 12, Color(0.72, 0.9, 1.0)))
+		for rule in _rules:
+			var note := _make_label("-  %s" % rule, 11, Color(0.62, 0.72, 0.84))
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			note.custom_minimum_size = Vector2(176, 0)
+			_tool_list.add_child(note)
 
 
 # ---------------------------------------------------------- room + tutorial
@@ -452,10 +707,17 @@ func _tutorial_tick(_delta: float) -> void:
 				_tut_from = player.global_position
 			finished = _tut_walked >= 6.0
 		1:
-			finished = _carried_total() > 0
+			# Done as soon as the lamp has either burned some cell or been shut:
+			# the point is that the switch and the drain both get noticed.
+			var suit := get_tree().get_first_node_in_group("player")
+			if suit != null:
+				finished = not bool(suit.get("lamp_on")) \
+					or float(suit.get("lamp_charge")) < 96.0
 		2:
-			finished = _completed() > 0
+			finished = _carried_total() > 0
 		3:
+			finished = _completed() > 0
+		4:
 			finished = _pod_progress() > 0
 	if not finished:
 		return
