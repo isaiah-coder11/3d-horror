@@ -42,10 +42,10 @@ const WRITING := [
 		"text": "DO NOT OPEN THE VENTS.\nTHEY ARE NOT VENTS.",
 	},
 
-	# BIO BAY — water reclaim, and whatever came up with it.
+	# BIO PLANT — water reclaim, and whatever came up with it.
 	{
 		"paint": "stencil", "at": Vector3(-18.0, 2.35, -7.0), "yaw": 0.0,
-		"text": "BIO BAY · WATER RECLAIM\nCONTAINMENT RATING: FALLING",
+		"text": "BIO PLANT · WATER RECLAIM\nCONTAINMENT RATING: FALLING",
 	},
 	{
 		"paint": "scrawl", "at": Vector3(-28.0, 1.90, 3.0), "yaw": 90.0,

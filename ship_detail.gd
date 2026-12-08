@@ -24,6 +24,7 @@ const HAZARD_SHADER: Shader = preload("res://hazard_stripes.gdshader")
 @export var build_wall_detail := true
 @export var build_ceiling := true
 @export var build_door_frames := true
+@export var build_room_signs := true
 
 @export_group("Spacing")
 @export var plate_size := 1.75      # deck plate footprint (m)
@@ -49,14 +50,16 @@ const MAT_BOX := Color(0.33, 0.35, 0.39)
 
 ## Doorways: axis = which way the wall faces, at = wall coordinate on that
 ## axis, center = position along the other axis, width/bottom/top = the hole.
+## `sign` is the name stencilled over the hatch, on the side it is walked
+## through from — the same words the HUD and the job list use for the room.
 const DOORS := [
-	{"axis": "x", "at": -4.20, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
-	{"axis": "x", "at": 4.20, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
-	{"axis": "x", "at": -13.80, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
-	{"axis": "x", "at": 13.80, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
+	{"axis": "x", "at": -4.20, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "BIO PLANT"},
+	{"axis": "x", "at": 4.20, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "DOCK"},
+	{"axis": "x", "at": -13.80, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "BIO PLANT"},
+	{"axis": "x", "at": 13.80, "center": 2.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "DOCK"},
 	{"axis": "x", "at": 32.20, "center": 2.50, "width": 3.00, "bottom": 3.20, "top": 5.20},
-	{"axis": "z", "at": 19.80, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
-	{"axis": "z", "at": -20.00, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80},
+	{"axis": "z", "at": 19.80, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "REACTOR"},
+	{"axis": "z", "at": -20.00, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "COCKPIT"},
 ]
 
 var _frame_mat: ShaderMaterial
@@ -68,6 +71,7 @@ var _lamp_mat: StandardMaterial3D
 var _hazard_mat: ShaderMaterial
 
 var _plates: Array[Transform3D] = []
+var _walls: Array[AABB] = []
 var _ribs: Array[Transform3D] = []
 var _beams: Array[Transform3D] = []
 var _doors: Array[Transform3D] = []
@@ -109,6 +113,12 @@ func _ready() -> void:
 		% [_plates.size(), _ribs.size(), _beams.size(), _doors.size()])
 	print("ship_detail: %d trim, %d service runs, %d junction boxes, %d trays, %d thresholds"
 		% [_trims.size(), _runs.size(), _boxes.size(), _trays.size(), _marks.size()])
+	var signs := 0
+	for spec in DOORS:
+		if spec.has("sign"):
+			signs += 1
+	if build_room_signs:
+		print("ship_detail: %d room names over the hatches" % signs)
 
 
 func _shell() -> Node3D:
@@ -139,6 +149,7 @@ func _collect(shell: Node3D) -> void:
 			if build_ceiling:
 				_ceiling(box)
 		elif part.begins_with("Wall_"):
+			_walls.append(box)
 			if build_wall_detail:
 				_wall(box)
 			_wall_dress(box)
@@ -149,6 +160,10 @@ func _collect(shell: Node3D) -> void:
 	if build_thresholds:
 		for spec in DOORS:
 			_threshold(spec)
+	if build_room_signs:
+		for spec in DOORS:
+			if spec.has("sign"):
+				_room_sign(spec)
 
 
 # ------------------------------------------------------------------ pieces
@@ -367,6 +382,79 @@ func _door(spec: Dictionary) -> void:
 				Vector3(side, jamb_height, depth)))
 		_doors.append(_box(Vector3(center, head_mid, at),
 			Vector3(head_len, thick, depth)))
+
+
+## The name of the room a hatch leads to, stencilled on a plate bolted over its
+## frame.
+##
+## The plate goes on the face the hatch is walked up to from — the side looking
+## back at the middle of the ship — and stands proud of the ribs and trim, so the
+## name can be read from down the corridor. The words are the room names the HUD
+## and the job list use, so "stowed in BIO PLANT" has something to point at.
+func _room_sign(spec: Dictionary) -> void:
+	var axis := String(spec["axis"])
+	var at: float = spec["at"]
+	var center: float = spec["center"]
+	var top: float = spec["top"]
+	var text := String(spec["sign"])
+
+	# How thick the bulkhead the hatch is cut into is, so the plate sits on its
+	# face rather than floating off it. Falls back to the usual wall thickness.
+	var thick := 0.40
+	for wall in _walls:
+		var mid := wall.get_center()
+		var along := mid.x if axis == "x" else mid.z
+		var span := wall.size.x if axis == "x" else wall.size.z
+		if absf(along - at) <= 0.08 and span <= 1.0:
+			thick = span
+			break
+
+	# Toward the middle of the ship: the side every hatch is approached from.
+	var side := 1.0 if at < 0.0 else -1.0
+	var face := at + side * thick * 0.5
+	var proud := 0.09     # clears the wall ribs (6 cm) and the head trim (5 cm)
+	var y := top + 0.50
+
+	var yaw := 0.0
+	var pos := Vector3.ZERO
+	var size := Vector3.ZERO
+	if axis == "x":
+		yaw = 90.0 if side > 0.0 else -90.0
+		pos = Vector3(face + side * proud, y, center)
+		size = Vector3(0.06, 0.46, 2.30)
+	else:
+		yaw = 0.0 if side > 0.0 else 180.0
+		pos = Vector3(center, y, face + side * proud)
+		size = Vector3(2.30, 0.46, 0.06)
+
+	var tag := "%s%d" % [axis, int(round(at * 10.0))]
+
+	var plate := MeshInstance3D.new()
+	plate.name = "RoomSign_%s" % tag
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = _metal(Color(0.09, 0.10, 0.12), 0.45, 0.55)
+	plate.mesh = mesh
+	plate.position = pos
+	add_child(plate)
+
+	# The paint itself, in the same stencil the rest of the deck is lettered in.
+	var facing := Vector3(sin(deg_to_rad(yaw)), 0.0, cos(deg_to_rad(yaw)))
+	var label := Label3D.new()
+	label.name = "RoomSignText_%s" % tag
+	label.text = text
+	label.font_size = 64
+	label.pixel_size = 0.24 / 64.0
+	label.modulate = Color(0.96, 0.86, 0.55)
+	label.outline_size = 12
+	label.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
+	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	label.double_sided = false
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.rotation_degrees = Vector3(0.0, yaw, 0.0)
+	label.position = pos + facing * 0.045
+	add_child(label)
 
 
 ## A worn hazard stripe across the sill of each hatch.

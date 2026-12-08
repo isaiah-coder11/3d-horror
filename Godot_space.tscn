@@ -2390,14 +2390,14 @@ omni_range = 10.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -6.7)
 script = ExtResource("14_locker")
 resource_name = "Coolant Cell"
-room = "BIO BAY"
+room = "BIO PLANT"
 
 [node name="Locker_Bio_N2" type="Node3D" parent="Bio" unique_id=1596558807]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 0, -6.7)
 script = ExtResource("14_locker")
 resource_name = "Sealant Foam"
 amount = 3
-room = "BIO BAY"
+room = "BIO PLANT"
 
 [node name="Dock" type="Node3D" parent="." unique_id=221147804]
 
@@ -2827,13 +2827,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.4, 0, 6.5)
 script = ExtResource("14_locker")
 resource_name = "Thruster Coil"
 amount = 3
-room = "ESCAPE DOCK"
+room = "DOCK"
 
 [node name="Locker_Dock_2" type="Node3D" parent="Dock" unique_id=280117241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.4, 0, -4.5)
 script = ExtResource("14_locker")
 resource_name = "O2 Canister"
-room = "ESCAPE DOCK"
+room = "DOCK"
 
 [node name="Reactor" type="Node3D" parent="." unique_id=333044333]
 

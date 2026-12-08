@@ -27,11 +27,11 @@ var done := false
 
 ## What each room's station looks like: the paint and glow it carries, which
 ## housing it gets, and the line stamped under the room name on its plate.
+## The keys are the room names the HUD and the door signs use.
 const STYLES := {
 	"COCKPIT": {"accent": Color(0.45, 0.72, 1.0), "mount": "console", "plate": "NAV STATION"},
 	"BIO PLANT": {"accent": Color(0.62, 1.0, 0.35), "mount": "planter", "plate": "GROW RACK"},
 	"DOCK": {"accent": Color(1.0, 0.72, 0.2), "mount": "cargo", "plate": "CARGO CLAMP"},
-	"ESCAPE DOCK": {"accent": Color(1.0, 0.72, 0.2), "mount": "cargo", "plate": "POD CRADLE"},
 	"REACTOR": {"accent": Color(1.0, 0.45, 0.16), "mount": "valve", "plate": "COOLANT LOOP"},
 }
 const FALLBACK := {"accent": Color(1.0, 0.6, 0.18), "mount": "plain", "plate": "WORK ORDER"}
