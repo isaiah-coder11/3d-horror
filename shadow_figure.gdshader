@@ -1,20 +1,24 @@
 shader_type spatial;
 // A shadow with nobody casting it.
 //
-// Painted flat on a wall and multiplied into whatever the lamps are doing to
-// that plating, so it darkens the wall the way a real shadow would instead of
-// sitting on it like a sticker. Where the wall is unlit there is nothing to
-// darken and the figure disappears, exactly as it should.
+// Painted flat on a wall and blended over whatever is behind it. It reads
+// against the plating it is drawn on: on a lit wall it is a black shape that
+// eats the light, and in a corridor with no beam in it the same shape shows as
+// a faint cold one, the way a body is seen in near-dark. Nothing here casts it.
 //
 // The shape is a person walking: head, shoulders, two arms and two legs, the
 // limbs scissoring on `gait`, edges softened so it reads as a shadow and not a
 // cut-out.
-render_mode unshaded, blend_mul, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float opacity : hint_range(0.0, 1.0) = 1.0;
-uniform vec3 shadow_color : source_color = vec3(0.08, 0.085, 0.11);
+uniform vec3 shadow_color : source_color = vec3(0.015, 0.017, 0.024);
+uniform vec3 dark_figure : source_color = vec3(0.3, 0.34, 0.42);
+uniform float body_alpha : hint_range(0.0, 1.0) = 0.9;
+uniform float ghost_alpha : hint_range(0.0, 1.0) = 0.0;
 uniform float gait = 0.0;
-uniform float softness : hint_range(0.001, 0.08) = 0.015;
+uniform float softness : hint_range(0.001, 0.08) = 0.022;
 
 float capsule(vec2 p, vec2 a, vec2 b, float r) {
 	vec2 pa = p - a;
@@ -25,8 +29,9 @@ float capsule(vec2 p, vec2 a, vec2 b, float r) {
 
 void fragment() {
 	// The quad is the figure's own frame: y runs from the ground at 0 to the
-	// crown at 1, and x is centred, already in the same units.
-	vec2 p = vec2((UV.x - 0.5) * 0.62, UV.y);
+	// crown at 1, and x is centred, already in the same units. A quad's UVs run
+	// downwards, so the height is flipped to keep the head at the top.
+	vec2 p = vec2((UV.x - 0.5) * 0.62, 1.0 - UV.y);
 
 	float swing = sin(gait) * 0.055;
 	float lift = cos(gait) * 0.018;
@@ -39,6 +44,13 @@ void fragment() {
 	body = min(body, capsule(p, vec2(0.045, 0.53), vec2(0.05 - swing, 0.04), 0.038));
 
 	float mask = smoothstep(softness, -softness, body) * opacity;
-	ALBEDO = mix(vec3(1.0), shadow_color, mask);
-	ALPHA = 1.0;
+
+	// How much light is already on the plating here: enough of it and the figure
+	// is a shadow, almost none and it is a faint shape in the dark.
+	vec3 behind = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
+	float wall = max(behind.r, max(behind.g, behind.b));
+	float lit = smoothstep(0.10, 0.16, wall);
+
+	ALBEDO = mix(dark_figure, shadow_color, lit);
+	ALPHA = mask * mix(ghost_alpha, body_alpha, lit);
 }

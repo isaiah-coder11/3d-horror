@@ -1,7 +1,8 @@
 extends Node3D
 ## The thing that comes out of the vents: a starved, wet-skinned thing with a
-## long toothed head and two ring-lit eyes. The body is built in the scene file
-## so it can be nudged node by node in the editor; this script only animates it.
+## long narrow skull, two small deep-set eyes and a mouth of thin needles. The
+## body is built in the scene file so it can be nudged node by node in the
+## editor; this script only animates it.
 ##
 ## It is never quite still. It breathes, its jaw keeps working, its head
 ## twitches now and then, and it tips its face down to keep its eyes on the
@@ -13,11 +14,13 @@ extends Node3D
 ## for the lunge that ends a run, and face_point() to point the suit's forced
 ## stare at its eyes.
 
-@export var eye_glow := 3.2           # emission multiplier on the eye rings
-@export var eye_light_energy := 1.4   # the small white light between the eyes
+@export var eye_glow := 2.0           # emission multiplier on the eye points
+@export var eye_light_energy := 0.12  # the small white light between the eyes
 @export var idle_motion := true
 @export var look_at_visor := true     # the head tips to keep its eyes on you
-@export var hunch := 0.3              # how far it leans over the suit (radians)
+@export var scan_yaw := 0.55          # how far the skull sweeps when it hunts around
+@export var scan_speed := 1.5         # how fast that sweep goes
+@export var hunch := 0.45             # how far it leans over the suit (radians)
 @export var chomp := 0.05             # how far the lower jaw drops (metres)
 @export var stride_swing := 0.62      # how far the arms and legs swing (radians)
 @export var run_lean := 0.22          # how far it leans into a run (radians)
@@ -28,10 +31,10 @@ extends Node3D
 @export var body_scale := 1.25        # how big it is: big enough to read in the dark
 @export var crawl_bend := 1.45        # body tipped flat when it is on the ceiling
 @export var crawl_limb := 1.1         # limbs bent up onto the ceiling (radians)
-@export var eye_widen := 1.6          # how much bigger the eyes are
-@export var eye_spread := 0.015       # ...and how much wider apart
-@export var tooth_size := 1.6         # how much bigger the teeth are
-@export var tooth_out := 0.035        # how far they poke out of the mouth
+@export var eye_widen := 1.0          # how much bigger the eyes are
+@export var eye_spread := 0.0         # ...and how much wider apart
+@export var tooth_size := 1.0         # how much bigger the teeth are
+@export var tooth_out := 0.0          # how far they poke out of the mouth
 @export var wobble_strength := 0.16   # how hard the head shakes while it has you
 @export var wobble_speed := 9.0
 
@@ -45,6 +48,8 @@ var _look_pitch := 0.0
 var _look_yaw := 0.0
 var _devour_left := 0.0
 var _held := false
+var _scanning := false
+var _scan_t := 0.0
 var _wobble := 0.0
 var _neck: Node3D
 var _neck_rest := Transform3D.IDENTITY
@@ -52,7 +57,7 @@ var _neck_rest := Transform3D.IDENTITY
 var _body: Node3D
 var _head: Node3D
 var _light: OmniLight3D
-var _ring_mat: StandardMaterial3D
+var _eye_mat: StandardMaterial3D
 
 var _body_rest := Transform3D.IDENTITY
 var _head_rest := Transform3D.IDENTITY
@@ -87,9 +92,11 @@ func _ready() -> void:
 		_head_rest = _head.transform
 		_sharpen_face()
 		_collect_jaw()
-	var ring := get_node_or_null("Body/Neck/Head/Eye_L/Ring") as MeshInstance3D
-	if ring and ring.material_override is StandardMaterial3D:
-		_ring_mat = ring.material_override
+	# The pupil is the only lit part of the eye: a point of light in a dark
+	# socket, not a ring drawn round it.
+	var pupil := get_node_or_null("Body/Neck/Head/Eye_L/Pupil") as MeshInstance3D
+	if pupil and pupil.material_override is StandardMaterial3D:
+		_eye_mat = pupil.material_override
 	_last_pos = global_position
 	_build_limbs()
 	_apply_glow()
@@ -183,11 +190,16 @@ func _process(delta: float) -> void:
 			sway_z += sin(_wobble) * wobble_strength
 			sway_x += sin(_wobble * 0.7 + 1.1) * wobble_strength * 0.6
 
-		# Keep the eyes on the suit's visor, wherever it is.
+		# Keep the eyes on the suit's visor, wherever it is — unless it has lost
+		# the suit and is hunting around, and then the skull sweeps the room.
 		var pitch := 0.0
 		var yaw := 0.0
 		var neck := _head.get_parent() as Node3D
-		if look_at_visor and cam != null and neck != null:
+		if _scanning:
+			_scan_t += delta
+			pitch = -0.08 + sin(_scan_t * scan_speed * 0.7) * 0.16
+			yaw = sin(_scan_t * scan_speed) * scan_yaw
+		elif look_at_visor and cam != null and neck != null:
 			var local := neck.global_transform.affine_inverse() * cam.global_position
 			var to := local - _head_rest.origin
 			var reach := Vector2(to.x, to.z).length()
@@ -304,6 +316,13 @@ func hold() -> void:
 	_held = true
 
 
+## Look around. True sweeps the skull across the room instead of tracking the
+## suit, which is what it does while it searches for a suit it has lost.
+func scan(on: bool) -> void:
+	_scanning = on
+	_scan_t = 0.0
+
+
 ## Momentary flare, used when it takes hold of the suit.
 func flare() -> void:
 	_flare = 1.0
@@ -318,7 +337,7 @@ func devour() -> void:
 
 func _apply_glow() -> void:
 	var alive := 1.0 + sin(_t * 1.7) * 0.06
-	if _ring_mat:
-		_ring_mat.emission_energy_multiplier = eye_glow * alive * (1.0 + _flare * 1.8)
+	if _eye_mat:
+		_eye_mat.emission_energy_multiplier = eye_glow * alive * (1.0 + _flare * 1.8)
 	if is_instance_valid(_light):
 		_light.light_energy = eye_light_energy * alive * (1.0 + _flare * 2.5)

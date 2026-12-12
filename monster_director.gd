@@ -2,9 +2,11 @@ extends Node
 ## Monster director — the thing in the vents.
 ##
 ## Hull integrity is the control tier, exactly like the original:
-##   above 80   it only watches through the vents (the vents already do this).
-##   45 to 80   it shows itself standing upright: in a doorway, in a hall, or
-##              leaning out of a vent. Come close and it lashes out: -10 hull.
+##   80 and above  it is only ever a jumpscare: the eyes glare out of a vent, or a
+##              body pops into a corridor for a second. It never gets onto the
+##              deck and it never comes out of a vent.
+##   45 to 80   it shows itself standing upright: in a doorway, or out in a
+##              hall. Come close and it lashes out: -10 hull.
 ##   25 to 45   the close stretch: scares come sooner, it climbs the walls and
 ##              hangs off the ceiling, and if the suit comes within
 ##              `chase_distance` it drops down and runs it down, faster for as
@@ -28,8 +30,14 @@ extends Node
 ## The run ends in one of two ways: the escape pod seals (win), or the thing
 ## gets hold of the suit and the struggle is lost (defeat). Both freeze the
 ## suit, halt the shift clock and show a card until R is pressed.
+##
+## A sealed pod is not the end of the story. The last shot is space_ending.gd:
+## the pod clear of the hull, stars, and the suit turning to find the thing
+## standing behind it. It is seen, it looks back, and it comes. The card comes
+## up on the far side of the blackout.
 
 const MONSTER := preload("res://monster_creature.tscn")
+const ENDING := preload("res://space_ending.gd")
 
 @export_group("Tiers")
 ## Above 80 it stays in the walls. 80 down to 45 it simply stands there and
@@ -43,11 +51,42 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var red_integrity := 40
 @export var amber_integrity := 70
 
+@export_group("Staying inside")
+## Above this hull the thing is never out on the deck. A beat is a jumpscare and
+## nothing more: the eyes glare out of a vent, or a body pops into a corridor
+## and is gone. It never stands in a vent mouth, never walks off, and is never
+## seen climbing out of the walls.
+@export var inside_integrity := 80
+## How often such a beat is a body popping into view rather than only the eyes.
+@export_range(0.0, 1.0) var pop_chance := 0.5
 @export_group("The close stretch")
 ## 45 to 25 gets its beats this much sooner than the stage above.
 @export var close_pace := 0.45
 ## How near the suit can come before a showing turns into a chase.
 @export var chase_distance := 5.0
+
+@export_group("The early shifts")
+## The first shift of a run is the easiest it ever gets: the thing watches and
+## shows itself, and that is all. The hunt only starts from this night on.
+@export var hunt_from_night := 4
+## Ceiling of the tier on the very first night...
+@export var night_one_cap := 1
+## ...and on the nights after it, until the hunt is allowed.
+@export var later_cap := 2
+## Seconds of shift before it dares to show anything at all.
+@export var opening_grace := 26.0
+
+@export_group("The sighting")
+## How far it can pick the suit out down an open corridor.
+@export var sight_range := 16.0
+## How long the head takes to come round after it has seen the suit. It keeps
+## creeping in while it turns: it never stops to look.
+@export var sight_time := 0.5
+## How fast it crosses the deck while it is following the suit's noise.
+@export var track_speed := 2.6
+## Seconds without a sight of the suit before it gives up the chase. It then
+## walks the deck looking around, and goes back through a vent.
+@export var lost_time := 3.0
 
 @export_group("Taking things")
 ## Walking away, it sometimes takes a part or a material out of the suit's hands.
@@ -61,7 +100,7 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var eye_beat_max := 32.0
 @export var peek_beat_min := 30.0
 @export var peek_beat_max := 55.0
-@export var peek_time := 7.0
+@export var peek_time := 2.0
 @export var gaze_despawn := 0.7
 @export var lash_radius := 3.4
 @export var lash_damage := 10
@@ -76,6 +115,9 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var leave_vent_range := 22.0
 ## How long it takes to drag itself through the slats.
 @export var leave_climb_time := 0.9
+## On its way out, this near the suit and it gives up leaving and comes instead.
+## Checked every frame, including while it is already pulling itself in.
+@export var turn_back_radius := 6.0
 
 @export_group("The hunt")
 @export var hunt_timeout := 75.0
@@ -115,10 +157,6 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var spawn_far_max := 11.0
 ## Where the point-blank hall scare lands, right out in front.
 @export var close_scare_distance := 4.0
-
-@export_group("Where it comes from")
-## This often a hunt starts in a corridor instead of climbing out of a vent.
-@export var hallway_chance := 0.45
 
 @export_group("Fog")
 ## How thick the air gets while the thing is out. It eases in and out, never
@@ -189,6 +227,13 @@ var _timer := 0.0
 var _hunt_time := 0.0
 var _chase := 0.0
 
+var _hunt_phase := "track"   # track | sight | run
+var _pop_only := false       # a confined hull gets jumpscares, never a walk-off
+var _sight_left := 0.0
+var _lost := 0.0
+var _seen := false
+var _saw_any := false
+
 var _scare_timer := 16.0
 var _scare_left := 0.0
 var _scare_node: Node3D
@@ -228,6 +273,9 @@ func _ready() -> void:
 	_build_overlay()
 	_build_prompt()
 	_cache_env()
+	# The first stretch of a shift is quiet on purpose: the deck is learned
+	# before anything is allowed to come looking for the suit.
+	_grace = opening_grace
 
 
 func _process(delta: float) -> void:
@@ -334,13 +382,26 @@ func _tier_now() -> int:
 	# The night's pressure is spent against the hull, so a clean run still gets
 	# stalked harder as the ship is kept whole and the pod fills up.
 	var hull := float(_integrity()) - _pressure()
+	var tier := 0
 	if hull <= float(hunt_integrity):
-		return 3
-	if hull <= float(close_integrity):
-		return 2
-	if hull <= float(eye_integrity):
-		return 1
-	return 0
+		tier = 3
+	elif hull <= float(close_integrity):
+		tier = 2
+	elif hull <= float(eye_integrity):
+		tier = 1
+	return mini(tier, _tier_cap())
+
+
+## How hard the thing is allowed to come on this night. A run opens with
+## shifts where it only watches and shows itself, so the deck is learned before
+## anything is hunting through it.
+func _tier_cap() -> int:
+	var night := _night()
+	if night < 2:
+		return night_one_cap
+	if night < hunt_from_night:
+		return later_cap
+	return 3
 
 
 func _night() -> int:
@@ -354,9 +415,13 @@ func _pressure() -> float:
 	return minf(escalation_cap, escalation_per_night * float(_night() - 1))
 
 
-## A beat gap, shortened a little each night so the thing keeps coming back.
+## A beat gap, shortened a little each night so the thing keeps coming back,
+## and stretched on the early nights while it is still only watching.
 func _beat(gap_min: float, gap_max: float) -> float:
-	var scale := 1.0 - minf(beat_shorten_cap, beat_shorten_per_night * float(_night() - 1))
+	var night := _night()
+	var scale := 1.0 - minf(beat_shorten_cap, beat_shorten_per_night * float(night - 1))
+	if night < hunt_from_night:
+		scale *= 1.0 + 0.35 * float(hunt_from_night - night)
 	return randf_range(gap_min * scale, gap_max * scale)
 
 
@@ -367,14 +432,27 @@ func _hunt_speed_now() -> float:
 
 
 func _pick_beat() -> void:
-	match _tier_now():
-		3:
-			_start_hunt()
-		1, 2:
-			# The 80 to 50 stretch: this is the stage where it shows itself.
+	var tier := _tier_now()
+	# On a whole hull it is a jumpscare and nothing else: the eyes in a vent, or
+	# a body that pops into view and is gone. Nothing of it gets onto the deck.
+	if _confined() or tier <= 0:
+		if randf() < pop_chance:
 			_start_peek()
-		_:
-			_grace = _beat(eye_beat_min, eye_beat_max)
+		else:
+			_start_eyes()
+		return
+	if tier >= 3:
+		_start_hunt()
+		return
+	# The 80 to 45 stretch: this is the stage where it shows itself.
+	_start_peek()
+
+
+## Is the hull whole enough that the thing may not get out of the walls at all?
+## Above the line there is no body on the deck and no climb out of a vent: the
+## only thing it does is jump out at the suit for a second.
+func _confined() -> bool:
+	return _integrity() >= inside_integrity
 
 
 ## Just the eyes: a vent somewhere across the room opens its eyes and the red
@@ -400,8 +478,10 @@ func _start_peek() -> void:
 		_start_eyes()
 		return
 	var showing := spot as Dictionary
+	_pop_only = _confined()
 	_spawn_at(showing["pos"], showing["up"])
 	_face_player()
+	_scan(false)
 	_state = "peek"
 	_timer = peek_time
 	_gaze = 0.0
@@ -440,18 +520,12 @@ func _upright_spot() -> Variant:
 		var door: Variant = _door_standing()
 		if door != null:
 			return door
-	if roll < 0.72:
-		var hall: Variant = _hall_spawn(spawn_far_min, spawn_far_max)
-		if hall != null:
-			return {"pos": hall as Vector3, "up": Vector3.UP}
-
-	# A vent mouth, then the best of what is left.
-	var vent := _pick_vent(spawn_far_min, spawn_far_max)
-	if vent == null:
-		vent = _pick_vent(spawn_far_min, spawn_far_max + 4.0)
-	if vent != null:
-		return {"pos": _vent_mouth(vent), "up": Vector3.UP}
-	var again: Variant = _hall_spawn(spawn_far_min, spawn_far_max)
+	# Out on open deck, never in a vent mouth: the body is never seen coming out
+	# of the walls. It is simply there, and then it is not.
+	var hall: Variant = _hall_spawn(spawn_far_min, spawn_far_max)
+	if hall != null:
+		return {"pos": hall as Vector3, "up": Vector3.UP}
+	var again: Variant = _hall_spawn(spawn_far_min, spawn_far_max + 6.0)
 	if again != null:
 		return {"pos": again as Vector3, "up": Vector3.UP}
 	return null
@@ -660,7 +734,8 @@ func _run_peek(delta: float) -> void:
 	if _is_gazed(face):
 		_gaze += delta
 		if _gaze >= gaze_despawn:
-			_retreat(_beat(peek_beat_min, peek_beat_max))
+			# A confined hull does not get a walk off the deck: it pops out.
+			_retreat(_beat(peek_beat_min, peek_beat_max), not _pop_only)
 			return
 	else:
 		_gaze = 0.0
@@ -677,7 +752,7 @@ func _run_peek(delta: float) -> void:
 
 	_timer -= delta
 	if _timer <= 0.0:
-		_retreat(_beat(peek_beat_min, peek_beat_max))
+		_retreat(_beat(peek_beat_min, peek_beat_max), not _pop_only)
 
 
 ## Off the wall and after the suit, from wherever it was showing itself.
@@ -685,6 +760,10 @@ func _start_chase() -> void:
 	var player := _player()
 	if player == null or not is_instance_valid(_monster):
 		return
+	# A whole hull only ever gets a jumpscare: it never drops down and runs.
+	if _confined():
+		return
+	_pop_only = false
 	# Back onto its feet first: a body that was flat on the ceiling cannot run.
 	_monster_up = Vector3.UP
 	_monster.global_position = Vector3(_monster.global_position.x, 0.0, _monster.global_position.z)
@@ -696,6 +775,12 @@ func _start_chase() -> void:
 	_hunt_time = hunt_timeout
 	_path = PackedVector3Array()
 	_repath = 0.0
+	# It has the suit in plain view: the head is already round, so it runs.
+	_hunt_phase = "run"
+	_seen = true
+	_saw_any = true
+	_lost = 0.0
+	_scan(false)
 	_set_presence(true)
 
 	var cam := get_viewport().get_camera_3d()
@@ -718,48 +803,74 @@ func _start_hunt() -> void:
 	if is_instance_valid(_monster):
 		return
 
-	var spawn: Variant = null
-	if randf() < hallway_chance:
-		spawn = _hall_spawn(spawn_far_min, spawn_far_max)
+	# It walks in on its own feet, never out of a vent mouth: first choice is
+	# down the corridor in front of the suit, then further off, and the far end
+	# of the deck if the ship gives it nothing. Never on top of the suit.
+	var spawn: Variant = _hall_spawn(spawn_far_min, spawn_far_max)
 	if spawn == null:
-		var vent := _pick_vent(spawn_far_min, spawn_far_max)
-		if vent == null:
-			vent = _pick_vent(spawn_far_min, 45.0)
-		if vent != null:
-			spawn = _vent_mouth(vent)
+		spawn = _hall_spawn(spawn_far_min * 0.8, spawn_far_max + 7.0)
 	if spawn == null:
-		# Never on top of the suit: the farthest bit of deck it can reach.
 		spawn = _far_waypoint()
 
-	_spawn_at(spawn)
+	_pop_only = false
+	_spawn_at(spawn as Vector3)
 	_chase = 0.0
 	_hunt_time = hunt_timeout
 	_path = PackedVector3Array()
 	_repath = 0.0
+	_hunt_phase = "track"
+	_seen = false
+	_saw_any = false
+	_lost = 0.0
+	_scan(false)
+	_face_player()
 	_state = "hunt"
 	_set_presence(true)
 
 
+## It comes for the suit, and it does not stand about while it does. Three
+## beats: it walks the deck after the suit, it catches sight and the head comes
+## round, and then it runs. Lose it and it walks on, sweeping the room, until
+## the deck gives it nothing and it goes back through a vent.
 func _run_hunt(delta: float) -> void:
 	if not is_instance_valid(_monster):
 		_retreat(_beat(grace_after_peek, grace_after_hunt))
 		return
 
 	var player := _player()
+	if player == null:
+		return
 
-	_repath -= delta
-	if _repath <= 0.0:
-		_repath = 0.6
-		var from := _nearest_node(_monster.global_position)
-		var to := _nearest_node(player.global_position)
-		_path = _astar.get_point_path(int(_ids[from]), int(_ids[to]))
-		# The path starts with the waypoint it is standing on. Walking back to
-		# that point after every repath made it pace in place just past the
-		# first node, so start on the next one.
-		_path_i = 1 if _path.size() > 1 else 0
+	_seen = _can_see(player)
+	if _seen:
+		_saw_any = true
+		_lost = 0.0
+	else:
+		_lost += delta
+
+	match _hunt_phase:
+		"track":
+			# Walking the deck after the noise. The head turns as it goes.
+			_follow(delta, track_speed)
+			if _seen:
+				_begin_sight()
+		"sight":
+			# Caught. It keeps creeping in while the skull comes round to the
+			# suit, and then it runs. A beat, not a stop.
+			_sight_left -= delta
+			_follow(delta, track_speed * 0.4)
+			if _sight_left <= 0.0:
+				_hunt_phase = "run"
+		"run":
+			if _seen and _step_toward(delta, player.global_position):
+				pass
+			else:
+				# A corridor took the suit out of sight: back to walking the deck
+				# after it, still moving the whole time.
+				_hunt_phase = "track"
+				_follow(delta, track_speed)
 
 	_chase += delta
-	_move_along(delta)
 
 	if _monster.global_position.distance_to(player.global_position) <= contact_radius:
 		# It has the suit: a hold to break, never a cutscene.
@@ -767,15 +878,40 @@ func _run_hunt(delta: float) -> void:
 		return
 
 	_hunt_time -= delta
-	if _hunt_time <= 0.0:
+	# A chase it cannot finish turns into the search: it walks the deck looking
+	# around, and then leaves through a vent. It never stops to think about it.
+	var blind := _lost >= lost_time * 2.0
+	var nothing := not _saw_any and _hunt_time <= hunt_timeout * 0.55
+	if _hunt_time <= 0.0 or blind or nothing:
+		_hunt_phase = "track"
 		_retreat(_beat(grace_after_peek, grace_after_hunt))
 
 
-func _move_along(delta: float) -> void:
-	if _path.size() == 0:
+## Walks the deck after the suit. The waypoint path is re-planned every few
+## frames against where the suit is now, so it keeps up with a suit that moves.
+func _follow(delta: float, speed: float) -> void:
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		return
+	_repath -= delta
+	if _repath <= 0.0 or _path.is_empty():
+		_repath = 0.45
+		var from := _nearest_node(_monster.global_position)
+		var to := _nearest_node(player.global_position)
+		_path = _astar.get_point_path(int(_ids[from]), int(_ids[to]))
+		# The path starts with the waypoint it is standing on. Walking back to
+		# that point after every repath made it pace in place just past the
+		# first node, so start on the next one.
+		_path_i = 1 if _path.size() > 1 else 0
+	var pace := minf(chase_speed_cap, speed + chase_accel * _chase)
+	_move_along(delta, pace)
+
+
+func _move_along(delta: float, speed: float) -> void:
+	if _path.is_empty():
 		return
 
-	var step := _hunt_speed_now() * delta
+	var step := speed * delta
 	var target: Vector3 = _path[_path_i]
 	var to := target - _monster.global_position
 	to.y = 0.0
@@ -787,10 +923,79 @@ func _move_along(delta: float) -> void:
 		to = target - _monster.global_position
 		to.y = 0.0
 
-	if to.length() > 0.001:
-		_monster.global_position += to.normalized() * minf(step, to.length())
-		if to.length() > 0.05:
+	var room := to.length()
+	if room > 0.001:
+		var travel := minf(step, room)
+		room -= travel
+		_monster.global_position += to.normalized() * travel
+		# Only turn while there is deck left to cross: landing exactly on the
+		# waypoint and then looking at it is a same-position look_at error.
+		if room > 0.05:
 			_monster.look_at(Vector3(target.x, 0.0, target.z), Vector3.UP)
+
+	# The last point of the path is where the suit was standing. Arriving there
+	# means planning again at once, so it crosses the deck instead of pacing on
+	# the one spot it has reached.
+	if _path_i >= _path.size() - 1 and room <= 0.45:
+		_repath = 0.0
+
+
+## Straight at the suit, once it really has been seen. A short ray ahead keeps
+## it out of the plating; if the way is shut it says so, and the caller falls
+## back on the deck path.
+func _step_toward(delta: float, target: Vector3) -> bool:
+	var here := _monster.global_position
+	var to := Vector3(target.x - here.x, 0.0, target.z - here.z)
+	var dist := to.length()
+	if dist < 0.01:
+		return true
+	var dir := to / dist
+	var step := _hunt_speed_now() * delta
+	var ahead := dir * (step + 0.65)
+	if not _clear_path(here + Vector3(0, 1.2, 0), ahead, ahead.length(), ahead.length() - 0.06):
+		return false
+	_monster.global_position = here + dir * minf(step, dist)
+	if dist > 0.25 and absf(dir.dot(Vector3.UP)) < 0.9:
+		_monster.look_at(Vector3(target.x, 0.0, target.z), Vector3.UP)
+	return true
+
+
+## It has seen the suit: the body turns square to it, and the head comes round
+## on top of that. The walk carries on while it happens.
+func _begin_sight() -> void:
+	_hunt_phase = "sight"
+	_sight_left = sight_time
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		return
+	var flat := Vector3(player.global_position.x, 0.0, player.global_position.z)
+	var here := Vector3(_monster.global_position.x, 0.0, _monster.global_position.z)
+	if flat.distance_to(here) > 0.2:
+		_monster.look_at(flat, Vector3.UP)
+
+
+## Can it see the suit from where it stands? A straight line at chest height,
+## with the suit's own body left out of the test.
+func _can_see(player: Node3D) -> bool:
+	if not is_instance_valid(_monster) or player == null:
+		return false
+	var space := _space()
+	if space == null:
+		return false
+	var from := _monster.global_position + Vector3(0, 1.7, 0)
+	var to := player.global_position + Vector3(0, 1.1, 0)
+	if from.distance_to(to) > sight_range:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	if player is CollisionObject3D:
+		query.exclude = [(player as CollisionObject3D).get_rid()]
+	return space.intersect_ray(query).is_empty()
+
+
+## True while the skull is sweeping the room instead of tracking the suit.
+func _scan(on: bool) -> void:
+	if is_instance_valid(_monster) and _monster.has_method("scan"):
+		_monster.call("scan", on)
 
 
 # ------------------------------------------------------------------- grab
@@ -927,16 +1132,20 @@ func _finish_run() -> void:
 	if is_instance_valid(_monster):
 		_monster.queue_free()
 	_monster = null
+	if is_instance_valid(_scare_node):
+		_scare_node.queue_free()
+	_scare_node = null
 
-	# The camera pulls back and up off the sealed pod.
-	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		cam.set_process(false)
-		var tween := create_tween().set_parallel(true)
-		tween.set_trans(Tween.TRANS_SINE)
-		tween.tween_property(cam, "position", cam.position + Vector3(0, 0.5, 0.85), 2.6)
-		tween.tween_property(cam, "rotation", cam.rotation + Vector3(-0.14, 0, 0), 2.6)
+	# The pod gets clear of the hull, and then the suit turns its helmet. The
+	# card waits for the far side of that.
+	var ending := ENDING.new()
+	ending.name = "SpaceEnding"
+	get_tree().current_scene.add_child(ending)
+	ending.begin(player, get_viewport().get_camera_3d(), Callable(self, "_end_card"))
 
+
+## Called by the ending once the screen has gone black on the lunge.
+func _end_card() -> void:
 	_card("ESCAPE POD SEALED", _run_line(), "[R]  RUN IT AGAIN")
 
 
@@ -1294,12 +1503,19 @@ var _leave_vent: Node3D = null
 ## around for a moment first, then goes back through a vent.
 func _begin_leave(next_grace: float) -> void:
 	_leave_grace = next_grace if _tier_now() < 2 else next_grace * close_pace
+	# On a whole hull it never came onto the deck, so there is nothing to walk
+	# off it: it is gone as soon as the glimpse ends.
+	if _confined():
+		_finish_leave()
+		return
 	_leave_phase = "wander"
 	_leave_t = randf_range(leave_wander_time * 0.6, leave_wander_time * 1.4)
 	_leave_wait = 0.3
 	_leave_vent = null
 	_leave_from = _monster.global_position
 	_leave_to = _leave_from
+	# Hunting around rather than staring at the suit: the skull sweeps the room.
+	_scan(true)
 	_state = "leave"
 	_path = PackedVector3Array()
 
@@ -1309,17 +1525,24 @@ func _run_leave(delta: float) -> void:
 		_finish_leave()
 		return
 
+	# The suit walks in on it while it is on its way out. Walking away is worth
+	# nothing next to a suit in reach: it drops the retreat and comes.
+	if _leave_turn_back():
+		return
+
 	match _leave_phase:
 		"wander":
+			# It looks around while it walks: the body turns to each new place it
+			# wants to check, the skull sweeps the room, and it never stands still.
 			_leave_t -= delta
 			_leave_wait -= delta
-			if _leave_wait <= 0.0:
-				_leave_wait = randf_range(0.9, 1.7)
+			var arrived := _leave_walk(delta, _leave_to, leave_wander_speed)
+			if arrived or _leave_wait <= 0.0:
+				_leave_wait = randf_range(0.7, 1.4)
 				_leave_to = _search_point()
 			if _leave_t <= 0.0:
 				_begin_vent()
 				return
-			_leave_walk(delta, _leave_to, leave_wander_speed)
 		"vent":
 			if _leave_vent == null or not is_instance_valid(_leave_vent):
 				_finish_leave()
@@ -1337,9 +1560,49 @@ func _run_leave(delta: float) -> void:
 				_finish_leave()
 
 
+## It is on its way out and the suit comes close. Every frame of the search and
+## every frame of the climb checks this, so a body already pulling itself
+## through the slats drops back down and runs instead.
+func _leave_turn_back() -> bool:
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		return false
+	var here := _monster.global_position
+	var to := Vector3(player.global_position.x - here.x, 0.0, player.global_position.z - here.z)
+	if to.length() > turn_back_radius:
+		return false
+
+	# Whole again and on its feet: a body that was shrinking into the vent has
+	# to be full size to run.
+	_monster.scale = Vector3.ONE
+	_monster_up = Vector3.UP
+	if _leave_phase == "climb" and _leave_vent != null and is_instance_valid(_leave_vent):
+		here = _vent_mouth(_leave_vent)
+	_monster.global_position = Vector3(here.x, 0.0, here.z)
+	_leave_vent = null
+	_leave_phase = ""
+	_scan(false)
+
+	_state = "hunt"
+	_hunt_phase = "run"
+	_hunt_time = hunt_timeout
+	_seen = true
+	_saw_any = true
+	_lost = 0.0
+	_repath = 0.0
+	_path = PackedVector3Array()
+	_set_presence(true)
+
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 0.6)
+	return true
+
+
 ## Picks the vent it goes back through: the nearest one it can walk to from
 ## here. Null means nowhere close enough, and then it is simply gone.
 func _begin_vent() -> void:
+	_scan(false)
 	var vent := _nearest_vent(leave_vent_range)
 	if vent == null:
 		_finish_leave()
@@ -1368,6 +1631,7 @@ func _begin_climb() -> void:
 
 
 func _finish_leave() -> void:
+	_scan(false)
 	if is_instance_valid(_monster):
 		_monster.queue_free()
 	_monster = null
@@ -1400,14 +1664,16 @@ func _leave_walk(delta: float, target: Vector3, speed: float) -> bool:
 ## open, so it does not walk into a bulkhead while it searches.
 func _search_point() -> Vector3:
 	var here := _monster.global_position
-	for i in 6:
+	for i in 8:
 		var angle := randf() * TAU
 		var dist := randf_range(leave_search_radius * 0.35, leave_search_radius)
 		var at := here + Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
 		var dir := Vector3(at.x - here.x, 0.0, at.z - here.z)
 		if _clear_path(here + Vector3(0, 0.9, 0), dir, dir.length(), dir.length()):
 			return at
-	return here
+	# Nothing open around it: walk to the middle of the room it is standing in,
+	# which it can always reach from a wall. It still never stands still.
+	return WAYPOINTS[_nearest_node(here)] as Vector3
 
 
 func _nearest_vent(max_d: float) -> Node3D:

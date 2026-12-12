@@ -45,21 +45,36 @@ func _matches(node_name: String) -> bool:
 
 
 func _add_collider(mesh_node: MeshInstance3D) -> void:
-	# AnimatableBody3D behaves like a static body when nothing moves it, but it
-	# pushes the player cleanly instead of jittering when its parent prop drifts
-	# (e.g. the floating crate), which is what made those contacts shake.
+	var aabb := mesh_node.mesh.get_aabb()
+	var basis := mesh_node.transform.basis
+	var scale := basis.get_scale().abs()
+
+	# A prop is nearly always a one-metre box squashed into place. A collision
+	# shape cannot carry that squash: a scaled box makes the physics engine
+	# guess, and the result was a box that did not match the mesh it stood for
+	# (the grow trays were the worst of it). So the size is baked into the shape
+	# and the body keeps only the turn, which is exact for a box.
+	var size := aabb.size * scale
+	size.x = maxf(size.x, 0.02)
+	size.y = maxf(size.y, 0.02)
+	size.z = maxf(size.z, 0.02)
+
 	var body := AnimatableBody3D.new()
 	body.name = "Solid_" + String(mesh_node.name)
 	body.sync_to_physics = true
-	mesh_node.add_child(body)
+	# Hung off the mesh's own parent, so it turns with the ship the way the
+	# plates and the deck do.
+	var host := mesh_node.get_parent() as Node3D
+	if host == null:
+		host = mesh_node
+	host.add_child(body)
+	body.transform = Transform3D(basis.orthonormalized(),
+		mesh_node.transform.origin + basis * aabb.get_center())
 
 	var box := BoxShape3D.new()
-	var aabb := mesh_node.mesh.get_aabb()
-	box.size = aabb.size
-
+	box.size = size
 	var collider := CollisionShape3D.new()
 	collider.name = "Shape"
 	collider.shape = box
-	collider.position = aabb.get_center()
 	body.add_child(collider)
 	_added += 1

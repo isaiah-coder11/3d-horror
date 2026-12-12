@@ -112,7 +112,10 @@ func _process(delta: float) -> void:
 	_refresh()
 	_tick_breach(delta)
 
-	var all_done := _tasks.size() > 0 and _completed() == _tasks.size()
+	# A shift can be clocked off early, but not while the suit is still holding
+	# the parts: those only become pod parts at the ESCAPE POD, so ending the
+	# night the moment the last job finishes would make the pod unreachable.
+	var all_done := _tasks.size() > 0 and _completed() == _tasks.size() and _carried() == 0
 	if time_left <= 0.0 or (all_done and time_left < day_length - 5.0):
 		_end_day()
 
@@ -160,6 +163,8 @@ func _update_nearest() -> void:
 		# A job that cannot be paid for yet still answers with its requirement,
 		# so the player can see which material is missing. Anything with nothing
 		# to say (an empty locker, the pod with no parts) is skipped.
+		if not is_instance_valid(spot):
+			continue
 		if not spot.has_method("display_prompt"):
 			continue
 		if str(spot.display_prompt()).is_empty():
@@ -259,6 +264,11 @@ func _show_banner(text: String, color: Color) -> void:
 ## them, and on breach nights a hole is torn in the hull somewhere.
 func _start_day() -> void:
 	_restore_lamps()
+	# The suit goes back on its cradle between shifts. Without this, one night
+	# that ends with an empty cell leaves the next one unplayable in the dark.
+	var suit := get_tree().get_first_node_in_group("player")
+	if suit != null:
+		suit.set("lamp_charge", 100.0)
 	_dark_room = ""
 	_spawn_breach()
 
@@ -357,6 +367,10 @@ func _spawn_breach() -> void:
 	breach.rotation_degrees = Vector3(0, float(spot["yaw"]), 0)
 	host.add_child(breach)
 	_breach = breach
+	# A repair point has to answer E the moment it exists. The list of things
+	# the suit can use is collected once, so a rent spawned later was invisible
+	# to the prompt and could never be welded; re-collect it here.
+	_spots = get_tree().get_nodes_in_group("interactable")
 
 
 ## The open breach costs integrity in whole points, so the bar drops in visible

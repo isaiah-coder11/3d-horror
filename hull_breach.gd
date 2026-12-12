@@ -13,7 +13,10 @@ extends Node3D
 ## Hull points lost each second the breach is open. A whole shift of it is
 ## about twenty-five points, enough to matter and not enough to end a run.
 @export var bleed_rate := 0.15
-@export var cost_amount := 2
+## One unit, so the weld costs a single part rather than a whole job's stock:
+## every job locker holds just enough for its own job, and a rent that could
+## only be paid for by failing a job was a rent nobody ever welded.
+@export var cost_amount := 1
 
 ## What the suit can weld it with, in the order it will reach for. Sealant is
 ## the right answer; plate and bolts will do in a pinch.

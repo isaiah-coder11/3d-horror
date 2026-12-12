@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://monster_creature.gd" id="1_3is8s"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_33eqy"]
-albedo_color = Color(0.055, 0.048, 0.045, 1)
-metallic = 0.1
-roughness = 0.46
+albedo_color = Color(0.05, 0.045, 0.042, 1)
+metallic = 0.2
+roughness = 0.28
 rim_enabled = true
-rim = 0.2
-rim_tint = 0.45
+rim = 0.45
+rim_tint = 0.6
 
 [sub_resource type="SphereMesh" id="SphereMesh_sopoj"]
 radial_segments = 24
@@ -28,49 +28,49 @@ rings = 12
 
 [sub_resource type="TorusMesh" id="TorusMesh_dlott"]
 inner_radius = 0.030990321
-outer_radius = 0.0398447
+outer_radius = 0.0348447
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_tagr2"]
 inner_radius = 0.060975745
-outer_radius = 0.078397386
+outer_radius = 0.072397386
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_cecad"]
 inner_radius = 0.08566353
-outer_radius = 0.11013882
+outer_radius = 0.10413882
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_8y1wo"]
 inner_radius = 0.09624183
-outer_radius = 0.123739496
+outer_radius = 0.117739496
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_3erca"]
 inner_radius = 0.097420685
-outer_radius = 0.12525517
+outer_radius = 0.11925517
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_sdkjj"]
 inner_radius = 0.089572
-outer_radius = 0.115164
+outer_radius = 0.109164
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_uwd2i"]
 inner_radius = 0.06971044
-outer_radius = 0.08962771
+outer_radius = 0.08362771
 rings = 24
 ring_segments = 10
 
 [sub_resource type="TorusMesh" id="TorusMesh_7xssw"]
 inner_radius = 0.030990321
-outer_radius = 0.0398447
+outer_radius = 0.0348447
 rings = 24
 ring_segments = 10
 
@@ -190,9 +190,9 @@ radial_segments = 12
 rings = 1
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_60pg3"]
-albedo_color = Color(0.032, 0.027, 0.027, 1)
+albedo_color = Color(0.012, 0.011, 0.011, 1)
 metallic = 0.1
-roughness = 0.5
+roughness = 0.7
 
 [sub_resource type="SphereMesh" id="SphereMesh_t208t"]
 radial_segments = 24
@@ -315,8 +315,8 @@ radial_segments = 24
 rings = 12
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_y7oeq"]
-albedo_color = Color(0.6, 0.55, 0.45, 1)
-roughness = 0.42
+albedo_color = Color(0.22, 0.2, 0.17, 1)
+roughness = 0.3
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_crp0q"]
 top_radius = 0.0015
@@ -1155,19 +1155,16 @@ rings = 24
 ring_segments = 10
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fxilt"]
-albedo_color = Color(0.03, 0.032, 0.035, 1)
-roughness = 0.35
+albedo_color = Color(0.015, 0.016, 0.018, 1)
+roughness = 0.95
 
 [sub_resource type="SphereMesh" id="SphereMesh_eew8g"]
 radial_segments = 24
 rings = 12
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p21e0"]
-albedo_color = Color(0.36, 0.38, 0.41, 1)
+albedo_color = Color(0.02, 0.02, 0.025, 1)
 roughness = 0.35
-emission_enabled = true
-emission = Color(0.45, 0.48, 0.52, 1)
-emission_energy_multiplier = 0.15
 
 [sub_resource type="TorusMesh" id="TorusMesh_rvwwb"]
 inner_radius = 0.022
@@ -1178,6 +1175,9 @@ ring_segments = 10
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5e6w7"]
 albedo_color = Color(0.003, 0.003, 0.004, 1)
 roughness = 0.2
+emission_enabled = true
+emission = Color(0.7, 0.78, 0.95, 1)
+emission_energy_multiplier = 0.5
 
 [sub_resource type="SphereMesh" id="SphereMesh_m4yhk"]
 radial_segments = 24
@@ -1186,8 +1186,8 @@ rings = 12
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yoehp"]
 roughness = 0.3
 emission_enabled = true
-emission = Color(1, 1, 1, 1)
-emission_energy_multiplier = 0.55
+emission = Color(0.78, 0.85, 1, 1)
+emission_energy_multiplier = 0.0
 
 [sub_resource type="TorusMesh" id="TorusMesh_1jxgn"]
 inner_radius = 0.041
@@ -1396,12 +1396,12 @@ material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_sopoj")
 
 [node name="Belly" type="MeshInstance3D" parent="Body" unique_id=306353406]
-transform = Transform3D(0.225, 0, 0, 0, 0.44, 0, 0, 0, 0.2, 0, 1.24, 0.01)
+transform = Transform3D(0.17, 0, 0, 0, 0.44, 0, 0, 0, 0.15, 0, 1.24, 0.01)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_52wta")
 
 [node name="Chest" type="MeshInstance3D" parent="Body" unique_id=51280788]
-transform = Transform3D(0.26, 0, 0, 0, 0.5, 0, 0, 0, 0.22, 0, 1.55, -0.01)
+transform = Transform3D(0.225, 0, 0, 0, 0.5, 0, 0, 0, 0.19, 0, 1.55, -0.01)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_fydw1")
 
@@ -1586,12 +1586,12 @@ material_override = SubResource("StandardMaterial3D_60pg3")
 mesh = SubResource("CylinderMesh_ktwt5")
 
 [node name="Shoulder_L" type="MeshInstance3D" parent="Body" unique_id=503171351]
-transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.14, -0.16, 1.8, -0.01)
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.09, -0.16, 1.8, -0.01)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_5rmbt")
 
 [node name="Shoulder_R" type="MeshInstance3D" parent="Body" unique_id=2042758468]
-transform = Transform3D(0.15, 0, 0, 0, 0.15, 0, 0, 0, 0.14, 0.16, 1.8, -0.01)
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.09, 0.16, 1.8, -0.01)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_qcq3s")
 
@@ -2244,7 +2244,7 @@ mesh = SubResource("TorusMesh_x2v17")
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, 0, 0.24, -0.09)
 
 [node name="Cranium" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=2000357290]
-transform = Transform3D(0.25, 0, 0, 0, 0.24, 0, 0, 0, 0.29, 0, 0.14, 0.03)
+transform = Transform3D(0.185, 0, 0, 0, 0.235, 0, 0, 0, 0.33, 0, 0.14, 0.06)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_lpst2")
 
@@ -2254,12 +2254,13 @@ material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_vcg5w")
 
 [node name="BrowRidge" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=838827197]
-transform = Transform3D(0.27, 0, 0, 0, 0.05, 0, 0, 0, 0.11, 0, 0.175, -0.06)
+visible = false
+transform = Transform3D(0.17, 0, 0, 0, 0.035, 0, 0, 0, 0.09, 0, 0.15, -0.07)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_2ti4i")
 
 [node name="FacePlate" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=281049371]
-transform = Transform3D(0.19, 0, 0, 0, 0.17, 0, 0, 0, 0.15, 0, 0.04, -0.03)
+transform = Transform3D(0.17, 0, 0, 0, 0.15, 0, 0, 0, 0.17, 0, 0.03, -0.04)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_4tvbw")
 
@@ -2274,7 +2275,7 @@ material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("SphereMesh_ydtw4")
 
 [node name="Maw" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=1266812953]
-transform = Transform3D(0.125, 0, 0, 0, 0.3, 0, 0, 0, 0.1, 0, -0.115, -0.055)
+transform = Transform3D(0.135, 0, 0, 0, 0.3, 0, 0, 0, 0.14, 0, -0.09, -0.1)
 material_override = SubResource("StandardMaterial3D_1x2g8")
 mesh = SubResource("SphereMesh_18ihs")
 
@@ -2284,21 +2285,25 @@ material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("CylinderMesh_qr1gf")
 
 [node name="SkullFold_0" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=2081414872]
+visible = false
 transform = Transform3D(1.05, 0, 0, 0, 0.9689124, -0.25977415, 0, 0.24740396, 1.017358, 0, 0.06, 0.03)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("TorusMesh_vsdtb")
 
 [node name="SkullFold_1" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=954429729]
+visible = false
 transform = Transform3D(1.05, 0, 0, 0, 0.9689124, -0.25977415, 0, 0.24740396, 1.017358, 0, 0.085, 0.018333333)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("TorusMesh_lip85")
 
 [node name="SkullFold_2" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=1425695221]
+visible = false
 transform = Transform3D(1.05, 0, 0, 0, 0.9689124, -0.25977415, 0, 0.24740396, 1.017358, 0, 0.11, 0.006666667)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("TorusMesh_13nba")
 
 [node name="SkullFold_3" type="MeshInstance3D" parent="Body/Neck/Head" unique_id=1973498244]
+visible = false
 transform = Transform3D(1.05, 0, 0, 0, 0.9689124, -0.25977415, 0, 0.24740396, 1.017358, 0, 0.135, -0.005)
 material_override = SubResource("StandardMaterial3D_33eqy")
 mesh = SubResource("TorusMesh_e3sne")
@@ -2384,58 +2389,64 @@ material_override = SubResource("StandardMaterial3D_y7oeq")
 mesh = SubResource("CylinderMesh_uypwt")
 
 [node name="Eye_L" type="Node3D" parent="Body/Neck/Head" unique_id=1958684567]
-transform = Transform3D(0.9800666, -0.009929328, -0.19842105, 0, 0.99875027, -0.04997917, 0.19866933, 0.048982915, 0.9788418, -0.07, 0.105, -0.115)
+transform = Transform3D(0.58803996, -0.0059575968, -0.11905263, 0, 0.59925016, -0.029987502, 0.1192016, 0.029389749, 0.58730508, -0.04, 0.115, -0.14)
 
 [node name="Socket" type="MeshInstance3D" parent="Body/Neck/Head/Eye_L" unique_id=1048495075]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.014)
+visible = false
+transform = Transform3D(0.5, 0, 0, 0, -2.1855695e-08, -0.5, 0, 0.5, -2.1855695e-08, 0, 0, 0.014)
 material_override = SubResource("StandardMaterial3D_60pg3")
 mesh = SubResource("TorusMesh_xfvhg")
 
 [node name="Globe" type="MeshInstance3D" parent="Body/Neck/Head/Eye_L" unique_id=1268308868]
-transform = Transform3D(0.085, 0, 0, 0, 0.085, 0, 0, 0, 0.035, 0, 0, 0.006)
+transform = Transform3D(0.045, 0, 0, 0, 0.014, 0, 0, 0, 0.02, 0, 0, 0.006)
 material_override = SubResource("StandardMaterial3D_fxilt")
 mesh = SubResource("SphereMesh_eew8g")
 
 [node name="Iris" type="MeshInstance3D" parent="Body/Neck/Head/Eye_L" unique_id=1090534526]
+visible = false
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.014)
 material_override = SubResource("StandardMaterial3D_p21e0")
 mesh = SubResource("TorusMesh_rvwwb")
 
 [node name="Pupil" type="MeshInstance3D" parent="Body/Neck/Head/Eye_L" unique_id=2138221271]
-transform = Transform3D(0.046, 0, 0, 0, 0.046, 0, 0, 0, 0.02, 0, 0, -0.017)
+transform = Transform3D(0.026, 0, 0, 0, 0.006, 0, 0, 0, 0.008, 0, 0, -0.019)
 material_override = SubResource("StandardMaterial3D_5e6w7")
 mesh = SubResource("SphereMesh_m4yhk")
 
 [node name="Ring" type="MeshInstance3D" parent="Body/Neck/Head/Eye_L" unique_id=1729127491]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.006)
+visible = false
+transform = Transform3D(0.3, 0, 0, 0, -1.3113417e-08, -0.3, 0, 0.3, -1.3113417e-08, 0, 0, -0.006)
 material_override = SubResource("StandardMaterial3D_yoehp")
 mesh = SubResource("TorusMesh_1jxgn")
 
 [node name="Eye_R" type="Node3D" parent="Body/Neck/Head" unique_id=351890097]
-transform = Transform3D(0.9800666, 0.009929328, 0.19842105, 0, 0.99875027, -0.04997917, -0.19866933, 0.048982915, 0.9788418, 0.07, 0.105, -0.115)
+transform = Transform3D(0.58803996, 0.0059575968, 0.11905263, 0, 0.59925016, -0.029987502, -0.1192016, 0.029389749, 0.58730508, 0.04, 0.115, -0.14)
 
 [node name="Socket" type="MeshInstance3D" parent="Body/Neck/Head/Eye_R" unique_id=1219318861]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.014)
+visible = false
+transform = Transform3D(0.5, 0, 0, 0, -2.1855695e-08, -0.5, 0, 0.5, -2.1855695e-08, 0, 0, 0.014)
 material_override = SubResource("StandardMaterial3D_60pg3")
 mesh = SubResource("TorusMesh_70jkr")
 
 [node name="Globe" type="MeshInstance3D" parent="Body/Neck/Head/Eye_R" unique_id=2094058878]
-transform = Transform3D(0.085, 0, 0, 0, 0.085, 0, 0, 0, 0.035, 0, 0, 0.006)
+transform = Transform3D(0.045, 0, 0, 0, 0.014, 0, 0, 0, 0.02, 0, 0, 0.006)
 material_override = SubResource("StandardMaterial3D_fxilt")
 mesh = SubResource("SphereMesh_ihp0i")
 
 [node name="Iris" type="MeshInstance3D" parent="Body/Neck/Head/Eye_R" unique_id=420480502]
+visible = false
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.014)
 material_override = SubResource("StandardMaterial3D_p21e0")
 mesh = SubResource("TorusMesh_gvjgo")
 
 [node name="Pupil" type="MeshInstance3D" parent="Body/Neck/Head/Eye_R" unique_id=1371127146]
-transform = Transform3D(0.046, 0, 0, 0, 0.046, 0, 0, 0, 0.02, 0, 0, -0.017)
+transform = Transform3D(0.026, 0, 0, 0, 0.006, 0, 0, 0, 0.008, 0, 0, -0.019)
 material_override = SubResource("StandardMaterial3D_5e6w7")
 mesh = SubResource("SphereMesh_unok5")
 
 [node name="Ring" type="MeshInstance3D" parent="Body/Neck/Head/Eye_R" unique_id=1670581148]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.006)
+visible = false
+transform = Transform3D(0.3, 0, 0, 0, -1.3113417e-08, -0.3, 0, 0.3, -1.3113417e-08, 0, 0, -0.006)
 material_override = SubResource("StandardMaterial3D_yoehp")
 mesh = SubResource("TorusMesh_7b16u")
 
@@ -2518,62 +2529,6 @@ mesh = SubResource("CylinderMesh_tl2fd")
 transform = Transform3D(0.98072004, -0.19518, 0.00963997, 0.19518, 0.97590005, -0.09759, 0.00963997, 0.09759, 0.99518, 0.037382387, -0.20191194, -0.1146912)
 material_override = SubResource("StandardMaterial3D_y7oeq")
 mesh = SubResource("CylinderMesh_a8mxg")
-
-[node name="@Node3D@18" type="Node3D" parent="Body/Neck/Head" unique_id=1393261470]
-transform = Transform3D(0.9800666, -0.009929328, -0.19842105, 0, 0.99875027, -0.04997917, 0.19866933, 0.048982915, 0.9788418, -0.07, 0.105, -0.115)
-
-[node name="Socket" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@18" unique_id=2120458181]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.014)
-material_override = SubResource("StandardMaterial3D_60pg3")
-mesh = SubResource("TorusMesh_soua5")
-
-[node name="Globe" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@18" unique_id=1638996262]
-transform = Transform3D(0.085, 0, 0, 0, 0.085, 0, 0, 0, 0.035, 0, 0, 0.006)
-material_override = SubResource("StandardMaterial3D_fxilt")
-mesh = SubResource("SphereMesh_ap6ls")
-
-[node name="Iris" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@18" unique_id=1293236872]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.014)
-material_override = SubResource("StandardMaterial3D_p21e0")
-mesh = SubResource("TorusMesh_x8hfl")
-
-[node name="Pupil" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@18" unique_id=994061930]
-transform = Transform3D(0.046, 0, 0, 0, 0.046, 0, 0, 0, 0.02, 0, 0, -0.017)
-material_override = SubResource("StandardMaterial3D_5e6w7")
-mesh = SubResource("SphereMesh_v5n57")
-
-[node name="Ring" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@18" unique_id=1638205475]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.006)
-material_override = SubResource("StandardMaterial3D_yoehp")
-mesh = SubResource("TorusMesh_m7bux")
-
-[node name="@Node3D@19" type="Node3D" parent="Body/Neck/Head" unique_id=377434534]
-transform = Transform3D(0.9800666, 0.009929328, 0.19842105, 0, 0.99875027, -0.04997917, -0.19866933, 0.048982915, 0.9788418, 0.07, 0.105, -0.115)
-
-[node name="Socket" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@19" unique_id=854403773]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0.014)
-material_override = SubResource("StandardMaterial3D_60pg3")
-mesh = SubResource("TorusMesh_tf42u")
-
-[node name="Globe" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@19" unique_id=2025303388]
-transform = Transform3D(0.085, 0, 0, 0, 0.085, 0, 0, 0, 0.035, 0, 0, 0.006)
-material_override = SubResource("StandardMaterial3D_fxilt")
-mesh = SubResource("SphereMesh_01v3n")
-
-[node name="Iris" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@19" unique_id=1270698963]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.014)
-material_override = SubResource("StandardMaterial3D_p21e0")
-mesh = SubResource("TorusMesh_wgno3")
-
-[node name="Pupil" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@19" unique_id=170367862]
-transform = Transform3D(0.046, 0, 0, 0, 0.046, 0, 0, 0, 0.02, 0, 0, -0.017)
-material_override = SubResource("StandardMaterial3D_5e6w7")
-mesh = SubResource("SphereMesh_mhadr")
-
-[node name="Ring" type="MeshInstance3D" parent="Body/Neck/Head/@Node3D@19" unique_id=691976457]
-transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, -0.006)
-material_override = SubResource("StandardMaterial3D_yoehp")
-mesh = SubResource("TorusMesh_3qfr0")
 
 [node name="EyeGlow" type="OmniLight3D" parent="Body/Neck/Head" unique_id=424489172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, -0.32)

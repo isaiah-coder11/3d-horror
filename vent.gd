@@ -3,7 +3,7 @@ extends Node3D
 ## holds for a moment, then disappears again.
 
 @export var trigger_radius := 4.5
-@export var hold_time := 1.6
+@export var hold_time := 1.0
 @export var cooldown := 6.0
 @export var glow_energy := 0.5
 

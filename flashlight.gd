@@ -5,9 +5,13 @@ extends SpotLight3D
 ## It burns off the suit's lamp cell, which player.gd owns. As the cell runs
 ## down the beam dims and starts to stutter, so the dark arrives before the
 ## light does; switched off, there is no beam at all.
+##
+## The beam is weak on purpose: it picks out the deck a few metres ahead and
+## leaves the rest of the corridor to the room lamps. What it does not reach is
+## where the ship keeps its shapes.
 
 @export var sway := 1.8                # degrees of beam wander
-@export var base_energy := 18.0
+@export var base_energy := 26.0
 @export var flicker := 0.035           # fraction of energy that dips (keep low)
 ## A dead-flat cell still gives this much of the beam, so the last seconds are
 ## usable rather than a cliff.

@@ -19,11 +19,15 @@ extends CharacterBody3D
 @export var respawn_height := -50.0        # fall off the slab and you get put back
 
 @export_group("Suit lamp")
-## How many seconds of beam the cell holds. A night is three minutes, so the
-## lamp has to be switched off and rested somewhere to make it to the end.
-@export var lamp_seconds := 150.0
-## How long the cell takes to fill again with the beam off.
-@export var lamp_rest_seconds := 330.0
+## How many seconds of beam the cell holds. A clean shift walks about seventy
+## seconds and a shift with one wrong turn walks about ninety-five, so this
+## covers a detour with room to spare and still runs dry if the beam is left
+## burning through a long night of searching the deck.
+@export var lamp_seconds := 160.0
+## How long the cell takes to fill again with the beam off. A night is three
+## minutes and the cell is a night's worth, so this has to be short enough that
+## walking dark for a stretch actually buys back beam.
+@export var lamp_rest_seconds := 165.0
 
 @onready var _rig: Node3D = $ViewRig
 @onready var _view: Camera3D = $ViewRig/Camera3D
@@ -115,7 +119,9 @@ func _tick_lamp(delta: float) -> void:
 		lamp_charge = maxf(0.0, lamp_charge - 100.0 / maxf(lamp_seconds, 1.0) * delta)
 		if lamp_charge <= 0.0:
 			lamp_on = false
-			return
+		# Lit is lit: the cell only fills again with the beam off, or the drain
+		# and the trickle cancel out and the lamp never really runs down.
+		return
 	lamp_charge = minf(100.0, lamp_charge + 100.0 / maxf(lamp_rest_seconds, 1.0) * delta)
 
 
@@ -126,11 +132,14 @@ func toggle_lamp() -> void:
 
 
 ## How much of the deck the suit's boots are telling the ship about. Walking
-## is quiet enough to be missed; a sprint is heard down the spine.
+## is quiet enough to be missed; a sprint is heard down the spine. Squared, so
+## a plain walk stays a third of the way up the scale instead of nearly two
+## thirds, and the noise only really climbs once the suit is running.
 func _noise_target() -> float:
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var top := max_speed * sprint_scale
-	return clampf((speed - 0.4) / maxf(top - 0.4, 0.1), 0.0, 1.0)
+	var lift := clampf((speed - 0.4) / maxf(top - 0.4, 0.1), 0.0, 1.0)
+	return lift * lift
 
 
 ## Called by the monster: all control stops and the suit is turned to face it,
