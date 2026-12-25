@@ -47,16 +47,20 @@ const TEXT := {
 	"RULE LEARNED   —   %s": "REGLA APRENDIDA   —   %s",
 
 	# ------------------------------------------------------------ tutorial
-	"W A S D  to walk the deck   ·   SHIFT to run":
-		"W A S D  para caminar   ·   SHIFT para correr",
-	"F  switches the suit lamp.  The cell drains while it burns — press B to fit a Battery Pack and fill it":
-		"F  enciende la lámpara del traje.  La célula se gasta mientras alumbra — pulsa B para poner una Batería y llenarla",
-	"Press  E  at a wall locker to take its material — for the jobs, or straight to the pod":
-		"Pulsa  E  en un armario de pared para coger su material — para los trabajos o directo a la cápsula",
-	"Press  E  at the work station in this room to hand them in":
-		"Pulsa  E  en el puesto de trabajo de esta sala para entregarlas",
-	"Every finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack: load them at the ESCAPE POD in the dock":
-		"Cada trabajo terminado da 3 piezas de cápsula, y los 4 trabajos de un turno dan 1 Pack de cápsula: cárgalos en la CÁPSULA DE ESCAPE, en el muelle",
+	"W A S D  to walk   ·   mouse to look   ·   SHIFT to run\nRunning is loud: the thing in the walls hears your boots and comes sooner. Walk to stay quiet.":
+		"W A S D  para caminar   ·   ratón  para mirar   ·   SHIFT  para correr\nCorrer hace ruido: lo que vive en las paredes oye tus botas y viene antes. Camina para estar en silencio.",
+	"F turns the suit lamp on and off. The cell drains while it burns and only a Battery Pack fills it — press B to fit one":
+		"F  enciende y apaga la lámpara del traje. La célula se gasta mientras alumbra y solo una Batería la llena — pulsa B para poner una",
+	"Press  E  at a wall locker to take its material. Materials go to the job that needs them, or straight into the pod":
+		"Pulsa  E  en un armario de pared para coger su material. El material sirve para el trabajo que lo pide o va directo a la cápsula",
+	"Press  E  at the work station in this room to hand in the material it lists. Each finished job makes 3 pod parts":
+		"Pulsa  E  en el puesto de trabajo de esta sala para entregar el material que pide. Cada trabajo terminado da 3 piezas de cápsula",
+	"All 4 jobs in a shift make 1 Pod Pack. Load parts and packs at the ESCAPE POD in the DOCK with E":
+		"Los 4 trabajos de un turno dan 1 Pack de cápsula. Carga las piezas y los packs con E en la CÁPSULA DE ESCAPE, en el MUELLE",
+	"Each job left undone costs 10 hull at nightfall. At 0 hull the run is over.":
+		"Cada trabajo sin hacer cuesta 10 de casco al caer la noche. Con 0 de casco, la partida termina.",
+	"When the pod is full the thing comes for it: stay out and hide behind the pod. Climb in and it is already there.":
+		"Cuando la cápsula esté llena, la cosa vendrá a por ella: quédate fuera y escóndete detrás de la cápsula. Si entras, ya está ahí.",
 
 	# --------------------------------------------------------------- rooms
 	"SPINE": "ESPINA",
@@ -150,18 +154,21 @@ const TEXT := {
 
 	# -------------------------------------------------------------- manual
 	"SHIFT MANUAL": "MANUAL DE TURNO",
-	"W A S D  walk   ·   SHIFT  run   ·   mouse  look   ·   F  lamp   ·   B  fit battery pack   ·   E  use   ·   ESC  cursor":
-		"W A S D  caminar   ·   SHIFT  correr   ·   ratón  mirar   ·   F  lámpara   ·   B  poner batería   ·   E  usar   ·   ESC  cursor",
+	"MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod or a breach":
+		"MOVER   W A S D  caminar   ·   ratón  mirar alrededor   ·   SHIFT  correr (ruidoso)   ·   ESC  soltar el cursor\nUSAR   F  lámpara del traje   ·   B  poner una Batería   ·   E  usar armario, trabajo, cápsula o rotura",
 	"NOISE": "RUIDO",
-	"The thing in the walls hears your boots, not your eyes. The line under the clock shows how loud you are right now.":
-		"Lo que vive en las paredes oye tus botas, no tus ojos. La línea bajo el reloj muestra lo que suenas ahora mismo.",
+	"The thing in the walls hears your boots, not your eyes. Walking is quiet. Running brings it sooner. The line under the clock shows how loud you are now.":
+		"Lo que vive en las paredes oye tus botas, no tus ojos. Caminar es silencioso. Correr lo hace venir antes. La línea bajo el reloj muestra lo que suenas ahora mismo.",
 	"standing still": "quieto",
 	"walking": "caminando",
 	"starting to run": "empezando a correr",
 	"sprinting": "esprintando",
 	"HULL": "CASCO",
-	"Leave a job undone and the hull loses 10 at nightfall. At 80 and above the thing stays in the walls and only shows itself.":
-		"Si dejas un trabajo sin hacer, el casco pierde 10 al caer la noche. Con 80 o más, la cosa se queda en las paredes y solo se deja ver.",
+	"Hull integrity starts at 100 and only goes down. Leave any job undone and the hull loses 10 at nightfall. At 0 the run is over. At 80 and above the thing stays in the walls and only shows itself. Below 80 it shows itself in the halls, then chases, then hunts. If it grabs you, mash E to break free: each break costs 1 material, and with nothing to give the run is over.":
+		"La integridad del casco empieza en 100 y solo baja. Si dejas un trabajo sin hacer, el casco pierde 10 al caer la noche. Con 0, la partida termina. Con 80 o más, la cosa se queda en las paredes y solo se deja ver. Por debajo de 80 se deja ver en los pasillos, luego persigue y luego caza. Si te agarra, machaca E para soltarte: cada vez cuesta 1 material, y sin nada que dar se acaba la partida.",
+	"POD": "CÁPSULA",
+	"Each finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack. Load them at the ESCAPE POD in the dock with E. When the pod is full the thing comes for it: climb in and it is already inside, so stay out and hide behind the pod. Anywhere else, it takes you.":
+		"Cada trabajo terminado da 3 piezas de cápsula, y los 4 trabajos de un turno dan 1 Pack de cápsula. Cárgalos con E en la CÁPSULA DE ESCAPE, en el muelle. Cuando la cápsula esté llena, la cosa vendrá a por ella: si entras, ya está dentro, así que quédate fuera y escóndete detrás de la cápsula. En cualquier otro sitio, te atrapa.",
 	"LAMP AND STOCK": "LÁMPARA Y EXISTENCIAS",
 	"The suit lamp burns its cell down and does not recharge on its own: press B to fit a Battery Pack and fill it. A Battery Pack also seals a hull breach, and the lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.":
 		"La lámpara del traje gasta su célula y no se recarga sola: pulsa B para poner una Batería y llenarla. Una Batería también sella una rotura del casco, y los armarios guardan menos existencias de repuesto cada turno. Con la célula agotada, la bombilla deja un parpadeo tenue y fuerte, que no basta para iluminar una sala.",

@@ -79,12 +79,18 @@ either spent on a hull breach or fed straight into the pod. Late in a run a
 hull breach has to be paid for with a job's own parts, and the lamp has nothing
 to run on but the cell it already holds.
 
-The first shift opens on the shift manual: the controls, the four steps of the
-noise scale the thing in the walls listens to, and the hull rule. The deck is
-held still while it is open. The manual is also where the language is chosen —
-English or Spanish — and every line on the deck follows that choice. After it,
-the first shift holds your hand with a few hints that stay up until you have
-really done the thing they ask. After that, the deck is yours.
+The first shift opens on the shift manual: the move keys and the use keys, the
+noise scale the thing in the walls listens to (walking is quiet, running brings
+it sooner), the hull rule with every tier and the grab, what a finished pod
+leads to (climb in and it is already inside; hide behind the pod and it takes
+the pod), and the lamp rule. The deck is held still while it is open. The
+manual is also where the language is chosen — English or Spanish — and every
+line on the deck follows that choice. After it, the first shift holds your hand
+with a few hints that stay up until you have really done the thing they ask:
+moving, the lamp, a wall locker, a work station, and loading the pod. Two short
+reminder lines then run for nine seconds each: what an undone job costs the
+hull, and that the finished pod must be hidden behind, not entered. After that,
+the deck is yours.
 
 ## Controls
 

@@ -19,11 +19,13 @@ extends Node
 ## The first shift's hints. Each line stays on screen until the suit has really
 ## done the thing it asks for, so nothing has to be read twice or guessed at.
 const TUTORIAL := [
-	{"text": "W A S D  to walk the deck   ·   SHIFT to run"},
-	{"text": "F  switches the suit lamp.  The cell drains while it burns — press B to fit a Battery Pack and fill it"},
-	{"text": "Press  E  at a wall locker to take its material — for the jobs, or straight to the pod"},
-	{"text": "Press  E  at the work station in this room to hand them in"},
-	{"text": "Every finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack: load them at the ESCAPE POD in the dock"},
+	{"text": "W A S D  to walk   ·   mouse to look   ·   SHIFT to run\nRunning is loud: the thing in the walls hears your boots and comes sooner. Walk to stay quiet."},
+	{"text": "F turns the suit lamp on and off. The cell drains while it burns and only a Battery Pack fills it — press B to fit one"},
+	{"text": "Press  E  at a wall locker to take its material. Materials go to the job that needs them, or straight into the pod"},
+	{"text": "Press  E  at the work station in this room to hand in the material it lists. Each finished job makes 3 pod parts"},
+	{"text": "All 4 jobs in a shift make 1 Pod Pack. Load parts and packs at the ESCAPE POD in the DOCK with E"},
+	{"text": "Each job left undone costs 10 hull at nightfall. At 0 hull the run is over."},
+	{"text": "When the pod is full the thing comes for it: stay out and hide behind the pod. Climb in and it is already there."},
 ]
 
 ## The room nodes that carry the deck lamps, keyed by the name the HUD uses.
@@ -86,6 +88,7 @@ var _room_now := ""
 var _hint: Label
 var _tut_step := 0
 var _tut_walked := 0.0
+var _tut_wait := 0.0
 var _tut_from := Vector3.ZERO
 var _systems: Label
 var _title: Label
@@ -858,9 +861,15 @@ func _tutorial_tick(_delta: float) -> void:
 			finished = _completed() > 0
 		4:
 			finished = _pod_progress() > 0
+		5, 6:
+			# The closing lines are reminders, not tasks: each one stays up for
+			# a while on its own, then the hint bar goes quiet for good.
+			_tut_wait += _delta
+			finished = _tut_wait >= 9.0
 	if not finished:
 		return
 	_tut_step += 1
+	_tut_wait = 0.0
 	if _tut_step >= TUTORIAL.size():
 		_hint.text = ""
 		return

@@ -8,7 +8,7 @@ extends CanvasLayer
 ## Every line goes through `Lang.t()`, and the card is rebuilt when the language
 ## changes, so the two languages are the same card.
 
-const WIDTH := 760
+const WIDTH := 880
 
 var _panel: PanelContainer
 var _game_title: Label
@@ -18,6 +18,8 @@ var _noise_head: Label
 var _noise_note: Label
 var _hull_head: Label
 var _hull_note: Label
+var _pod_head: Label
+var _pod_note: Label
 var _lamp_head: Label
 var _lamp_note: Label
 var _noise_rows: Array[Label] = []
@@ -81,16 +83,16 @@ func _build() -> void:
 	style.set_corner_radius_all(5)
 	style.content_margin_left = 26
 	style.content_margin_right = 26
-	style.content_margin_top = 16
-	style.content_margin_bottom = 16
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
 	_panel.add_theme_stylebox_override("panel", style)
 	centre.add_child(_panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	col.add_theme_constant_override("separation", 4)
 	_panel.add_child(col)
 
-	_game_title = _label("", 36, Color(0.92, 0.3, 0.24))
+	_game_title = _label("", 26, Color(0.92, 0.3, 0.24))
 	_game_title.add_theme_constant_override("outline_size", 0)
 	col.add_child(_game_title)
 
@@ -136,6 +138,15 @@ func _build() -> void:
 
 	col.add_child(_rule())
 
+	_pod_head = _label("", 15, Color(0.93, 0.71, 0.36))
+	col.add_child(_pod_head)
+
+	_pod_note = _label("", 13, Color(0.82, 0.88, 0.95))
+	_pod_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_pod_note)
+
+	col.add_child(_rule())
+
 	_lamp_head = _label("", 15, Color(0.93, 0.71, 0.36))
 	col.add_child(_lamp_head)
 
@@ -148,7 +159,7 @@ func _build() -> void:
 	col.add_child(buttons)
 
 	_start = _button("", 16)
-	_start.custom_minimum_size = Vector2(230, 38)
+	_start.custom_minimum_size = Vector2(230, 32)
 	_start.pressed.connect(_start_shift)
 	buttons.add_child(_start)
 
@@ -179,16 +190,18 @@ func _rule() -> ColorRect:
 func _retranslate() -> void:
 	_game_title.text = Lang.t("DEAD SHIFT")
 	_title.text = Lang.t("SHIFT MANUAL")
-	_controls.text = Lang.t("W A S D  walk   ·   SHIFT  run   ·   mouse  look   ·   F  lamp   ·   B  fit battery pack   ·   E  use   ·   ESC  cursor")
+	_controls.text = Lang.t("MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod or a breach")
 	_noise_head.text = Lang.t("NOISE")
-	_noise_note.text = Lang.t("The thing in the walls hears your boots, not your eyes. The line under the clock shows how loud you are right now.")
+	_noise_note.text = Lang.t("The thing in the walls hears your boots, not your eyes. Walking is quiet. Running brings it sooner. The line under the clock shows how loud you are now.")
 	var words := ["QUIET", "FOOTSTEPS", "HEAVY", "RUNNING"]
 	var what := ["standing still", "walking", "starting to run", "sprinting"]
 	for i in 4:
 		_noise_rows[i * 2].text = Lang.t(words[i])
 		_noise_rows[i * 2 + 1].text = Lang.t(what[i])
 	_hull_head.text = Lang.t("HULL")
-	_hull_note.text = Lang.t("Leave a job undone and the hull loses 10 at nightfall. At 80 and above the thing stays in the walls and only shows itself.")
+	_hull_note.text = Lang.t("Hull integrity starts at 100 and only goes down. Leave any job undone and the hull loses 10 at nightfall. At 0 the run is over. At 80 and above the thing stays in the walls and only shows itself. Below 80 it shows itself in the halls, then chases, then hunts. If it grabs you, mash E to break free: each break costs 1 material, and with nothing to give the run is over.")
+	_pod_head.text = Lang.t("POD")
+	_pod_note.text = Lang.t("Each finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack. Load them at the ESCAPE POD in the dock with E. When the pod is full the thing comes for it: climb in and it is already inside, so stay out and hide behind the pod. Anywhere else, it takes you.")
 	_lamp_head.text = Lang.t("LAMP AND STOCK")
 	_lamp_note.text = Lang.t("The suit lamp burns its cell down and does not recharge on its own: press B to fit a Battery Pack and fill it. A Battery Pack also seals a hull breach, and the lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.")
 	_start.text = Lang.t("START SHIFT")
