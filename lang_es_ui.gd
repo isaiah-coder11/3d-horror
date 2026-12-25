@@ -1,0 +1,171 @@
+extends RefCounted
+## Spanish for everything the suit reads on screen: the HUD, the prompts, the
+## room and material names, and the shift manual. The key is the English line,
+## exactly as it stands in the code, placeholders included.
+
+const TEXT := {
+	# ---------------------------------------------------------------- HUD
+	"DEAD SHIFT": "DEAD SHIFT",
+	"HULL INTEGRITY": "INTEGRIDAD DEL CASCO",
+	"TASKS": "TAREAS",
+	"INVENTORY": "INVENTARIO",
+	"RULES": "REGLAS",
+	"DAY %d     %s     TASKS %d/%d     POD %d/%d     PARTS %d": "DÍA %d     %s     TAREAS %d/%d     CÁPSULA %d/%d     PIEZAS %d",
+	"     CRITICAL": "     CRÍTICO",
+	"no jobs posted": "no hay trabajos",
+	"empty handed": "manos vacías",
+	"JOB IN %s": "TRABAJO EN %s",
+	"         %d x %s   (have %d)": "         %d x %s   (tienes %d)",
+	"         stowed in %s": "         guardado en %s",
+	"         +%d pod parts": "         +%d piezas de la cápsula",
+	"all %d jobs done: +1 x Pod Pack": "los %d trabajos hechos: +1 x Pack de cápsula",
+	"all %d jobs: +1 x Pod Pack": "los %d trabajos: +1 x Pack de cápsula",
+	"ALL JOBS DONE   —   1 x POD PACK added to your kit": "TODOS LOS TRABAJOS HECHOS   —   1 x PACK DE CÁPSULA añadido al equipo",
+	"-  %d x %s": "-  %d x %s",
+
+	# ------------------------------------------------------- suit systems
+	"LAMP %d%%": "LÁMPARA %d%%",
+	"LAMP OFF  (%d%%)": "LÁMPARA APAGADA  (%d%%)",
+	"BATTERY PACKS %d": "BATERÍAS %d",
+	"BATTERY PACKS %d   ·   [B] FIT ONE": "BATERÍAS %d   ·   [B] PONER UNA",
+	"NOISE %s": "RUIDO %s",
+	"QUIET": "SILENCIO",
+	"FOOTSTEPS": "PASOS",
+	"HEAVY": "PESADO",
+	"RUNNING": "CORRIENDO",
+	"HULL BREACH": "ROTURA DEL CASCO",
+	"%s LIGHTS OUT": "%s SIN LUCES",
+
+	# ------------------------------------------------------------ banners
+	"NIGHT %d  —  %d/%d tasks done.  Hull integrity -%d  (now %d)":
+		"NOCHE %d  —  %d/%d tareas hechas.  Integridad del casco -%d  (ahora %d)",
+	"NIGHT %d  —  all %d tasks done.  Hull integrity holds at %d":
+		"NOCHE %d  —  las %d tareas hechas.  El casco se mantiene en %d",
+	"%s LAMPS FAILED": "LUCES FUNDIDAS EN %s",
+	"HULL BREACH IN %s": "ROTURA DEL CASCO EN %s",
+	"   —   the suit lamp is all that is left": "   —   solo queda la lámpara del traje",
+	"RULE LEARNED   —   %s": "REGLA APRENDIDA   —   %s",
+
+	# ------------------------------------------------------------ tutorial
+	"W A S D  to walk the deck   ·   SHIFT to run":
+		"W A S D  para caminar   ·   SHIFT para correr",
+	"F  switches the suit lamp.  The cell drains while it burns — press B to fit a Battery Pack and fill it":
+		"F  enciende la lámpara del traje.  La célula se gasta mientras alumbra — pulsa B para poner una Batería y llenarla",
+	"Press  E  at a wall locker to take its material — for the jobs, or straight to the pod":
+		"Pulsa  E  en un armario de pared para coger su material — para los trabajos o directo a la cápsula",
+	"Press  E  at the work station in this room to hand them in":
+		"Pulsa  E  en el puesto de trabajo de esta sala para entregarlas",
+	"Every finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack: load them at the ESCAPE POD in the dock":
+		"Cada trabajo terminado da 3 piezas de cápsula, y los 4 trabajos de un turno dan 1 Pack de cápsula: cárgalos en la CÁPSULA DE ESCAPE, en el muelle",
+
+	# --------------------------------------------------------------- rooms
+	"SPINE": "ESPINA",
+	"BIO PLANT": "PLANTA BIO",
+	"DOCK": "MUELLE",
+	"REACTOR": "REACTOR",
+	"COCKPIT": "CABINA",
+	"NAVIGATION": "NAVEGACIÓN",
+	"CABIN 1": "CAMAROTE 1",
+	"CABIN 2": "CAMAROTE 2",
+	"CABIN 3": "CAMAROTE 3",
+
+	# ----------------------------------------------------------- materials
+	"Hull Plate": "Plancha de casco",
+	"Sealant Foam": "Espuma sellante",
+	"Wire Spool": "Bobina de cable",
+	"Bolt Pack": "Paquete de pernos",
+	"Coolant Cell": "Célula refrigerante",
+	"Thruster Coil": "Bobina de propulsor",
+	"Circuit Board": "Placa de circuito",
+	"Panel Latch": "Pestillo de panel",
+	"O2 Canister": "Bombona de O2",
+	"Battery Pack": "Batería",
+	"Pod Pack": "Pack de cápsula",
+	"Suit Lamp": "Lámpara del traje",
+
+	# ------------------------------------------------------------- lockers
+	"[E]  Open locker — %s  (%d left)      %s": "[E]  Abrir armario — %s  (quedan %d)      %s",
+	"%s  x%d": "%s  x%d",
+	"%s — empty": "%s — vacío",
+
+	# --------------------------------------------------------- work stations
+	"File the flight log": "Archivar el registro de vuelo",
+	"Reseed the grow trays": "Sembrar las bandejas",
+	"Restart the coolant loop": "Reiniciar el circuito refrigerante",
+	"Weld the hull patch": "Soldar el parche del casco",
+	"NAV STATION": "PUESTO DE NAVEGACIÓN",
+	"GROW RACK": "ESTANTERÍA DE CULTIVO",
+	"CARGO CLAMP": "ABRAZADERA DE CARGA",
+	"COOLANT LOOP": "CIRCUITO REFRIGERANTE",
+	"WORK ORDER": "ORDEN DE TRABAJO",
+	"GO TO %s": "VE A %s",
+	"DONE": "HECHO",
+	"NEEDS  %d x %s  (you have %d)": "NECESITA  %d x %s  (tienes %d)",
+	"%s   —   needs %d x %s  (you have %d)      %s":
+		"%s   —   necesita %d x %s  (tienes %d)      %s",
+	"[E]  %s   (+%d pod parts)      %s": "[E]  %s   (+%d piezas de la cápsula)      %s",
+
+	# ---------------------------------------------------------- escape pod
+	"ESCAPE POD READY": "CÁPSULA LISTA",
+	"[E]  Load into the pod: %s   (+%d)      %s": "[E]  Cargar en la cápsula: %s   (+%d)      %s",
+	"%d pod parts": "%d piezas de cápsula",
+	"%d x %s": "%d x %s",
+	"POD LOADED   —   +%d parts": "CÁPSULA CARGADA   —   +%d piezas",
+	"ESCAPE POD   0 / %d": "CÁPSULA DE ESCAPE   0 / %d",
+	"ESCAPE POD   %d / %d": "CÁPSULA DE ESCAPE   %d / %d",
+	"ESCAPE POD   COMPLETE": "CÁPSULA   COMPLETA",
+	"ESCAPE POD   READY": "CÁPSULA   LISTA",
+	"ESCAPE POD   LAUNCH": "CÁPSULA DE ESCAPE   DESPEGUE",
+	"ESCAPE POD READY   —   [E] ENTER, OR HIDE BEHIND IT":
+		"CÁPSULA LISTA   —   [E] ENTRAR O ESCONDERSE DETRÁS",
+	"[E]  Enter the pod": "[E]  Entrar en la cápsula",
+	"HIDDEN BEHIND THE POD     —     STAY STILL": "OCULTO TRAS LA CÁPSULA     —     NO TE MUEVAS",
+	"IT LEFT IN THE POD": "SE MARCHÓ EN LA CÁPSULA",
+
+	# -------------------------------------------------------- hull breach
+	"HULL BREACH   —   needs %d x %s  (you have %d)      %s":
+		"ROTURA DEL CASCO   —   necesita %d x %s  (tienes %d)      %s",
+	"[E]  Weld the breach  —  %d x %s      %s": "[E]  Soldar la rotura  —  %d x %s      %s",
+	"SEALED": "SELLADO",
+
+	# ------------------------------------------------------- nav terminals
+	"[E]  Close log      %s": "[E]  Cerrar registro      %s",
+	"[E]  Read %s  (%s)      %s": "[E]  Leer %s  (%s)      %s",
+	"read": "leído",
+	"new": "nuevo",
+	"[E]  put the log down": "[E]  dejar el registro",
+
+	# ----------------------------------------------------------- desk notes
+	"[E]  Close note      %s": "[E]  Cerrar nota      %s",
+	"[E]  put the note down": "[E]  dejar la nota",
+
+	# ------------------------------------------------------- run end card
+	"SUIT SIGNAL LOST": "SEÑAL DEL TRAJE PERDIDA",
+	"[R]  RUN IT AGAIN": "[R]  JUGAR OTRA VEZ",
+	"DAY %d     HULL %d     %d/%d JOBS": "DÍA %d     CASCO %d     %d/%d TRABAJOS",
+	"TORN FREE   —   %d x %s spent": "TE SOLTASTE   —   %d x %s gastados",
+	"IT TOOK SOMETHING   —   %s": "SE LLEVÓ ALGO   —   %s",
+	"IT HAS YOU     —     MASH  [E]     (costs 1 material)":
+		"TE TIENE     —     MACHACA  [E]     (cuesta 1 material)",
+
+	# -------------------------------------------------------------- manual
+	"SHIFT MANUAL": "MANUAL DE TURNO",
+	"W A S D  walk   ·   SHIFT  run   ·   mouse  look   ·   F  lamp   ·   B  fit battery pack   ·   E  use   ·   ESC  cursor":
+		"W A S D  caminar   ·   SHIFT  correr   ·   ratón  mirar   ·   F  lámpara   ·   B  poner batería   ·   E  usar   ·   ESC  cursor",
+	"NOISE": "RUIDO",
+	"The thing in the walls hears your boots, not your eyes. The line under the clock shows how loud you are right now.":
+		"Lo que vive en las paredes oye tus botas, no tus ojos. La línea bajo el reloj muestra lo que suenas ahora mismo.",
+	"standing still": "quieto",
+	"walking": "caminando",
+	"starting to run": "empezando a correr",
+	"sprinting": "esprintando",
+	"HULL": "CASCO",
+	"Leave a job undone and the hull loses 10 at nightfall. At 80 and above the thing stays in the walls and only shows itself.":
+		"Si dejas un trabajo sin hacer, el casco pierde 10 al caer la noche. Con 80 o más, la cosa se queda en las paredes y solo se deja ver.",
+	"LAMP AND STOCK": "LÁMPARA Y EXISTENCIAS",
+	"The suit lamp burns its cell down and does not recharge on its own: press B to fit a Battery Pack and fill it. A Battery Pack also seals a hull breach, and the lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.":
+		"La lámpara del traje gasta su célula y no se recarga sola: pulsa B para poner una Batería y llenarla. Una Batería también sella una rotura del casco, y los armarios guardan menos existencias de repuesto cada turno. Con la célula agotada, la bombilla deja un parpadeo tenue y fuerte, que no basta para iluminar una sala.",
+	"START SHIFT": "EMPEZAR TURNO",
+	"ENGLISH": "INGLÉS",
+	"ESPAÑOL": "ESPAÑOL",
+}

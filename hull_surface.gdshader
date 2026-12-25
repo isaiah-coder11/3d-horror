@@ -30,6 +30,9 @@ uniform float rivet_strength : hint_range(0.0, 1.0) = 0.8;
 uniform float wear_strength : hint_range(0.0, 1.0) = 0.65;
 uniform float grime_strength : hint_range(0.0, 1.0) = 0.55;
 uniform float streak_strength : hint_range(0.0, 2.0) = 1.0;
+// Damp patches: pooled coolant and old spills leave a wet skin that catches
+// the lamps, so a deck is not one dry matte slab. 0 keeps the surface dry.
+uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -123,10 +126,15 @@ void fragment() {
 	float streak_mask = smoothstep(0.62, 0.95, streak) * streak_strength;
 	base = mix(base, grime_color, streak_mask * 0.22 * (0.35 + low_grime));
 
+	// Wet patches: the paint darkens and the surface turns glossy where it is damp.
+	float damp = smoothstep(0.5, 0.8, fbm2(uv * 0.36 + vec2(11.3, 4.9)));
+	float wet = damp * wetness;
+	base *= 1.0 - 0.30 * wet;
+
 	base *= 1.0 - 0.42 * seam - 0.30 * frame_line;
 	base = mix(base, base * 1.9 + vec3(0.02), rivet * 0.75);
 
-	float rough = roughness + seam * 0.2 + frame_line * 0.12 + grime * 0.18 - bare * 0.14 - rivet * 0.12;
+	float rough = roughness + seam * 0.2 + frame_line * 0.12 + grime * 0.18 - bare * 0.14 - rivet * 0.12 - wet * 0.5;
 
 	ALBEDO = base;
 	METALLIC = clamp(mix(metallic, metallic * 0.3, paint) - grime * 0.25 + rivet * 0.12, 0.0, 1.0);

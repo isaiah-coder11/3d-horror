@@ -11,11 +11,18 @@ extends SpotLight3D
 ## where the ship keeps its shapes.
 
 @export var sway := 1.8                # degrees of beam wander
-@export var base_energy := 26.0
-@export var flicker := 0.035           # fraction of energy that dips (keep low)
-## A dead-flat cell still gives this much of the beam, so the last seconds are
-## usable rather than a cliff.
-@export_range(0.0, 0.5) var floor_power := 0.12
+@export var base_energy := 15.0
+@export var flicker := 0.10            # fraction of energy that dips: a visible wobble
+## A nearly flat cell still gives this much of the beam, so the last seconds
+## are usable rather than a cliff.
+@export_range(0.0, 0.5) var floor_power := 0.18
+## A flat cell leaves a faint ember: enough to see the deck close to the suit,
+## never enough to light a room. It stutters hard, so the dark is felt.
+@export_range(0.0, 0.6) var dead_power := 0.14
+## How much of the cell left starts the stutter, and how hard it cuts.
+@export_range(0.0, 1.0) var low_charge := 0.25
+@export_range(0.0, 1.0) var low_flicker := 0.6
+@export_range(0.0, 1.0) var dead_flicker := 0.8
 
 var _base_rot := Vector3.ZERO
 var _t := 0.0
@@ -54,12 +61,25 @@ func _power() -> float:
 		_player = get_tree().get_first_node_in_group("player")
 	if _player == null:
 		return 1.0
+	var charge := clampf(float(_player.get("lamp_charge")), 0.0, 100.0)
 	if not bool(_player.get("lamp_on")):
-		return 0.0
-	var level := clampf(float(_player.get("lamp_charge")) / 100.0, 0.0, 1.0)
+		# Switched off is dark. A flat cell is not: the bulb keeps a faint,
+		# hard-flickering ember, so the dark is walked dimly rather than blind.
+		if charge > 0.0:
+			return 0.0
+		return dead_power * (1.0 - dead_flicker * _stutter(22.0, 3.0))
+	var level := charge / 100.0
 	var power := floor_power + (1.0 - floor_power) * level
-	if level < 0.22:
-		# The last of the cell: the bulb stutters, which is the warning that the
-		# next dark stretch will be walked without it.
-		power *= 0.55 + 0.45 * absf(sin(_t * 11.0))
+	if level < low_charge:
+		# The last of the cell: the bulb stutters hard, which is the warning
+		# that the next stretch will be walked on the ember alone.
+		power *= 1.0 - low_flicker * _stutter(14.0, 9.0)
 	return power
+
+
+## A sharp, irregular cut between 0 and 1 for the flicker: fast noise mixed
+## with a quick sine so no two dips look the same.
+func _stutter(rate: float, offset: float) -> float:
+	var n := absf(_buzz.get_noise_2d(_t * rate, offset))
+	var s := absf(sin(_t * 12.0 + offset))
+	return clampf(0.6 * n + 0.4 * s, 0.0, 1.0)

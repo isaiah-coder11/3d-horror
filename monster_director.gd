@@ -27,17 +27,15 @@ extends Node
 ## The walk is AStar3D over hand-placed points through the seven rooms, so it
 ## never needs a baked navmesh in these thin corridors.
 ##
-## The run ends in one of two ways: the escape pod seals (win), or the thing
-## gets hold of the suit and the struggle is lost (defeat). Both freeze the
-## suit, halt the shift clock and show a card until R is pressed.
-##
-## A sealed pod is not the end of the story. The last shot is space_ending.gd:
-## the pod clear of the hull, stars, and the suit turning to find the thing
-## standing behind it. It is seen, it looks back, and it comes. The card comes
-## up on the far side of the blackout.
+## The run has one way to be won. When the pod is finished the suit can press E
+## and climb in, and the thing is already inside: that is a jumpscare and the
+## end of the run. If the suit does not get in and hides behind the pod instead,
+## the thing walks past it, climbs into the pod, and the pod leaves with the
+## thing aboard. Anywhere else on the deck, it comes for the suit and eats it.
+## Every end freezes the suit, halts the shift clock and shows a card until R is
+## pressed.
 
 const MONSTER := preload("res://monster_creature.tscn")
-const ENDING := preload("res://space_ending.gd")
 
 @export_group("Tiers")
 ## Above 80 it stays in the walls. 80 down to 45 it simply stands there and
@@ -90,7 +88,7 @@ const ENDING := preload("res://space_ending.gd")
 
 @export_group("Taking things")
 ## Walking away, it sometimes takes a part or a material out of the suit's hands.
-@export_range(0.0, 1.0) var steal_chance := 0.35
+@export_range(0.0, 1.0) var steal_chance := 0.25
 ## Breaking its hold costs this many units of a material. With none left in the
 ## suit, the hold is the end of the run.
 @export var escape_cost := 1
@@ -132,6 +130,25 @@ const ENDING := preload("res://space_ending.gd")
 @export var grace_after_hunt := 34.0
 @export var grace_after_peek := 24.0
 
+@export_group("Cabin jumpscare")
+## The special one: the first time the suit leaves the cabin picked for this
+## run, the thing is already in the corridor, in the visor. How long it stays.
+@export var cabin_scare_time := 0.85
+## How far in front of the suit it lands.
+@export var cabin_scare_distance := 1.2
+## Seconds of calm after the scare, so the next beat waits its turn.
+@export var cabin_scare_grace := 14.0
+## The scream it lands with.
+@export_file("*.wav", "*.ogg") var cabin_screech_path := "res://audio/cabin_screech.wav"
+
+@export_group("The calling")
+## The warped, distorted copy of the ship's bird whistle. It plays the moment
+## a monster body jumps out at the suit, and only then: the call is the cue,
+## and there is no wait between the sound and the monster. The vent eyes on
+## their own stay silent. A clean whistle is the ambience; this broken version
+## always means it is already there.
+@export_file("*.wav", "*.ogg") var calling_path := "res://audio/bird_whistle_warped.wav"
+
 @export_group("Night escalation")
 @export var escalation_per_night := 12.0   # hull points of pressure added each night
 @export var escalation_cap := 90.0         # pressure stops climbing here
@@ -163,8 +180,8 @@ const ENDING := preload("res://space_ending.gd")
 ## snaps, because nothing on this ship strobes.
 @export var fog_density := 0.06
 @export var fog_fade := 1.6   # seconds to reach that thickness
-## The fog always starts to come up this long before the thing itself appears,
-## so the ship warns the suit before the jump-scare lands.
+## The fog comes up this long before a beat where the thing will stand and walk.
+## Jumpscares do not wait for it: the warped bird call is the calling.
 @export var fog_lead := 1.9
 @export var scare_fog_lead := 1.1   # ...and this long before a hall scare
 
@@ -173,6 +190,20 @@ const ENDING := preload("res://space_ending.gd")
 @export var scare_max := 58.0
 @export var scare_chance := 0.6    # not every chance is taken: it is rare
 @export var scare_length := 1.2    # how long the shape stands before it is gone
+
+@export_group("The last choice")
+## Seconds the suit has to decide once the pod is finished, before the thing
+## comes looking for it. Walking away from the pod, or getting behind it, makes
+## the choice for the suit at once.
+@export var choose_time := 9.0
+## How near the pod the suit must stand for E to climb in.
+@export var enter_radius := 3.4
+## How fast it comes down the dock corridor for the pod.
+@export var final_walk_speed := 3.4
+## How long it takes to pull itself through the pod's hatch.
+@export var board_time := 1.2
+## How long the pod climbs away before the card comes up.
+@export var launch_time := 1.7
 
 ## The room graph. Hand-placed on the deck (y = 0), joined through the doorways.
 const WAYPOINTS := {
@@ -219,7 +250,7 @@ const GAZE_COS := 0.86   # about a 30 degree cone
 var _astar := AStar3D.new()
 var _ids: Dictionary = {}
 
-var _state := "idle"     # idle | eyes | peek | hunt | grapple | over
+var _state := "idle"     # idle | eyes | peek | hunt | leave | grapple | finale | dying | over
 var _tier := 0
 var _presence := false
 var _grace := 12.0
@@ -251,6 +282,14 @@ var _repath := 0.0
 var _mashed := 0
 var _grab_left := 0.0
 var _gaze := 0.0
+var _cabin_t := 0.0
+
+var _finale := ""            # "" | choice | coming | board | launch | eat
+var _finale_t := 0.0
+var _finale_path := PackedVector3Array()
+var _finale_i := 0
+var _board_from := Vector3.ZERO
+var _board_to := Vector3.ZERO
 
 var _player_node: CharacterBody3D
 var _day_node: Node
@@ -283,11 +322,14 @@ func _process(delta: float) -> void:
 	_tick_fog(delta)
 	if player == null:
 		return
-	if _state == "over":
+	if _state == "over" or _state == "dying":
 		return
 
-	if _pod_done():
-		_finish_run()
+	# A finished pod is not the end by itself: the last choice takes over.
+	if _pod_done() or _state == "finale":
+		if _state != "finale":
+			_start_finale()
+		_run_finale(delta)
 		return
 
 	_tier = _tier_now()
@@ -307,12 +349,13 @@ func _process(delta: float) -> void:
 				# next beat on far quicker than standing still does.
 				_grace -= delta * (1.0 + 1.2 * _noise())
 				if _grace <= 0.0:
-					# The fog gets a head start: the air thickens and reddens, and
-					# only then does the thing itself turn up.
+					# A jumpscare gets no fog wait. The warped bird call is the
+					# calling, and the thing is already there when it sounds. Only
+					# the beats where it will stand and walk use the fog lead.
 					if _preroll < 0.0:
 						# On a quiet night nothing is coming, so there is nothing to warn
 						# about: the fog only leads a beat that will really happen.
-						_preroll = fog_lead if _tier >= 1 else 0.0
+						_preroll = fog_lead if (_tier >= 2 and not _confined()) else 0.0
 						if _preroll > 0.0:
 							_warm_fog()
 					_preroll -= delta
@@ -334,6 +377,8 @@ func _process(delta: float) -> void:
 			_run_hunt(delta)
 		"grapple":
 			_run_grapple(delta)
+		"cabin_scare":
+			_run_cabin_scare(delta)
 
 
 func _input(event: InputEvent) -> void:
@@ -346,6 +391,10 @@ func _input(event: InputEvent) -> void:
 	if _state == "over":
 		if key.physical_keycode == KEY_R:
 			get_tree().reload_current_scene()
+		return
+
+	if _state == "finale" and key.physical_keycode == KEY_E:
+		_try_enter_pod()
 		return
 
 	if _state == "grapple" and key.physical_keycode == KEY_E:
@@ -464,6 +513,8 @@ func _start_eyes() -> void:
 		return
 	if vent.has_method("force_eyes"):
 		vent.call("force_eyes", 3.2)
+	# No body leaves the wall here, so the distorted call stays quiet: that
+	# sound is only for the moment the thing really comes.
 	_set_presence(true)
 	_state = "eyes"
 	_timer = 3.2
@@ -480,6 +531,10 @@ func _start_peek() -> void:
 	var showing := spot as Dictionary
 	_pop_only = _confined()
 	_spawn_at(showing["pos"], showing["up"])
+	if not is_instance_valid(_monster):
+		_grace = _beat(peek_beat_min, peek_beat_max)
+		return
+	_play_calling((showing["pos"] as Vector3) + Vector3(0.0, 1.8, 0.0))
 	_face_player()
 	_scan(false)
 	_state = "peek"
@@ -609,7 +664,7 @@ func _sight_anchor() -> Variant:
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
 		from, from + forward * reach))
 	var dist := reach
-	if not hit.is_empty() and (hit["collider"] is StaticBody3D):
+	if not hit.is_empty() and _is_ship_metal(hit["collider"]):
 		dist = from.distance_to(hit["position"]) - 0.9
 		# Facing a bulkhead at point-blank range is no place to hang a body.
 		if dist < 3.5:
@@ -656,7 +711,7 @@ func _wall_ray(space: PhysicsDirectSpaceState3D, anchor: Vector3, dirs: Array, m
 		if hit.is_empty():
 			continue
 		# Only the ship itself: never the suit, never a prop.
-		if not (hit["collider"] is StaticBody3D):
+		if not _is_ship_metal(hit["collider"]):
 			continue
 		var at: Vector3 = hit["position"]
 		var d := from.distance_to(at)
@@ -684,7 +739,7 @@ func _ceiling_spot() -> Variant:
 	var from := Vector3(p.x, wall_height, p.z)
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
 		from, from + Vector3.UP * 9.0))
-	if hit.is_empty() or not (hit["collider"] is StaticBody3D):
+	if hit.is_empty() or not _is_ship_metal(hit["collider"]):
 		return null
 	var at: Vector3 = hit["position"]
 	if at.y - from.y < 2.2:
@@ -717,6 +772,15 @@ func _space() -> PhysicsDirectSpaceState3D:
 	if player == null:
 		return null
 	return player.get_world_3d().direct_space_state
+
+
+## True when a ray hit the ship's own metal (deck, walls, ceiling, hatches) and
+## not a prop. Prop colliders are static bodies too, but the thing never hangs
+## itself off a crate, a locker prop or a grow tray.
+func _is_ship_metal(collider: Variant) -> bool:
+	if not (collider is StaticBody3D):
+		return false
+	return not (collider as Node).is_in_group("prop_solid")
 
 
 func _run_peek(delta: float) -> void:
@@ -786,6 +850,119 @@ func _start_chase() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.has_method("land"):
 		cam.call("land", 0.7)
+
+
+# ------------------------------------------------------------ cabin jumpscare
+
+## The special one, once in a run: the first time the suit leaves the cabin
+## picked for this run, the thing is already in the corridor, in the visor.
+## Mouth wide, eyes flared, one scream, and then it is gone. It cannot hurt the
+## suit and it does not chase. False while anything else is on the deck, so the
+## caller can try again on the next quiet frame.
+func cabin_jumpscare() -> bool:
+	if _state != "idle" or not is_quiet() or _pod_done() or _integrity() <= 0:
+		return false
+	var player := _player()
+	if player == null:
+		return false
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		forward = Vector3(0, 0, 1)
+	forward = forward.normalized()
+	var at := player.global_position + forward * cabin_scare_distance
+	at.y = 0.0
+	_pop_only = false
+	_spawn_at(at)
+	if not is_instance_valid(_monster):
+		return false
+	_monster_up = Vector3.UP
+	_scan(false)
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	if _monster.has_method("devour"):
+		_monster.call("devour")
+	_face_player()
+	# The suit cannot look away for a breath.
+	player.frozen = true
+	var stare: Vector3 = _monster.global_position + Vector3(0, 2.4, 0)
+	if _monster.has_method("face_point"):
+		stare = _monster.call("face_point")
+	if player.has_method("force_look_at"):
+		player.call("force_look_at", stare)
+	var day := _day()
+	if day != null and day.has_method("halt"):
+		day.call("halt")
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 1.0)
+	_state = "cabin_scare"
+	_cabin_t = cabin_scare_time
+	_preroll = -1.0
+	_scare_lead = -1.0
+	_set_presence(true)
+	_play_screech(at)
+	_play_calling(at + Vector3(0.0, 2.0, 0.0))
+	return true
+
+
+func _run_cabin_scare(delta: float) -> void:
+	_cabin_t -= delta
+	if is_instance_valid(_monster):
+		_face_player()
+	if _cabin_t > 0.0:
+		return
+	# It was never really there. The suit gets its hands back and the room stays.
+	var player := _player()
+	if player != null:
+		player.frozen = false
+	var day := _day()
+	if day != null and day.has_method("resume"):
+		day.call("resume")
+	if is_instance_valid(_monster):
+		_monster.queue_free()
+	_monster = null
+	_set_presence(false)
+	_state = "idle"
+	_grace = maxf(_grace, cabin_scare_grace)
+
+
+## The warped bird call. It starts on the same frame as the jumpscare, right
+## where the thing lands on the suit.
+func _play_calling(at: Vector3) -> void:
+	if calling_path.is_empty() or not ResourceLoader.exists(calling_path):
+		return
+	var res: Resource = load(calling_path)
+	if not (res is AudioStream):
+		return
+	var call_sound := AudioStreamPlayer3D.new()
+	call_sound.name = "BirdCall"
+	call_sound.stream = res as AudioStream
+	call_sound.volume_db = 0.0
+	call_sound.max_distance = 40.0
+	call_sound.unit_size = 8.0
+	add_child(call_sound)
+	call_sound.global_position = at
+	call_sound.finished.connect(call_sound.queue_free)
+	call_sound.play()
+
+
+func _play_screech(at: Vector3) -> void:
+	if cabin_screech_path.is_empty() or not ResourceLoader.exists(cabin_screech_path):
+		return
+	var res: Resource = load(cabin_screech_path)
+	if not (res is AudioStream):
+		return
+	var scream := AudioStreamPlayer3D.new()
+	scream.name = "CabinScream"
+	scream.stream = res as AudioStream
+	scream.volume_db = 2.0
+	scream.max_distance = 34.0
+	scream.unit_size = 6.0
+	add_child(scream)
+	scream.global_position = at + Vector3(0.0, 2.0, 0.0)
+	scream.finished.connect(scream.queue_free)
+	scream.play()
 
 
 func _lash() -> void:
@@ -1090,7 +1267,7 @@ func _spend_resource(player: Node) -> bool:
 
 	var day := _day()
 	if day != null and day.has_method("_show_banner"):
-		day.call("_show_banner", "TORN FREE   —   %d x %s spent" % [escape_cost, pick],
+		day.call("_show_banner", Lang.t("TORN FREE   —   %d x %s spent") % [escape_cost, Lang.t(pick)],
 			Color(1, 0.72, 0.42))
 	return true
 
@@ -1115,38 +1292,283 @@ func _devour() -> void:
 		_defeat()
 
 
-# ----------------------------------------------------------- win and lose
+# ------------------------------------------------------------- the last choice
 
-func _finish_run() -> void:
+## The pod is finished. The suit gets a moment to decide: press E and climb in,
+## or get out of sight behind the pod. Either way the thing is on its way, and
+## the shift clock is stopped while it comes.
+func _start_finale() -> void:
+	_state = "finale"
+	_finale = "choice"
+	_finale_t = choose_time
+	_preroll = -1.0
+	_scare_lead = -1.0
+	_grace = 9999.0
+	_hide_prompt()
+	if is_instance_valid(_scare_node):
+		_scare_node.queue_free()
+	_scare_node = null
+	if is_instance_valid(_monster):
+		_monster.queue_free()
+	_monster = null
+	var day := _day()
+	if day != null and day.has_method("halt"):
+		day.call("halt")
+	if day != null and day.has_method("_show_banner"):
+		day.call("_show_banner", Lang.t("ESCAPE POD READY   —   [E] ENTER, OR HIDE BEHIND IT"),
+			Color(0.72, 0.85, 1.0))
+	_set_presence(true)
+
+
+func _run_finale(delta: float) -> void:
+	var player := _player()
+	var pod := _pod()
+	if player == null or pod == null:
+		return
+	_update_finale_prompt(player, pod)
+
+	match _finale:
+		"choice":
+			_finale_t -= delta
+			var dist := Vector2(player.global_position.x - pod.global_position.x,
+				player.global_position.z - pod.global_position.z).length()
+			# Hiding or walking away is the answer "not entering": the thing
+			# starts for the pod at once. Standing on the spot, the time runs out.
+			if _hidden(player, pod) or dist > enter_radius + 1.2 or _finale_t <= 0.0:
+				_start_coming(pod)
+		"coming":
+			_advance_finale_walk(delta, player, pod)
+		"board":
+			_run_board(delta, player, pod)
+		"launch":
+			_finale_t -= delta
+			if _finale_t <= 0.0:
+				_win_finale()
+
+
+## The thing comes in through the dock door, around the pod, and stops at the
+## hatch. It is not looking for the suit: it is looking for the pod.
+func _start_coming(pod: Node3D) -> void:
+	_finale = "coming"
+	var hatch := pod.global_position + pod.global_transform.basis.z.normalized() * 1.9
+	hatch.y = 0.0
+	_finale_path = PackedVector3Array([
+		Vector3(9.0, 0.0, 2.0),     # the dock corridor
+		Vector3(14.0, 0.0, 2.0),    # the dock door
+		Vector3(16.9, 0.0, 2.0),
+		Vector3(16.9, 0.0, 5.2),
+		hatch,
+	])
+	_finale_i = 1
+	_spawn_at(_finale_path[0])
+	_scan(true)
+	if is_instance_valid(_monster):
+		_monster.look_at(_finale_path[1], Vector3.UP)
+
+
+func _advance_finale_walk(delta: float, player: Node3D, pod: Node3D) -> void:
+	if not is_instance_valid(_monster):
+		_defeat()
+		return
+	var step := final_walk_speed * delta
+	while step > 0.0 and _finale_i < _finale_path.size():
+		var target: Vector3 = _finale_path[_finale_i]
+		var to := target - _monster.global_position
+		to.y = 0.0
+		var dist := to.length()
+		if dist <= step:
+			_monster.global_position = target
+			step -= dist
+			_finale_i += 1
+		else:
+			_monster.global_position += to / dist * step
+			if dist > 0.15:
+				_monster.look_at(target, Vector3.UP)
+			step = 0.0
+
+	if _finale_i >= _finale_path.size():
+		# At the hatch. A suit out of sight behind the pod was never seen, so
+		# the pod is what it takes. Anywhere else, it takes the suit.
+		if _hidden(player, pod):
+			_start_board(pod)
+		else:
+			_start_finale_eat()
+
+
+## It pulls itself through the hatch and is gone inside. Leave cover before it
+## is in and it gives up the pod for the suit instead.
+func _start_board(pod: Node3D) -> void:
+	_finale = "board"
+	_finale_t = board_time
+	_scan(false)
+	if not is_instance_valid(_monster):
+		_start_launch(pod)
+		return
+	_board_from = _monster.global_position
+	_board_to = Vector3(pod.global_position.x, 0.0, pod.global_position.z)
+	if Vector2(_board_to.x - _board_from.x, _board_to.z - _board_from.z).length() > 0.15:
+		_monster.look_at(_board_to, Vector3.UP)
+
+
+func _run_board(delta: float, player: Node3D, pod: Node3D) -> void:
+	if not is_instance_valid(_monster):
+		_start_launch(pod)
+		return
+	_finale_t -= delta
+	var t := clampf(1.0 - _finale_t / maxf(board_time, 0.05), 0.0, 1.0)
+	if t < 0.7 and not _hidden(player, pod):
+		_start_finale_eat()
+		return
+	_monster.global_position = _board_from.lerp(_board_to, t) + Vector3(0.0, 1.1 * ease(t, 0.5), 0.0)
+	_monster.scale = Vector3.ONE * lerpf(1.0, 0.08, smoothstep(0.55, 1.0, t))
+	if t >= 1.0:
+		_monster.queue_free()
+		_monster = null
+		_start_launch(pod)
+
+
+func _start_launch(pod: Node3D) -> void:
+	_finale = "launch"
+	_finale_t = launch_time
+	if pod.has_method("launch_away"):
+		pod.call("launch_away")
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 0.85)
+
+
+## The one way a run is won: the thing is in the pod, the pod leaves with it,
+## and the suit is still on the deck, alive.
+func _win_finale() -> void:
 	if _state == "over":
 		return
 	_state = "over"
+	_finale = ""
 	_hide_prompt()
 	_set_presence(false)
-
 	var player := _player()
 	if player != null:
 		player.frozen = true
 	_hold()
+	_card(Lang.t("IT LEFT IN THE POD"), _run_line(), Lang.t("[R]  RUN IT AGAIN"))
 
+
+## The suit chose to enter the pod. The thing was already inside it.
+func enter_pod() -> void:
+	if _state != "finale" or _finale == "eat" or _finale == "board" or _finale == "launch":
+		return
+	_finale = "eat"
+	_hide_prompt()
+	var player := _player()
+	if player == null:
+		return
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		forward = Vector3(0, 0, 1)
+	forward = forward.normalized()
+	var at := player.global_position + forward * 1.05
+	at.y = 0.0
+	_spawn_at(at)
+	_face_player()
 	if is_instance_valid(_monster):
-		_monster.queue_free()
-	_monster = null
-	if is_instance_valid(_scare_node):
-		_scare_node.queue_free()
-	_scare_node = null
-
-	# The pod gets clear of the hull, and then the suit turns its helmet. The
-	# card waits for the far side of that.
-	var ending := ENDING.new()
-	ending.name = "SpaceEnding"
-	get_tree().current_scene.add_child(ending)
-	ending.begin(player, get_viewport().get_camera_3d(), Callable(self, "_end_card"))
+		_play_calling(at + Vector3(0.0, 2.0, 0.0))
+	_final_hold()
 
 
-## Called by the ending once the screen has gone black on the lunge.
-func _end_card() -> void:
-	_card("ESCAPE POD SEALED", _run_line(), "[R]  RUN IT AGAIN")
+## It was at the hatch and the suit was not behind the pod. It crosses the dock
+## in one bound and is on the suit before it can turn.
+func _start_finale_eat() -> void:
+	_finale = "eat"
+	_hide_prompt()
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		_defeat()
+		return
+	_scan(false)
+	_face_player()
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		forward = Vector3(0, 0, 1)
+	forward = forward.normalized()
+	var to := player.global_position + forward * 1.05
+	to.y = 0.0
+	_play_calling(to + Vector3(0.0, 2.0, 0.0))
+	var tw := create_tween()
+	tw.tween_property(_monster, "global_position", to, 0.35) \
+		.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_callback(_final_hold)
+
+
+func _final_hold() -> void:
+	if _state != "finale" or _finale != "eat":
+		return
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		_defeat()
+		return
+	_monster_up = Vector3.UP
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	if _monster.has_method("devour"):
+		_monster.call("devour")
+	_face_player()
+	player.frozen = true
+	var stare: Vector3 = _monster.global_position + Vector3(0, 2.4, 0)
+	if _monster.has_method("face_point"):
+		stare = _monster.call("face_point")
+	if player.has_method("force_look_at"):
+		player.call("force_look_at", stare)
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 1.0)
+	_set_presence(true)
+	await get_tree().create_timer(0.55).timeout
+	if _state == "finale" and _finale == "eat":
+		_defeat()
+
+
+## True when the suit is in the pocket of deck behind the pod, out of sight of
+## the dock door and the hatch.
+func _hidden(player: Node3D, pod: Node3D) -> bool:
+	if player == null or pod == null:
+		return false
+	if pod.has_method("is_behind"):
+		return bool(pod.call("is_behind", player.global_position))
+	return false
+
+
+func _near_pod(player: Node3D, pod: Node3D) -> bool:
+	return Vector2(player.global_position.x - pod.global_position.x,
+		player.global_position.z - pod.global_position.z).length() <= enter_radius
+
+
+func _update_finale_prompt(player: Node3D, pod: Node3D) -> void:
+	if _finale == "eat" or _finale == "launch":
+		_hide_prompt()
+		return
+	if _hidden(player, pod):
+		_show_line(Lang.t("HIDDEN BEHIND THE POD     —     STAY STILL"))
+	elif _finale != "board" and _near_pod(player, pod):
+		_show_line(Lang.t("[E]  Enter the pod"))
+	else:
+		_hide_prompt()
+
+
+func _try_enter_pod() -> void:
+	if _finale == "eat" or _finale == "board" or _finale == "launch":
+		return
+	var player := _player()
+	var pod := _pod()
+	if player == null or pod == null:
+		return
+	if _near_pod(player, pod) and not _hidden(player, pod):
+		enter_pod()
+
+# ----------------------------------------------------------- defeat
 
 
 func _defeat() -> void:
@@ -1161,7 +1583,7 @@ func _defeat() -> void:
 		player.frozen = true
 	_hold()
 
-	_card("SUIT SIGNAL LOST", _run_line(), "[R]  RUN IT AGAIN")
+	_card(Lang.t("SUIT SIGNAL LOST"), _run_line(), Lang.t("[R]  RUN IT AGAIN"))
 
 
 func _hold() -> void:
@@ -1183,7 +1605,7 @@ func _run_line() -> String:
 		var tasks: Variant = day.get("_tasks")
 		if tasks is Array:
 			total = (tasks as Array).size()
-	return "DAY %d     HULL %d     %d/%d JOBS" % [d, integrity, done, total]
+	return Lang.t("DAY %d     HULL %d     %d/%d JOBS") % [d, integrity, done, total]
 
 
 # ---------------------------------------------------------------- overlay
@@ -1251,7 +1673,7 @@ func _build_prompt() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(col)
 
-	_prompt = _label("IT HAS YOU     —     MASH  [E]     (costs 1 material)", 20,
+	_prompt = _label(Lang.t("IT HAS YOU     —     MASH  [E]     (costs 1 material)"), 20,
 		Color(1, 0.92, 0.84))
 	col.add_child(_prompt)
 
@@ -1281,7 +1703,16 @@ func _build_prompt() -> void:
 
 
 func _show_prompt() -> void:
+	_prompt.text = Lang.t("IT HAS YOU     —     MASH  [E]     (costs 1 material)")
 	_bar.value = 0
+	_bar.visible = true
+	_prompt_layer.visible = true
+
+
+## One line of text in the grab prompt's place, with the mash bar hidden.
+func _show_line(text: String) -> void:
+	_prompt.text = text
+	_bar.visible = false
 	_prompt_layer.visible = true
 
 
@@ -1483,7 +1914,7 @@ func _maybe_steal() -> void:
 
 	var day := _day()
 	if day != null and day.has_method("_show_banner"):
-		day.call("_show_banner", "IT TOOK SOMETHING   —   %s" % took,
+		day.call("_show_banner", Lang.t("IT TOOK SOMETHING   —   %s") % Lang.t(took),
 			Color(0.95, 0.64, 0.5))
 
 
@@ -1862,8 +2293,12 @@ func _integrity() -> int:
 	return int(day.get("integrity"))
 
 
+func _pod() -> Node3D:
+	return get_tree().get_first_node_in_group("escape_pod") as Node3D
+
+
 func _pod_done() -> bool:
-	var pod := get_tree().get_first_node_in_group("escape_pod")
+	var pod := _pod()
 	return pod != null and bool(pod.get("done"))
 
 

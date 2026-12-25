@@ -17,7 +17,7 @@ const HAZARD: Shader = preload("res://hazard_stripes.gdshader")
 @export var room := "ROOM"
 @export var prompt := "Do the job"
 @export var interact_radius := 2.8
-@export var reward_parts := 2   # escape-pod parts handed over when the job is done
+@export var reward_parts := 3   # escape-pod parts handed over when the job is done (four jobs = 12 a shift, plus one Pod Pack)
 @export var resource_name := "Hull Plate"   # material the job spends (from the lockers)
 @export var cost_amount := 3   # units of that material the job needs before it can be done
 @export var tool_reward := ""   # tool the job leaves in your hands (blank = none)
@@ -50,6 +50,9 @@ var _port: Node3D
 var _mat_button: StandardMaterial3D
 var _mat_led: StandardMaterial3D
 var _mat_part: StandardMaterial3D
+var _room_label: Label3D
+var _marker: Label3D
+var _shown_have := -1
 var _accent := Color(1.0, 0.6, 0.18)
 var _t := 0.0
 var _feeding := false
@@ -62,7 +65,7 @@ func _ready() -> void:
 
 	var style := _style()
 	_accent = style["accent"]
-	_mat_part = _metal(Color(0.58, 0.60, 0.66), 0.75, 0.38)
+	_mat_part = _metal(Color(0.58, 0.54, 0.46), 0.75, 0.38)
 
 	_pile = Node3D.new()
 	_pile.name = "Pile"
@@ -73,11 +76,13 @@ func _ready() -> void:
 	_build_panel(style)
 	_build_mount(String(style["mount"]))
 	_build_id_plate(style)
+	_build_marker()
+	Lang.changed.connect(_refresh_labels)
 
 	_light = OmniLight3D.new()
 	_light.name = "ButtonLight"
 	_light.light_color = _accent
-	_light.light_energy = 0.12
+	_light.light_energy = 0.09
 	_light.omni_range = 3.2
 	_light.position = Vector3(0, 0.8, 0.4)
 	_pile.add_child(_light)
@@ -88,6 +93,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if done:
 		return
+	# The marker counts what the suit is carrying, so the line "you have N"
+	# keeps up as materials are pulled from the lockers.
+	if _have() != _shown_have:
+		_refresh_labels()
 	# Slow, gentle breathing rather than a fast blink.
 	_t += delta
 	var pulse := sin(_t * 2.0) * 0.35
@@ -330,16 +339,48 @@ func _build_id_plate(style: Dictionary) -> void:
 	plate.name = "RoomPlate"
 	plate.position = Vector3(0, 0.765, 0.005)
 
-	var label := Label3D.new()
-	label.name = "RoomLabel"
-	label.text = "%s\n%s" % [room, String(style["plate"])]
-	label.font_size = 40
-	label.pixel_size = 0.0012
-	label.modulate = _accent
-	label.outline_size = 10
-	label.outline_modulate = Color(0, 0, 0, 0.85)
-	label.position = Vector3(0, 0.765, 0.018)
-	_panel.add_child(label)
+	_room_label = Label3D.new()
+	_room_label.name = "RoomLabel"
+	_room_label.font_size = 40
+	_room_label.pixel_size = 0.0012
+	_room_label.modulate = _accent
+	_room_label.outline_size = 10
+	_room_label.outline_modulate = Color(0, 0, 0, 0.85)
+	_room_label.position = Vector3(0, 0.765, 0.018)
+	_panel.add_child(_room_label)
+	_refresh_labels()
+
+
+## A name that floats over the station, big enough to read across the room and
+## in the dark, so the job on the HUD is found by sight. It always faces the
+## suit, says which room this is, and turns green when the job is done.
+func _build_marker() -> void:
+	_marker = Label3D.new()
+	_marker.name = "StationMarker"
+	_marker.font_size = 72
+	_marker.pixel_size = 0.0024
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.outline_size = 18
+	_marker.outline_modulate = Color(0, 0, 0, 0.9)
+	_marker.position = Vector3(0, 1.78, 0)
+	add_child(_marker)
+	_refresh_labels()
+
+
+## Rewrites both station labels in the current language and state. The marker
+## over the station names the room, the job, and the material the job takes, so
+## the suit knows what to bring just by reading the station from the doorway.
+func _refresh_labels() -> void:
+	if _room_label != null:
+		_room_label.text = "%s\n%s" % [Lang.t(room), Lang.t(String(_style()["plate"]))]
+	if _marker != null:
+		if done:
+			_marker.text = "%s  —  %s" % [Lang.t(room), Lang.t("DONE")]
+		else:
+			_shown_have = _have()
+			var need := Lang.t("NEEDS  %d x %s  (you have %d)") % [cost_amount, Lang.t(resource_name), _shown_have]
+			_marker.text = "%s  —  %s\n%s\n%s" % [Lang.t("GO TO %s") % Lang.t(room), Lang.t(String(_style()["plate"])), Lang.t(task_title), need]
+		_marker.modulate = DONE_GREEN if done else _accent
 
 
 # ------------------------------------------------------------------ tasks
@@ -357,8 +398,8 @@ func display_prompt() -> String:
 		return ""
 	var have := _have()
 	if have < cost_amount:
-		return "%s   —   needs %d x %s  (you have %d)      %s" % [prompt, cost_amount, resource_name, have, room]
-	return "[E]  %s   (+%d pod parts)      %s" % [prompt, reward_parts, room]
+		return Lang.t("%s   —   needs %d x %s  (you have %d)      %s") % [Lang.t(prompt), cost_amount, Lang.t(resource_name), have, Lang.t(room)]
+	return Lang.t("[E]  %s   (+%d pod parts)      %s") % [Lang.t(prompt), reward_parts, Lang.t(room)]
 
 
 func interact() -> void:
@@ -460,7 +501,8 @@ func complete() -> void:
 	_mat_led.emission = DONE_GREEN
 	_mat_led.emission_energy_multiplier = 1.0
 	_light.light_color = DONE_GREEN
-	_light.light_energy = 0.06
+	_light.light_energy = 0.045
+	_refresh_labels()
 
 
 func reset_task() -> void:
@@ -482,7 +524,7 @@ func reset_task() -> void:
 		_mat_led.emission_energy_multiplier = 1.5
 	if _light != null:
 		_light.light_color = _accent
-		_light.light_energy = 0.12
+		_light.light_energy = 0.09
 	if _flap_pivot != null:
 		_flap_pivot.rotation.x = 0.0
 	if _button != null:
@@ -491,6 +533,7 @@ func reset_task() -> void:
 		for child in _panel.get_children():
 			if String(child.name).begins_with("Feed_"):
 				child.queue_free()
+	_refresh_labels()
 
 
 ## Give back what the interrupted hand-over took.

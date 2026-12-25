@@ -19,8 +19,9 @@ extends Node3D
 @export var cost_amount := 1
 
 ## What the suit can weld it with, in the order it will reach for. Sealant is
-## the right answer; plate and bolts will do in a pinch.
-const SEALANTS := ["Sealant Foam", "Hull Plate", "Bolt Pack"]
+## the right answer; plate and bolts will do in a pinch; a Battery Pack closes
+## the rent too, at the cost of the cell the suit lamp runs on.
+const SEALANTS := ["Sealant Foam", "Hull Plate", "Bolt Pack", "Battery Pack"]
 
 const RIM_COLOR := Color(0.16, 0.17, 0.20)
 const MOUTH_COLOR := Color(0.01, 0.01, 0.015)
@@ -88,9 +89,9 @@ func display_prompt() -> String:
 			if _have(String(material)) > have:
 				have = _have(String(material))
 				best = String(material)
-		return "HULL BREACH   —   needs %d x %s  (you have %d)      %s" % [
-			cost_amount, best, have, room]
-	return "[E]  Weld the breach  —  %d x %s      %s" % [cost_amount, pick, room]
+		return Lang.t("HULL BREACH   —   needs %d x %s  (you have %d)      %s") % [
+			cost_amount, Lang.t(best), have, Lang.t(room)]
+	return Lang.t("[E]  Weld the breach  —  %d x %s      %s") % [cost_amount, Lang.t(pick), Lang.t(room)]
 
 
 func interact() -> void:
@@ -189,7 +190,7 @@ func _build_rent() -> void:
 
 	_label = Label3D.new()
 	_label.name = "BreachLabel"
-	_label.text = "HULL BREACH"
+	_label.text = Lang.t("HULL BREACH")
 	_label.font_size = 48
 	_label.pixel_size = 0.0026
 	_label.modulate = SPARK_COLOR
@@ -220,7 +221,7 @@ func _build_repair() -> void:
 
 
 func _seal_visual() -> void:
-	_label.text = "SEALED"
+	_label.text = Lang.t("SEALED")
 	_label.modulate = Color(0.55, 1.0, 0.65)
 	if _sparks != null:
 		_sparks.emitting = false

@@ -21,7 +21,7 @@ const LOGS := [
 	{
 		"title": "NAV LOG 01 — ARRIVAL",
 		"at": Vector3(-3.0, 0.0, 0.0),
-		"rule": "The suit lamp burns its cell while it is lit. Walk dark to save it.",
+		"rule": "The suit lamp burns its cell while it is lit. Only a Battery Pack fills it again.",
 		"body": "HAULER BEZALEEL. TOWED IN OFF A DERELICT TAGGED UNLISTED, "
 			+ "0.4 AU SPINWARD OF THE ANOMALY.\n"
 			+ "CONTRACT SAYS SALVE THE HULL AND GO. CONTRACT SAYS NOTHING ABOUT "
@@ -113,12 +113,12 @@ func display_prompt() -> String:
 	if _open >= 0:
 		if _station_distance(_open) > interact_radius + 1.0:
 			return ""
-		return "[E]  Close log      %s" % room
+		return Lang.t("[E]  Close log      %s") % Lang.t(room)
 	var i := _nearest_log()
 	if i < 0 or _station_distance(i) > interact_radius:
 		return ""
 	var state := "read" if _read[i] else "new"
-	return "[E]  Read %s  (%s)      %s" % [str(LOGS[i]["title"]).to_lower(), state, room]
+	return Lang.t("[E]  Read %s  (%s)      %s") % [Lang.t(str(LOGS[i]["title"])).to_lower(), Lang.t(state), Lang.t(room)]
 
 
 func interact() -> void:
@@ -156,9 +156,9 @@ func _show(index: int) -> void:
 			var day := get_tree().get_first_node_in_group("day_manager")
 			if day != null and day.has_method("unlock_rule"):
 				day.call("unlock_rule", rule)
-	_title.text = str(LOGS[index]["title"])
-	_body.text = str(LOGS[index]["body"])
-	_hint.text = "[E]  put the log down"
+	_title.text = Lang.t(str(LOGS[index]["title"]))
+	_body.text = Lang.t(str(LOGS[index]["body"]))
+	_hint.text = Lang.t("[E]  put the log down")
 	_panel.visible = true
 	for i in _screens.size():
 		_screens[i].emission_energy_multiplier = SCREEN_READING if i == index else SCREEN_IDLE

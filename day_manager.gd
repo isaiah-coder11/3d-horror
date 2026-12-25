@@ -12,15 +12,18 @@ extends Node
 @export var starting_integrity := 100
 @export var night_penalty := 10
 @export var day_length := 180.0
+## The first shift is longer: it carries the manual and the hints, so it gets
+## more time to learn the deck.
+@export var first_day_length := 270.0
 
 ## The first shift's hints. Each line stays on screen until the suit has really
 ## done the thing it asks for, so nothing has to be read twice or guessed at.
 const TUTORIAL := [
 	{"text": "W A S D  to walk the deck   ·   SHIFT to run"},
-	{"text": "F  switches the suit lamp.  The cell drains while it burns — walk dark to save it"},
-	{"text": "Press  E  at a wall locker to pull the parts a job asks for"},
+	{"text": "F  switches the suit lamp.  The cell drains while it burns — press B to fit a Battery Pack and fill it"},
+	{"text": "Press  E  at a wall locker to take its material — for the jobs, or straight to the pod"},
 	{"text": "Press  E  at the work station in this room to hand them in"},
-	{"text": "Every finished job makes pod parts: load them at the ESCAPE POD, out in the dock"},
+	{"text": "Every finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack: load them at the ESCAPE POD in the dock"},
 ]
 
 ## The room nodes that carry the deck lamps, keyed by the name the HUD uses.
@@ -47,6 +50,19 @@ const BREACH := preload("res://hull_breach.gd")
 const BLACKOUT := 0.16          # what is left of a lamp's light when a room goes dark
 const BREACH_NIGHT_EVERY := 3   # from here on, every third night tears the hull
 
+## Spare stock the fabricator puts back in the wall lockers, by the first day it
+## applies. Job lockers always hold exactly the units their job spends; these
+## are the units on top, and they shrink by one every two shifts. From day 9 on
+## there is nothing past the job stock: a breach has to be paid for with a job's
+## own parts, and the suit lamp runs on whatever cell it still holds.
+const SPARE_STOCK := [
+	[1, {"Battery Pack": 2, "Bolt Pack": 1, "Coolant Cell": 1, "O2 Canister": 1, "Panel Latch": 1}],
+	[3, {"Battery Pack": 2, "Bolt Pack": 1, "O2 Canister": 1, "Panel Latch": 1}],
+	[5, {"Battery Pack": 1, "Bolt Pack": 1, "Panel Latch": 1}],
+	[7, {"Battery Pack": 1}],
+	[9, {}],
+]
+
 var integrity := 100
 var day := 1
 var time_left := 0.0
@@ -72,26 +88,32 @@ var _tut_step := 0
 var _tut_walked := 0.0
 var _tut_from := Vector3.ZERO
 var _systems: Label
+var _title: Label
+var _tasks_head: Label
+var _tools_head: Label
 var _rules: Array[String] = []
 var _stock_rooms: Dictionary = {}     # material -> the rooms whose lockers hold it
 var _lamps: Dictionary = {}           # HUD room -> that room's deck lamps
 var _dark_room := ""
 var _breach: Node = null
 var _breach_bleed := 0.0
+var _pack_day := 0          # the last shift whose Pod Pack was handed over
 var halted := false   # the shift clock stops while a grab or a run end is on screen
 
 
 func _ready() -> void:
 	add_to_group("day_manager")
 	integrity = starting_integrity
-	time_left = day_length
+	time_left = _shift_length()
 	_build_hud()
+	Lang.changed.connect(_retranslate)
 	_hint.text = tutorial_line()
 	await get_tree().process_frame
 	_tasks = get_tree().get_nodes_in_group("task")
 	_spots = get_tree().get_nodes_in_group("interactable")
 	_index_stock()
 	_index_lamps()
+	_provision_lockers()
 	_refresh()
 
 
@@ -109,19 +131,22 @@ func _process(delta: float) -> void:
 	time_left = maxf(0.0, time_left - delta)
 	_update_nearest()
 	_tutorial_tick(delta)
+	_award_pod_pack()
 	_refresh()
 	_tick_breach(delta)
 
 	# A shift can be clocked off early, but not while the suit is still holding
-	# the parts: those only become pod parts at the ESCAPE POD, so ending the
-	# night the moment the last job finishes would make the pod unreachable.
-	var all_done := _tasks.size() > 0 and _completed() == _tasks.size() and _carried() == 0
-	if time_left <= 0.0 or (all_done and time_left < day_length - 5.0):
+	# what the pod takes: pod parts, or the Pod Pack a full shift of jobs leaves.
+	# Ending the night the moment the last job finishes would make the pod
+	# unreachable.
+	var all_done := _tasks.size() > 0 and _completed() == _tasks.size() \
+		and _carried() == 0 and _material_count("Pod Pack") == 0
+	if time_left <= 0.0 or (all_done and time_left < _shift_length() - 5.0):
 		_end_day()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if halted:
+	if halted or _ending:
 		return
 	if not (event is InputEventKey):
 		return
@@ -187,9 +212,10 @@ func _refresh() -> void:
 		var pct := roundi(100.0 * float(integrity) / float(maxi(1, starting_integrity)))
 		_pct.text = "%d%%" % pct
 		_pct.add_theme_color_override("font_color", _integrity_color())
-	_status.text = "DAY %d     %s     TASKS %d/%d     PARTS %d" % [day, _clock(), _completed(), _tasks.size(), _carried()]
+	_status.text = Lang.t("DAY %d     %s     TASKS %d/%d     POD %d/%d     PARTS %d") \
+		% [day, _clock(), _completed(), _tasks.size(), _pod_progress(), _pod_needed(), _carried()]
 	if integrity <= 0:
-		_status.text += "     CRITICAL"
+		_status.text += Lang.t("     CRITICAL")
 	_refresh_systems()
 	_refresh_side()
 
@@ -223,8 +249,19 @@ func _completed() -> int:
 	return n
 
 
+## How long the current shift lasts: the first one runs longer.
+func _shift_length() -> float:
+	return first_day_length if day <= 1 else day_length
+
+
 func _end_day() -> void:
 	_ending = true
+	_prompt.text = ""
+	# The night turning over is a safe beat: the thing waits in the walls until
+	# the next shift has started.
+	var director := get_tree().get_first_node_in_group("director")
+	if director != null and director.has_method("pause_beats"):
+		director.call("pause_beats", 3.6)
 	var done := _completed()
 	var total := _tasks.size()
 	var lost := 0
@@ -235,21 +272,34 @@ func _end_day() -> void:
 	_refresh()
 
 	if lost > 0:
-		_show_banner("NIGHT %d  —  %d/%d tasks done.  Hull integrity -%d  (now %d)"
+		_show_banner(Lang.t("NIGHT %d  —  %d/%d tasks done.  Hull integrity -%d  (now %d)")
 			% [day, done, total, lost, integrity], Color(1, 0.5, 0.4))
 	else:
-		_show_banner("NIGHT %d  —  all %d tasks done.  Hull integrity holds at %d"
+		_show_banner(Lang.t("NIGHT %d  —  all %d tasks done.  Hull integrity holds at %d")
 			% [day, total, integrity], Color(0.6, 1, 0.7))
 
 	await get_tree().create_timer(3.5).timeout
 	for task in _tasks:
 		task.reset_task()
-	for locker in get_tree().get_nodes_in_group("locker"):
-		locker.restock()
 	day += 1
-	time_left = day_length
+	_provision_lockers()
+	time_left = _shift_length()
 	_ending = false
 	_start_day()
+
+
+## Every job done in one shift puts one Pod Pack in the suit's kit: a single
+## bundle worth a good slice of the pod when it is loaded at the dock. Handed
+## over once per shift, the moment the last job closes.
+func _award_pod_pack() -> void:
+	if _tasks.is_empty() or _completed() < _tasks.size() or _pack_day == day:
+		return
+	_pack_day = day
+	var player := get_tree().get_first_node_in_group("player")
+	if player != null:
+		player.call("add_material", "Pod Pack", 1)
+	_show_banner(Lang.t("ALL JOBS DONE   —   1 x POD PACK added to your kit"), Color(0.62, 0.9, 1.0))
+	_side_sig = "<none>"
 
 
 func _show_banner(text: String, color: Color) -> void:
@@ -264,11 +314,8 @@ func _show_banner(text: String, color: Color) -> void:
 ## them, and on breach nights a hole is torn in the hull somewhere.
 func _start_day() -> void:
 	_restore_lamps()
-	# The suit goes back on its cradle between shifts. Without this, one night
-	# that ends with an empty cell leaves the next one unplayable in the dark.
-	var suit := get_tree().get_first_node_in_group("player")
-	if suit != null:
-		suit.set("lamp_charge", 100.0)
+	# The suit lamp is not topped up between shifts: the cell keeps whatever the
+	# last shift left in it, and only a Battery Pack fills it again.
 	_dark_room = ""
 	_spawn_breach()
 
@@ -277,16 +324,53 @@ func _start_day() -> void:
 		var rooms: Array = _lamps.keys()
 		_dark_room = String(rooms[randi() % rooms.size()])
 		_dim_room(_dark_room)
-		notes.append("%s LAMPS FAILED" % _dark_room)
+		notes.append(Lang.t("%s LAMPS FAILED") % Lang.t(_dark_room))
 	if _breach != null and is_instance_valid(_breach):
-		notes.append("HULL BREACH IN %s" % str(_breach.get("room")))
+		notes.append(Lang.t("HULL BREACH IN %s") % Lang.t(str(_breach.get("room"))))
 
 	if not notes.is_empty():
 		var line := "   ·   ".join(PackedStringArray(notes))
 		if not _dark_room.is_empty():
-			line += "   —   the suit lamp is all that is left"
+			line += Lang.t("   —   the suit lamp is all that is left")
 		_show_banner(line, Color(1, 0.74, 0.42))
 	_refresh()
+
+
+## Refill every wall locker for the day being played: each job material at
+## exactly what its jobs spend, and the day's spare stock on the rest.
+func _provision_lockers() -> void:
+	var jobs := _job_stock()
+	var spare := _spare_stock(day)
+	for locker in get_tree().get_nodes_in_group("locker"):
+		if not is_instance_valid(locker):
+			continue
+		var material := str(locker.get("resource_name"))
+		var count := int(jobs.get(material, spare.get(material, 0)))
+		locker.restock(count)
+
+
+## What the day's spare stock is: the lockers hold one unit less every two
+## shifts, and nothing past the job stock from day 9 on.
+func _spare_stock(day_number: int) -> Dictionary:
+	var stock := {}
+	for entry in SPARE_STOCK:
+		if day_number >= int(entry[0]):
+			stock = entry[1]
+	return stock
+
+
+## What the job lockers must hold so every posted job can be paid for: the sum
+## of the costs of the jobs that spend a material, material by material.
+func _job_stock() -> Dictionary:
+	var stock := {}
+	for task in _tasks:
+		if not is_instance_valid(task):
+			continue
+		var material := str(task.get("resource_name"))
+		if material.is_empty():
+			continue
+		stock[material] = int(stock.get(material, 0)) + int(task.get("cost_amount"))
+	return stock
 
 
 ## Deck lamps are found by name, room by room, so a room that goes dark goes
@@ -399,7 +483,7 @@ func unlock_rule(rule: String) -> void:
 	if rule.is_empty() or _rules.has(rule):
 		return
 	_rules.append(rule)
-	_show_banner("RULE LEARNED   —   %s" % rule, Color(0.72, 0.9, 1.0))
+	_show_banner(Lang.t("RULE LEARNED   —   %s") % Lang.t(rule), Color(0.72, 0.9, 1.0))
 	_refresh()
 
 
@@ -421,7 +505,10 @@ func _index_stock() -> void:
 func _stock_line(material: String) -> String:
 	if material.is_empty() or not _stock_rooms.has(material):
 		return ""
-	return " / ".join(PackedStringArray(_stock_rooms[material]))
+	var rooms: Array[String] = []
+	for room in _stock_rooms[material]:
+		rooms.append(Lang.t(String(room)))
+	return " / ".join(PackedStringArray(rooms))
 
 
 ## Lamp, boots and deck, on one line under the shift clock.
@@ -432,10 +519,15 @@ func _refresh_systems() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null:
 		var charge := roundi(float(player.get("lamp_charge")))
-		var lamp_line := "LAMP %d%%" % charge
+		var lamp_line := Lang.t("LAMP %d%%") % charge
 		if not bool(player.get("lamp_on")):
-			lamp_line = "LAMP OFF  (%d%%)" % charge
+			lamp_line = Lang.t("LAMP OFF  (%d%%)") % charge
 		parts.append(lamp_line)
+		var packs := int(player.call("material_count", "Battery Pack"))
+		if packs > 0 and charge < 100:
+			parts.append(Lang.t("BATTERY PACKS %d   ·   [B] FIT ONE") % packs)
+		else:
+			parts.append(Lang.t("BATTERY PACKS %d") % packs)
 		var noise := float(player.get("noise"))
 		var word := "QUIET"
 		if noise >= 0.8:
@@ -444,14 +536,14 @@ func _refresh_systems() -> void:
 			word = "HEAVY"
 		elif noise >= 0.15:
 			word = "FOOTSTEPS"
-		parts.append("NOISE " + word)
+		parts.append(Lang.t("NOISE %s") % Lang.t(word))
 
 	var danger := _breach != null and is_instance_valid(_breach) \
 		and not bool(_breach.get("sealed"))
 	if danger:
-		parts.append("HULL BREACH")
+		parts.append(Lang.t("HULL BREACH"))
 	if not _dark_room.is_empty():
-		parts.append("%s LIGHTS OUT" % _dark_room)
+		parts.append(Lang.t("%s LIGHTS OUT") % Lang.t(_dark_room))
 
 	_systems.text = "     ·     ".join(PackedStringArray(parts))
 	_systems.add_theme_color_override("font_color",
@@ -492,9 +584,9 @@ func _build_hud() -> void:
 	head_row.add_theme_constant_override("separation", 10)
 	col.add_child(head_row)
 
-	var title := _make_label("HULL INTEGRITY", 13, Color(0.7, 0.79, 0.9))
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head_row.add_child(title)
+	_title = _make_label("HULL INTEGRITY", 13, Color(0.7, 0.79, 0.9))
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head_row.add_child(_title)
 
 	# The number above the bar, so the hull never has to be judged by eye alone.
 	_pct = _make_label("100%", 19, _integrity_color())
@@ -554,7 +646,8 @@ func _build_hud() -> void:
 
 	# Left: the day's jobs, each with the parts it hands over.
 	var task_col := _make_side_panel(root, true, 300)
-	task_col.add_child(_make_label("TASKS", 14, Color(0.93, 0.71, 0.36)))
+	_tasks_head = _make_label("TASKS", 14, Color(0.93, 0.71, 0.36))
+	task_col.add_child(_tasks_head)
 	_task_list = VBoxContainer.new()
 	_task_list.add_theme_constant_override("separation", 9)
 	_task_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -563,7 +656,8 @@ func _build_hud() -> void:
 	# Right: what the suit is actually carrying right now — its tools and the
 	# materials scavenged from the lockers.
 	var tool_col := _make_side_panel(root, false, 200)
-	tool_col.add_child(_make_label("INVENTORY", 14, Color(0.55, 0.79, 1.0)))
+	_tools_head = _make_label("INVENTORY", 14, Color(0.55, 0.79, 1.0))
+	tool_col.add_child(_tools_head)
 	_tool_list = VBoxContainer.new()
 	_tool_list.add_theme_constant_override("separation", 5)
 	_tool_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -599,7 +693,7 @@ func _refresh_side() -> void:
 func _rebuild_tasks() -> void:
 	_clear(_task_list)
 	if _tasks.is_empty():
-		_task_list.add_child(_make_label("no jobs posted", 13, Color(0.5, 0.54, 0.62)))
+		_task_list.add_child(_make_label(Lang.t("no jobs posted"), 13, Color(0.5, 0.54, 0.62)))
 		return
 
 	for task in _tasks:
@@ -613,7 +707,8 @@ func _rebuild_tasks() -> void:
 		var room_name := str(task.get("room"))
 		if room_name.is_empty():
 			room_name = str(task.get("task_title"))
-		var title := _make_label("%s  %s" % ["[x]" if done else "[ ]", room_name],
+		# The heading says plainly that this is the room to walk to: job in X.
+		var title := _make_label("%s  %s" % ["[x]" if done else "[ ]", Lang.t("JOB IN %s") % Lang.t(room_name)],
 			13, Color(0.55, 0.92, 0.62) if done else Color(0.95, 0.89, 0.79))
 		row.add_child(title)
 
@@ -624,26 +719,34 @@ func _rebuild_tasks() -> void:
 			var tint := Color(0.4, 0.52, 0.66)
 			if not done:
 				tint = Color(0.5, 0.88, 0.6) if have >= want else Color(1.0, 0.6, 0.45)
-			row.add_child(_make_label("         %d x %s   (have %d)" % [want, material, have],
+			row.add_child(_make_label(Lang.t("         %d x %s   (have %d)") % [want, Lang.t(material), have],
 				12, tint))
 
 			# Which rooms keep it, so the run is planned rather than searched for.
 			var stores := _stock_line(material)
 			if not done and not stores.is_empty():
-				row.add_child(_make_label("         stowed in %s" % stores, 11,
+				row.add_child(_make_label(Lang.t("         stowed in %s") % stores, 11,
 					Color(0.46, 0.54, 0.62)))
 
-		row.add_child(_make_label("         +%d pod parts" % int(task.get("reward_parts")), 12,
+		row.add_child(_make_label(Lang.t("         +%d pod parts") % int(task.get("reward_parts")), 12,
 			Color(0.4, 0.52, 0.66) if done else Color(0.56, 0.76, 1.0)))
 
 		_task_list.add_child(row)
+
+	# What the whole job list is worth once every row is ticked.
+	if _completed() == _tasks.size():
+		_task_list.add_child(_make_label(Lang.t("all %d jobs done: +1 x Pod Pack") % _tasks.size(), 11,
+			Color(0.55, 0.92, 0.62)))
+	else:
+		_task_list.add_child(_make_label(Lang.t("all %d jobs: +1 x Pod Pack") % _tasks.size(), 11,
+			Color(0.46, 0.54, 0.62)))
 
 
 func _rebuild_tools() -> void:
 	_clear(_tool_list)
 	var held := _tools()
 	for tool_name in held:
-		_tool_list.add_child(_make_label("-  %s" % str(tool_name), 13, Color(0.63, 0.83, 1.0)))
+		_tool_list.add_child(_make_label("-  %s" % Lang.t(str(tool_name)), 13, Color(0.63, 0.83, 1.0)))
 
 	var any_material := false
 	var carried := _carried_materials()
@@ -652,17 +755,17 @@ func _rebuild_tools() -> void:
 		if count <= 0:
 			continue
 		any_material = true
-		_tool_list.add_child(_make_label("-  %d x %s" % [count, str(material)], 13,
+		_tool_list.add_child(_make_label(Lang.t("-  %d x %s") % [count, Lang.t(str(material))], 13,
 			Color(0.86, 0.8, 0.62)))
 
 	if held.is_empty() and not any_material:
-		_tool_list.add_child(_make_label("empty handed", 13, Color(0.5, 0.54, 0.62)))
+		_tool_list.add_child(_make_label(Lang.t("empty handed"), 13, Color(0.5, 0.54, 0.62)))
 
 	# Rules of the ship, once read, are never forgotten.
 	if not _rules.is_empty():
-		_tool_list.add_child(_make_label("RULES", 12, Color(0.72, 0.9, 1.0)))
+		_tool_list.add_child(_make_label(Lang.t("RULES"), 12, Color(0.72, 0.9, 1.0)))
 		for rule in _rules:
-			var note := _make_label("-  %s" % rule, 11, Color(0.62, 0.72, 0.84))
+			var note := _make_label("-  %s" % Lang.t(rule), 11, Color(0.62, 0.72, 0.84))
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note.custom_minimum_size = Vector2(176, 0)
 			_tool_list.add_child(note)
@@ -674,6 +777,12 @@ func _rebuild_tools() -> void:
 ## reactor aft and the two working rooms off each side. The halls count as the
 ## room they lead to, which is how the job list names them.
 func _room_at(point: Vector3) -> String:
+	# The crew cabins sit behind the spine wall on both sides, so they are named
+	# before the rooms their neighbours belong to.
+	if point.x < -4.2 and point.x > -11.4 and point.z > 4.3 and point.z < 17.5:
+		return "CABIN 1" if point.z < 11.0 else "CABIN 2"
+	if point.x > 4.2 and point.x < 11.4 and point.z > 12.3 and point.z < 17.7:
+		return "CABIN 3"
 	if point.z <= -18.0:
 		return "COCKPIT"
 	if point.z >= 17.0:
@@ -698,13 +807,29 @@ func _update_room() -> void:
 	if here == _room_now:
 		return
 	_room_now = here
-	_room_label.text = here
+	_room_label.text = Lang.t(here)
 
 
 func tutorial_line() -> String:
 	if _tut_step >= TUTORIAL.size():
 		return ""
-	return String((TUTORIAL[_tut_step] as Dictionary)["text"])
+	return Lang.t(String((TUTORIAL[_tut_step] as Dictionary)["text"]))
+
+
+## The language changed: the fixed labels are rewritten and the side panels are
+## rebuilt, so no line is left in the old language.
+func _retranslate() -> void:
+	if _title != null:
+		_title.text = Lang.t("HULL INTEGRITY")
+	if _tasks_head != null:
+		_tasks_head.text = Lang.t("TASKS")
+	if _tools_head != null:
+		_tools_head.text = Lang.t("INVENTORY")
+	if _hint != null:
+		_hint.text = tutorial_line()
+	_room_now = ""
+	_side_sig = "<none>"
+	_refresh()
 
 
 func _tutorial_tick(_delta: float) -> void:
@@ -759,6 +884,15 @@ func _pod_progress() -> int:
 	if pod == null:
 		return 0
 	return int(pod.get("progress"))
+
+
+## How many parts the pod takes in total, so the HUD can show how far the
+## build has come without a walk to the dock to read the hologram.
+func _pod_needed() -> int:
+	var pod := get_tree().get_first_node_in_group("escape_pod")
+	if pod == null:
+		return 0
+	return int(pod.get("parts_needed"))
 
 
 func _material_count(material: String) -> int:

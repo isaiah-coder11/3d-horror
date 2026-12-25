@@ -15,14 +15,17 @@ const HULL_SHADER: Shader = preload("res://hull_surface.gdshader")
 
 @export_group("Finish")
 @export var finish_surfaces := true
-@export var wall_tint := Color(0.19, 0.205, 0.245)
-@export var wall_lower_tint := Color(0.105, 0.115, 0.14)
-@export var ceiling_tint := Color(0.145, 0.155, 0.175)
-@export var deck_tint := Color(0.10, 0.105, 0.12)
-@export var trim_tint := Color(0.26, 0.28, 0.32)
-@export_range(0.0, 1.0) var grime := 0.55
-@export_range(0.0, 1.0) var wear := 0.65
-@export var panel_size := 2.1
+# Old ship paint: aged cream upper walls, a faded blue-green band along the
+# deck, warm grey decks and mustard-painted trim. Everything is a little
+# sun-stained, not clean grey steel any more.
+@export var wall_tint := Color(0.24, 0.21, 0.17)
+@export var wall_lower_tint := Color(0.115, 0.135, 0.125)
+@export var ceiling_tint := Color(0.20, 0.18, 0.15)
+@export var deck_tint := Color(0.135, 0.115, 0.095)
+@export var trim_tint := Color(0.42, 0.31, 0.13)
+@export_range(0.0, 1.0) var grime := 0.6
+@export_range(0.0, 1.0) var wear := 0.72
+@export var panel_size := 2.4
 @export var frame_size := 6.4
 
 
@@ -38,13 +41,13 @@ func _ready() -> void:
 		return
 
 	var wall := _surface(wall_tint, wall_lower_tint, 0.58, 0.52, panel_size,
-			frame_size, 1.0, 0.85, 1.05, 0.0)
+			frame_size, 1.0, 0.85, 1.05, 0.0, 0.28)
 	var ceiling := _surface(ceiling_tint, ceiling_tint, 0.5, 0.62, panel_size * 1.2,
-			frame_size * 1.3, 0.9, 0.45, -10.0, 0.0)
+			frame_size * 1.3, 0.9, 0.45, -10.0, 0.0, 0.04)
 	var deck := _surface(deck_tint, deck_tint, 0.45, 0.78, 1.75, 7.0,
-			0.0, 0.6, -10.0, 0.0)
+			0.0, 0.6, -10.0, 0.0, 0.65)
 	var trim := _surface(trim_tint, trim_tint, 0.3, 0.36, 1.4, 5.0,
-			0.7, 0.5, -10.0, 1.0)
+			0.7, 0.5, -10.0, 1.0, 0.12)
 
 	var dressed := 0
 	for child in (ship as Node3D).get_children():
@@ -76,7 +79,7 @@ func _ready() -> void:
 
 func _surface(top: Color, low: Color, metalness: float, grain: float,
 		panel: float, frame: float, seams: float, rivets: float,
-		lower_line: float, painted: float) -> ShaderMaterial:
+		lower_line: float, painted: float, wet := 0.0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = HULL_SHADER
 	mat.set_shader_parameter("upper_tint", top)
@@ -90,8 +93,10 @@ func _surface(top: Color, low: Color, metalness: float, grain: float,
 	mat.set_shader_parameter("frame_size", frame)
 	mat.set_shader_parameter("seam_width", 0.014)
 	mat.set_shader_parameter("seam_strength", seams)
-	mat.set_shader_parameter("rivet_spacing", 0.34)
+	mat.set_shader_parameter("rivet_spacing", 0.38)
+	mat.set_shader_parameter("rivet_size", 0.028)
 	mat.set_shader_parameter("rivet_strength", rivets)
 	mat.set_shader_parameter("grime_strength", grime)
 	mat.set_shader_parameter("wear_strength", wear)
+	mat.set_shader_parameter("wetness", wet)
 	return mat

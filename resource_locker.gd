@@ -4,7 +4,8 @@ extends Node3D
 ## on the shelves are visible for a moment before it shuts again.
 ##
 ## The cupboard supplies the jobs, not the pod: only finished work makes a pod
-## part. `day_manager` refills every locker through `restock()`.
+## part. `day_manager` refills every locker through `restock(count)`, with how
+## much stock the day's dwindling supply leaves for this unit.
 ##
 ## The sizes live in the constants below and the node's origin is the middle of
 ## the footprint on the deck, door facing local +Z. Colours, stock and the door
@@ -22,6 +23,7 @@ const DOOR_W := 0.76
 const DOOR_H := 1.62
 const DOOR_T := 0.035
 const DOOR_SLIDE := 0.70     # metres the door runs sideways on its track
+const SOLID_PAD := 0.06      # how far the solid box stands off the front for the door
 const GRAB_TIME := 0.40      # how long the stock takes to be pulled out
 
 @export_group("Stock")
@@ -71,10 +73,12 @@ var _grab_tween: Tween = null
 func _ready() -> void:
 	add_to_group("interactable")
 	add_to_group("locker")
+	Lang.changed.connect(_refresh)
 	left = amount
 	_build_materials()
 	_build_carcass()
 	_build_door()
+	_build_collision()
 	_build_contents()
 	_build_label()
 	_refresh()
@@ -96,7 +100,7 @@ func _build_materials() -> void:
 	_shell_panel.set_shader_parameter("lower_fade", 1.0)
 	_trim = _metal(trim_color, 0.40, 0.62, 0.34, 0.65, 0.45, 1.0)
 	_interior = _metal(interior_color, 0.42, 0.70, 0.5, 0.18, 0.0, 0.0)
-	_steel = _metal(Color(0.42, 0.44, 0.47), 0.90, 0.32, 0.25, 0.25, 0.2, 0.0)
+	_steel = _metal(Color(0.40, 0.38, 0.33), 0.90, 0.32, 0.25, 0.25, 0.2, 0.0)
 	_copper = _metal(Color(0.33, 0.19, 0.10), 0.85, 0.40, 0.6, 0.0, 0.0, 0.0)
 	_cloth = _metal(Color(0.105, 0.10, 0.085), 0.04, 0.95, 0.30, 0.0, 0.0, 1.0)
 
@@ -115,6 +119,8 @@ func _build_materials() -> void:
 			stock_glow = Color(1.0, 0.72, 0.32)
 		"Wire Spool":
 			stock_glow = Color(0.85, 0.60, 0.32)
+		"Battery Pack":
+			stock_glow = Color(0.62, 0.92, 0.38)
 	_glow_mat = _emissive(stock_glow.darkened(0.55), stock_glow, 1.4)
 
 
@@ -165,7 +171,7 @@ func _build_carcass() -> void:
 	_light = OmniLight3D.new()
 	_light.name = "LockerLight"
 	_light.light_color = Color(1.0, 0.6, 0.2)
-	_light.light_energy = 0.09
+	_light.light_energy = 0.07
 	_light.omni_range = 2.8
 	_light.position = Vector3(0.0, 1.5, 0.36)
 	add_child(_light)
@@ -213,6 +219,23 @@ func _build_door() -> void:
 	_door.add_child(code)
 
 
+## The cabinet is solid. The box is measured from the same constants the mesh
+## is built from — carcass, cap and the door slab on its front — so the locker
+## and its collision can never drift apart.
+func _build_collision() -> void:
+	var height := HEIGHT + 0.04
+	var body := StaticBody3D.new()
+	body.name = "Solid"
+	var collider := CollisionShape3D.new()
+	collider.name = "Shape"
+	var box := BoxShape3D.new()
+	box.size = Vector3(WIDTH, height, DEPTH + SOLID_PAD)
+	collider.shape = box
+	collider.position = Vector3(0.0, height * 0.5, SOLID_PAD * 0.5)
+	body.add_child(collider)
+	add_child(body)
+
+
 func _build_contents() -> void:
 	# Everything the cupboard holds: hidden once it has been emptied.
 	_contents = Node3D.new()
@@ -245,6 +268,8 @@ func _build_contents() -> void:
 			_stock_cell()
 		"Sealant Foam":
 			_stock_foam()
+		"Battery Pack":
+			_stock_battery()
 		_:
 			_stock_plates()
 
@@ -282,6 +307,17 @@ func _stock_foam() -> void:
 	_cyl(_stock, 0.013, 0.09, Vector3(-0.02, 1.415, -0.05), _steel, "FoamNozzle")
 
 
+func _stock_battery() -> void:
+	# Two cells clamped in a tray: a spare for the suit lamp.
+	_box(_stock, Vector3(0.20, 0.09, 0.14), Vector3(0.0, 1.095, -0.02), _trim, "BatteryTray")
+	for i in 2:
+		_cyl(_stock, 0.042, 0.16,
+			Vector3(-0.048 + float(i) * 0.096, 1.215, -0.02), _glow_mat, "BatteryCell%d" % i)
+		_cyl(_stock, 0.014, 0.03,
+			Vector3(-0.048 + float(i) * 0.096, 1.31, -0.02), _steel, "BatteryCap%d" % i)
+	_box(_stock, Vector3(0.21, 0.022, 0.11), Vector3(0.0, 1.17, -0.02), _steel, "BatteryStrap")
+
+
 func _build_label() -> void:
 	_label = Label3D.new()
 	_label.name = "LockerLabel"
@@ -315,9 +351,10 @@ func interact() -> void:
 
 
 ## The ship's fabricator refills every cupboard when the day turns over, so
-## the jobs can be paid for again tomorrow.
-func restock() -> void:
-	left = amount
+## the jobs can be paid for again tomorrow. `count` is how many units the day
+## deals this locker; a negative count keeps the authored `amount`.
+func restock(count: int = -1) -> void:
+	left = amount if count < 0 else count
 	_refresh()
 	_shut_door()
 	_set_contents()
@@ -326,7 +363,7 @@ func restock() -> void:
 func display_prompt() -> String:
 	if left <= 0:
 		return ""
-	return "[E]  Open locker — %s  (%d left)      %s" % [resource_name, left, room]
+	return Lang.t("[E]  Open locker — %s  (%d left)      %s") % [Lang.t(resource_name), left, Lang.t(room)]
 
 
 func _cycle_door() -> void:
@@ -342,7 +379,7 @@ func _cycle_door() -> void:
 	# interior comes up to light.
 	_open_tween = create_tween()
 	_open_tween.tween_property(_door, "position:z", _door_z + 0.02, 0.07)
-	_open_tween.parallel().tween_property(_inner_light, "light_energy", 1.2, 0.30)
+	_open_tween.parallel().tween_property(_inner_light, "light_energy", 1.0, 0.30)
 	_open_tween.parallel().tween_property(_strip_mat, "emission_energy_multiplier", 3.4, 0.30)
 	_open_tween.tween_property(_door, "position:x", -DOOR_SLIDE, open_time) \
 		.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
@@ -425,15 +462,15 @@ func _hide_stock() -> void:
 
 func _refresh() -> void:
 	if left > 0:
-		_label.text = "%s  x%d" % [resource_name, left]
+		_label.text = Lang.t("%s  x%d") % [Lang.t(resource_name), left]
 		_label.modulate = Color(1.0, 0.75, 0.35)
 		_lamp_mat.albedo_color = Color(0.35, 0.22, 0.06)
 		_lamp_mat.emission = Color(1.0, 0.62, 0.22)
 		_lamp_mat.emission_energy_multiplier = 2.2
-		_light.light_energy = 0.09
+		_light.light_energy = 0.07
 		_light.light_color = Color(1.0, 0.6, 0.2)
 	else:
-		_label.text = "%s — empty" % resource_name
+		_label.text = Lang.t("%s — empty") % Lang.t(resource_name)
 		_label.modulate = Color(0.5, 0.5, 0.52)
 		_lamp_mat.albedo_color = Color(0.18, 0.06, 0.05)
 		_lamp_mat.emission = Color(0.7, 0.09, 0.06)

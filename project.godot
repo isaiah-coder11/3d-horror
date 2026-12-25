@@ -10,10 +10,15 @@ config_version=5
 
 [application]
 
-config/name="3DHorror"
+config/name="DEAD SHIFT"
 run/main_scene="uid://cler5sfi7305n"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Lang="*res://lang.gd"
+Silence="*res://silence.gd"
 
 [display]
 

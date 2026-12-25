@@ -35,7 +35,7 @@ func _ready() -> void:
 	_hot.albedo_color = Color(0.9, 0.45, 0.1)
 	_hot.emission_enabled = true
 	_hot.emission = Color(1.0, 0.42, 0.08)
-	_hot.emission_energy_multiplier = 2.6
+	_hot.emission_energy_multiplier = 1.8
 	_hot.roughness = 0.45
 	_hazard = ShaderMaterial.new()
 	_hazard.shader = HAZARD

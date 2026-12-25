@@ -1,11 +1,16 @@
 extends CharacterBody3D
 ## Heavy suit walk. The suit stays planted on the deck — no jumping — while the
 ## view itself is never steady (see view_shake.gd).
-## WASD = walk, Shift = sprint, Mouse = look, F = suit lamp, Esc = free cursor.
+## WASD = walk, Shift = sprint, Mouse = look, F = suit lamp, B = fit a Battery
+## Pack, Esc = free cursor.
 ##
 ## The suit also carries the two numbers the rest of the ship reads from it:
 ## `lamp_charge`, so the beam can be rationed, and `noise`, how far its boots
 ## carry — the thing in the walls listens for the second one.
+
+## The material the suit lamp runs on. The hull breach takes the same pack as a
+## sealant, so every cell fitted is one the hull does not get.
+const BATTERY_PACK := "Battery Pack"
 
 @export var gravity := 12.0               # real-ish gravity: the suit has weight
 @export var max_speed := 3.6
@@ -24,10 +29,10 @@ extends CharacterBody3D
 ## covers a detour with room to spare and still runs dry if the beam is left
 ## burning through a long night of searching the deck.
 @export var lamp_seconds := 160.0
-## How long the cell takes to fill again with the beam off. A night is three
-## minutes and the cell is a night's worth, so this has to be short enough that
-## walking dark for a stretch actually buys back beam.
-@export var lamp_rest_seconds := 165.0
+## What one Battery Pack puts back in the cell, in percent. A pack holds a whole
+## cell, so fitting one into a cell that is already full is refused and the pack
+## stays in the kit.
+@export var battery_charge := 100.0
 
 @onready var _rig: Node3D = $ViewRig
 @onready var _view: Camera3D = $ViewRig/Camera3D
@@ -63,6 +68,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and (event as InputEventKey).physical_keycode == KEY_F:
 		toggle_lamp()
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and (event as InputEventKey).physical_keycode == KEY_B:
+		fit_battery()
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -86,7 +94,13 @@ func _physics_process(delta: float) -> void:
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
 
-	var desired := Basis(Vector3.UP, rotation.y) * direction * max_speed
+	# The engine reads `velocity` along the world axes, while `rotation.y` is only
+	# the suit's own turn inside the ship — and the ship swings slowly under it.
+	# Aiming the walk with the local turn therefore pushed the suit to one side
+	# of the visor by however far the ship had rolled so far. The heading comes
+	# from the suit's place in the world, so forward always means forward.
+	var heading := global_rotation.y
+	var desired := Basis(Vector3.UP, heading) * direction * max_speed
 	if Input.is_physical_key_pressed(KEY_SHIFT):
 		desired *= sprint_scale
 
@@ -112,17 +126,26 @@ func _physics_process(delta: float) -> void:
 		_respawn()
 
 
-## The lamp is a cell, not a switch left on: it burns while it is lit and
-## trickles back only in the dark, so a lit hallway costs light later.
+## The lamp is a cell, not a switch left on: it only burns. Nothing fills it
+## again by itself — a Battery Pack, fitted with `fit_battery`, is the only way
+## back to a lit beam.
 func _tick_lamp(delta: float) -> void:
-	if lamp_on:
-		lamp_charge = maxf(0.0, lamp_charge - 100.0 / maxf(lamp_seconds, 1.0) * delta)
-		if lamp_charge <= 0.0:
-			lamp_on = false
-		# Lit is lit: the cell only fills again with the beam off, or the drain
-		# and the trickle cancel out and the lamp never really runs down.
+	if not lamp_on:
 		return
-	lamp_charge = minf(100.0, lamp_charge + 100.0 / maxf(lamp_rest_seconds, 1.0) * delta)
+	lamp_charge = maxf(0.0, lamp_charge - 100.0 / maxf(lamp_seconds, 1.0) * delta)
+	if lamp_charge <= 0.0:
+		lamp_on = false
+
+
+## Fit one Battery Pack: the cell fills and the beam comes back on. A pack is a
+## whole cell, so a cell that is already full keeps the pack. The hull breach
+## takes the same pack as a sealant, so this spends a repair as well.
+func fit_battery() -> bool:
+	if lamp_charge >= 100.0 or not take_material(BATTERY_PACK, 1):
+		return false
+	lamp_charge = minf(100.0, lamp_charge + battery_charge)
+	lamp_on = true
+	return true
 
 
 func toggle_lamp() -> void:

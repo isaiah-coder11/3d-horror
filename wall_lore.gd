@@ -17,6 +17,11 @@ extends Node3D
 ## 0.08 leaves the letters caught inside the wall's ribs.
 @export var proud := 0.10
 
+## The labels and the lines they carry, so the writing can be repainted when the
+## language is switched after the deck has already been built.
+var _labels: Array[Label3D] = []
+var _lines: Array[String] = []
+
 ## How each kind of writing looks: paint colour, letter height in metres, and
 ## how far the hand-written ones drift off level.
 const PAINT := {
@@ -55,11 +60,11 @@ const WRITING := [
 	# ESCAPE DOCK — the only way off, ninety-six parts away.
 	{
 		"paint": "stencil", "at": Vector3(17.0, 2.40, 8.0), "yaw": 180.0,
-		"text": "ESCAPE POD ASSEMBLY\n96 PARTS · 8 A NIGHT",
+		"text": "ESCAPE POD ASSEMBLY\n96 PARTS · 12 A NIGHT",
 	},
 	{
 		"paint": "scrawl", "at": Vector3(14.0, 1.85, -3.2), "yaw": 90.0,
-		"text": "EIGHT A NIGHT. DO THE MATHS.\nEIGHT A NIGHT.",
+		"text": "TWELVE A NIGHT. DO THE MATHS.\nTWELVE A NIGHT.",
 	},
 	{
 		"paint": "blood", "at": Vector3(32.0, 2.10, -2.0), "yaw": -90.0,
@@ -85,6 +90,20 @@ const WRITING := [
 		"paint": "scrawl", "at": Vector3(8.0, 2.00, -22.6), "yaw": -90.0,
 		"text": "THE STARS ARE WRONG.\nI PLOTTED THE SAME STAR TWICE.",
 	},
+
+	# CREW CABINS — what the crew wrote where nobody else would read it.
+	{
+		"paint": "scrawl", "at": Vector3(-5.7, 1.92, 4.8), "yaw": 0.0,
+		"text": "SHE SETS SIX.\nTHERE ARE FIVE OF US.",
+	},
+	{
+		"paint": "scrawl", "at": Vector3(-5.75, 1.92, 12.8), "yaw": 0.0,
+		"text": "IT WEARS MY FACE\nWHEN I SLEEP.",
+	},
+	{
+		"paint": "blood", "at": Vector3(7.85, 1.90, 17.2), "yaw": 180.0,
+		"text": "IT KNOCKS WITH MY HAND.",
+	},
 ]
 
 
@@ -96,7 +115,14 @@ func _ready() -> void:
 	rng.seed = 4021
 	for i in WRITING.size():
 		_lay(WRITING[i], i, rng)
+	Lang.changed.connect(_repaint)
 	print("wall_lore: %d writings on the bulkheads" % WRITING.size())
+
+
+func _repaint() -> void:
+	for i in _labels.size():
+		if is_instance_valid(_labels[i]):
+			_labels[i].text = Lang.t(_lines[i])
 
 
 func _lay(entry: Dictionary, index: int, rng: RandomNumberGenerator) -> void:
@@ -106,7 +132,7 @@ func _lay(entry: Dictionary, index: int, rng: RandomNumberGenerator) -> void:
 
 	var label := Label3D.new()
 	label.name = "WallWriting_%02d" % (index + 1)
-	label.text = str(entry["text"])
+	label.text = Lang.t(str(entry["text"]))
 	label.font_size = int(base)
 	# The letters are sized in metres rather than points, so a stencil reads at
 	# corridor distance and a scrawl only up close.
@@ -123,3 +149,5 @@ func _lay(entry: Dictionary, index: int, rng: RandomNumberGenerator) -> void:
 	var tilt := float(spec["tilt"])
 	label.rotation_degrees = Vector3(0.0, yaw, rng.randf_range(-tilt, tilt))
 	add_child(label)
+	_labels.append(label)
+	_lines.append(str(entry["text"]))

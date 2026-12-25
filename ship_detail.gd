@@ -42,11 +42,11 @@ const HAZARD_SHADER: Shader = preload("res://hazard_stripes.gdshader")
 @export var clamp_spacing := 1.9        # trunking clamps (m)
 @export var box_spacing := 3.6          # junction box spacing (m)
 
-const MAT_FRAME := Color(0.25, 0.27, 0.31)
-const MAT_PLATE := Color(0.14, 0.15, 0.18)
-const MAT_DOOR := Color(0.30, 0.32, 0.36)
-const MAT_RUN := Color(0.11, 0.115, 0.13)
-const MAT_BOX := Color(0.33, 0.35, 0.39)
+const MAT_FRAME := Color(0.27, 0.24, 0.20)
+const MAT_PLATE := Color(0.15, 0.135, 0.115)
+const MAT_DOOR := Color(0.33, 0.27, 0.18)
+const MAT_RUN := Color(0.13, 0.115, 0.10)
+const MAT_BOX := Color(0.35, 0.31, 0.25)
 
 ## Doorways: axis = which way the wall faces, at = wall coordinate on that
 ## axis, center = position along the other axis, width/bottom/top = the hole.
@@ -60,6 +60,11 @@ const DOORS := [
 	{"axis": "x", "at": 32.20, "center": 2.50, "width": 3.00, "bottom": 3.20, "top": 5.20},
 	{"axis": "z", "at": 19.80, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "REACTOR"},
 	{"axis": "z", "at": -20.00, "center": 0.00, "width": 3.00, "bottom": 0.00, "top": 2.80, "sign": "COCKPIT"},
+	# Crew cabins: narrow hatches off the spine, two on the west side and one
+	# on the east, south of the two work halls.
+	{"axis": "x", "at": -4.20, "center": 7.00, "width": 1.80, "bottom": 0.00, "top": 2.20, "sign": "CABIN 1"},
+	{"axis": "x", "at": -4.20, "center": 14.80, "width": 1.80, "bottom": 0.00, "top": 2.20, "sign": "CABIN 2"},
+	{"axis": "x", "at": 4.20, "center": 15.00, "width": 1.80, "bottom": 0.00, "top": 2.20, "sign": "CABIN 3"},
 ]
 
 var _frame_mat: ShaderMaterial
@@ -427,13 +432,15 @@ func _room_sign(spec: Dictionary) -> void:
 		pos = Vector3(center, y, face + side * proud)
 		size = Vector3(2.30, 0.46, 0.06)
 
-	var tag := "%s%d" % [axis, int(round(at * 10.0))]
+	# The tag names the spot along the wall too, so several signs on one
+	# bulkhead (the spine has four) do not share a node name.
+	var tag := "%s%d_%d" % [axis, int(round(at * 10.0)), int(round(center * 10.0))]
 
 	var plate := MeshInstance3D.new()
 	plate.name = "RoomSign_%s" % tag
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	mesh.material = _metal(Color(0.09, 0.10, 0.12), 0.45, 0.55)
+	mesh.material = _metal(Color(0.10, 0.085, 0.07), 0.45, 0.55)
 	plate.mesh = mesh
 	plate.position = pos
 	add_child(plate)

@@ -9,6 +9,9 @@ extends AudioStreamPlayer3D
 @export var db := -8.0
 @export var min_gap := 0.0
 @export var max_gap := 0.0
+## Pitch the sample plays at. Below 1.0 slows it down and deepens it, so one
+## sample can sound different in a small room than in a hall.
+@export var pitch := 1.0
 
 @export_group("Variation")
 ## Fraction of pitch to drift either way: 0.04 is +/- 4%.
@@ -25,6 +28,7 @@ var _home := Vector3.ZERO
 func _ready() -> void:
 	_home = position
 	volume_db = db
+	pitch_scale = pitch
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return
 	var stream_res: Resource = load(path)
@@ -53,7 +57,7 @@ func _set_wav_loop(wav: AudioStreamWAV, should_loop: bool) -> void:
 
 ## Plays the sample with this repeat's own pitch, level and placement.
 func _start() -> void:
-	pitch_scale = randf_range(1.0 - vary_pitch, 1.0 + vary_pitch)
+	pitch_scale = pitch * randf_range(1.0 - vary_pitch, 1.0 + vary_pitch)
 	volume_db = db + randf_range(-vary_db, vary_db)
 	# Emitters that sit at the listener (the suit sounds) stay put, otherwise
 	# they would drift off the head and pan oddly.

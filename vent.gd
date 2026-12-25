@@ -5,7 +5,7 @@ extends Node3D
 @export var trigger_radius := 4.5
 @export var hold_time := 1.0
 @export var cooldown := 6.0
-@export var glow_energy := 0.5
+@export var glow_energy := 0.38
 
 var _eye_meshes: Array[MeshInstance3D] = []
 var _light: OmniLight3D

@@ -5,20 +5,23 @@ only suit on the deck. You work the shift, keep the hull whole, and build an
 escape pod out of what the ship still has. Something else is on the deck with
 you, and it lives in the walls.
 
-Built with Godot 4.7 (Forward+), about thirty scripts and eight shaders.
+Built with Godot 4.7 (Forward+), almost forty scripts and eight shaders.
 
 ## The experience
 
-You start with a lamp, a job list and three minutes. The deck is old: paint
+You start with a lamp, a job list and a long first shift of four and a half
+minutes. The deck is old: paint
 coming off the ribs, cargo clamps, a reactor that hums, a window with a black
 hole on the far side of it. The ship turns slowly, so the stars move past the
 glass even when you stand still.
 
-Nothing in the ship strobes or screams. The fear comes from three things:
+The ship almost never screams: one cabin in each run keeps a single scream for
+the moment the suit walks out of it. The fear comes from three things:
 
-- **The light is a limited thing.** The lamp runs off a cell. Every stretch you
-  walk lit is a stretch you cannot walk lit later, and the dark is where the
-  ship lets things be seen.
+- **The light is a limited thing.** The lamp runs off a cell, and only a
+  Battery Pack fills that cell again. Every stretch you walk lit is a stretch
+  you cannot walk lit later, and the dark is where the ship lets things be
+  seen.
 - **The ship is never quite empty.** A vent opens two eyes as you pass. A shape
   stands at the side of your visor for one heartbeat. Something is out on the
   hull, on the far side of the glass.
@@ -30,25 +33,57 @@ spine, and your own boots are the loudest thing on the deck.
 
 ## How a shift works
 
-A shift is three minutes of ship time.
+A shift is three minutes of ship time. The first shift is longer: it lasts four
+and a half minutes, because it carries the manual and the hints.
+
+Each job in the list names the room to walk to (`JOB IN COCKPIT`). The work
+station in that room has a marker that floats over it and faces the suit, so it
+is found by sight even in the dark. The marker gives the room, the job, and the
+material the job needs, with a live count of how many the suit is carrying:
+`NEEDS  3 x Hull Plate  (you have 1)`.
 
 1. The HUD gives you four jobs, one in each work room.
 2. Walk to the wall locker in that room and press `E` to pull the material the
    job needs. A job takes three units.
 3. Carry it to the work station in the same room and press `E`. The port
    swallows the parts and the job is done.
-4. A finished job leaves two escape-pod parts and a tool in your hands. The tool
+4. A finished job leaves three escape-pod parts and a tool in your hands. The tool
    stays with the suit for the rest of the run.
-5. Load the pod parts at the **ESCAPE POD** in the dock. The pod is a blue
-   hologram, and every part you load turns one section of it solid.
+5. Clearing all four jobs in one shift adds one **Pod Pack** to your kit. It is
+   worth 12 parts at the pod.
+6. Load them at the **ESCAPE POD** in the dock. The pod is a blue hologram, and
+   every part you load turns one section of it solid.
 
-The pod needs **96 parts**. A clean shift is worth 8, so a perfect run is twelve
-shifts.
+The pod needs **96 parts**. There are two ways to fill it, and the suit chooses:
 
-When the shift ends, the hull loses 10 points for every job you left undone. At
+- **Do the jobs.** Each job gives 3 pod parts, and all four in a shift give one
+  Pod Pack worth 12. A clean shift is worth 24, so a perfect run is four shifts.
+- **Feed it the ship's stock.** Pressing `E` at the pod loads everything the suit
+  carries: pod parts, Pod Packs, and any materials pulled from the lockers (1
+  part per unit). Scavenging every locker in a shift fills the pod in about six
+  shifts. The two ways can be mixed freely.
+
+When the last part goes in, the shift clock stops and the last choice begins.
+Press `E` at the pod to climb in, or stay out and get behind the pod. You have
+a few seconds to decide. Walking away from the pod, or stepping behind it,
+starts the thing coming for it.
+
+When the shift ends, the hull loses 10 points if any job is left undone. At
 zero hull the run is over.
 
-The first shift holds your hand with a few hints that stay up until you have
+The lockers refill every shift, but with less each time. The job lockers always
+hold exactly the three units their job spends. The spare stock in the other
+lockers runs: six units on shifts 1 and 2, five on 3 and 4, three on 5 and 6,
+one on 7 and 8, and from shift 9 nothing past the job stock. Spare stock is
+either spent on a hull breach or fed straight into the pod. Late in a run a
+hull breach has to be paid for with a job's own parts, and the lamp has nothing
+to run on but the cell it already holds.
+
+The first shift opens on the shift manual: the controls, the four steps of the
+noise scale the thing in the walls listens to, and the hull rule. The deck is
+held still while it is open. The manual is also where the language is chosen —
+English or Spanish — and every line on the deck follows that choice. After it,
+the first shift holds your hand with a few hints that stay up until you have
 really done the thing they ask. After that, the deck is yours.
 
 ## Controls
@@ -59,6 +94,7 @@ really done the thing they ask. After that, the deck is yours.
 | `Shift` | Run. The thing in the walls hears the boots |
 | Mouse | Look |
 | `F` | Suit lamp on and off |
+| `B` | Fit a Battery Pack and fill the suit lamp |
 | `E` | Use a locker, a work station, the pod, or a breach. Mash it to break a hold |
 | `Esc` | Free the cursor |
 | `R` | Start the run again, after the card comes up |
@@ -66,16 +102,35 @@ really done the thing they ask. After that, the deck is yours.
 ## The suit lamp
 
 The lamp is a cell, not a switch. It holds about 160 seconds of light, and it
-fills again only while it is off, at about the same rate. A lit hallway costs
-light later.
+does not recharge on its own. The only thing that fills it again is a Battery
+Pack: press `B` with a pack in your kit and the cell goes back to full and the
+beam comes on.
+
+A Battery Pack is also on the breach's list of sealants. Every pack fitted to
+the lamp is one the hull does not get.
+
+The lamp is not topped up between shifts. The cell carries over whatever the
+last shift left in it.
 
 The beam is weak on purpose. It picks out the deck a few metres ahead and leaves
 the rest of the corridor to the room lamps. What it does not reach is where the
-ship keeps its shapes. As the cell runs down the beam dims and stutters, so the
-dark arrives before the light does.
+ship keeps its shapes. As the cell runs down the beam dims and stutters hard, so
+the dark arrives before the light does. When the cell is flat the bulb keeps a
+faint, fast-flickering ember: enough to see the deck close to the suit, never
+enough to light a room.
 
-With the lamp off, the ship is much more willing to let something be seen: the
-shapes come sooner, more often, and taller.
+With the lamp off, the room lamps and a low fill of ambient light keep the deck
+dimly visible, never pitch black. The ship is also much more willing to let
+something be seen: the shapes come sooner, more often, and taller.
+
+The deck carries wet patches that catch the lamps, and fine dust hangs in the
+air around the suit, so every beam has depth in it. The view runs through a worn
+visor: the rim bends the room by a hair and splits the colour there, grime sits
+on the inside of the glass, each slow breath fogs the lower corners, and now and
+then one band of the picture tears sideways for a blink while the colour drains.
+While the thing is out on the deck the breath quickens, the mist thickens and
+the colour fringe widens, then eases back when the deck is quiet again. The HUD
+sits above this finish and stays clean.
 
 ## The hull
 
@@ -84,8 +139,8 @@ Hull integrity is the number that decides how bad the night gets. It starts at
 
 From the third shift, the hull can tear open somewhere on the deck. The rent
 bleeds hull points every second it stays open. Stand at it with sealant and
-press `E` to weld it shut. Sealant Foam is the right answer; Hull Plate or a
-Bolt Pack will do in a pinch.
+press `E` to weld it shut. Sealant Foam is the right answer; Hull Plate, a
+Bolt Pack or a Battery Pack will do in a pinch.
 
 ## The thing in the walls
 
@@ -112,7 +167,10 @@ break the hold. That costs one unit of whatever you are carrying most of. With
 nothing left to spend, the hold is the end of the run.
 
 Every shift adds pressure, so the same hull reads lower each night. The thing
-gets bolder as the pod fills up, and the beats between scares get shorter.
+gets bolder as the pod fills up, and the beats between scares get shorter. On a
+clean eight-shift run it stays in the walls for the first two nights, shows
+itself from the third, chases in the sixth, and hunts outright on the last
+night.
 
 ## The quieter scares
 
@@ -126,15 +184,27 @@ Not everything that watches can hurt you. Some of it is only there to be seen:
 - **Something at the window**, standing on the far side of the glass against the
   stars, lit only by its own eyes. Sometimes it walks across the outside of the
   hull instead.
+- **One cabin is different.** Each run picks one of the three crew cabins at
+  random. The first time the suit steps out of that cabin, the thing is already
+  in the corridor in front of the visor: mouth wide, one scream, and the suit
+  cannot look away for a breath. Then it is gone. It cannot hurt you, and it
+  never happens again in that run.
 
 ## Endings
 
-The run ends in one of two ways, and both show a card until `R` is pressed.
+There is one way to win, and every ending shows a card until `R` is pressed.
 
-**The pod seals.** The last shot is out in space, four kilometres from the ship.
-There is nothing but stars. Then the suit turns its helmet, and the thing is
-standing right behind it, already looking back. It leans in. The card comes up
-on the far side of the blackout.
+**You climb into the pod.** If the suit presses `E` at the finished pod, the
+thing is already inside it. It comes out at your visor, wide mouthed, and the
+suit signal is lost.
+
+**You hide behind the pod (win).** If the suit stays out of the pod and stands
+in the pocket of deck behind it, the thing walks in from the dock door and
+never sees you. It climbs into the pod instead, and the pod leaves the ship with
+the thing aboard. The suit is still on the deck. Card: *IT LEFT IN THE POD*.
+
+**You stay anywhere else.** If the suit is not behind the pod when the thing
+reaches the hatch, it comes for you and eats you. Card: *SUIT SIGNAL LOST*.
 
 **The suit signal is lost.** The thing has you, and there is nothing left to
 tear loose.
@@ -142,8 +212,22 @@ tear loose.
 ## The ship and the setting
 
 Five rooms off a central spine: the cockpit, the bio plant, the dock, the
-reactor and the spine itself. The deck turns slowly under the stars, and a black
-hole is always out past the glass, its light bent over the top of the shadow.
+reactor and the spine itself. Three crew cabins open off the spine too, behind
+narrow hatches: beds dragged half off their frames, chairs on the floor, desks
+buried under loose pages, and one readable note on each desk. Each cabin carries
+its own trace of the crew: six plates set out on the deck in Cabin 1 for five
+people, a dark shape under the bed in Cabin 2 that breathes, and slow movement
+inside the walls of Cabin 3. The bulkheads of the cabins carry writing too. On
+the spine, a dragged blood streak runs from Cabin 1's hatch down the deck to the
+reactor hatch, with two handprints on the wall beside that hatch. The side
+strips of the spine hold what the crew left behind: stacked crates and a tipped
+trolley under the window, a gas cylinder rack with one cylinder on the floor, a
+suit slumped against the wall between the two cabins with its chest lamp still
+lit, the crew's footlockers, and plates and pages spilled from Cabin 1's hatch.
+Holding a note
+open makes the cabin lamp overhead sink and stutter. The deck turns slowly under
+the stars, and a black hole is always out past the glass, its light bent over
+the top of the shadow.
 
 Every room has its own voice: the cockpit is quiet and blue, the bio plant is
 green under grow lamps, the dock is cargo clamps and a half-built pod, and the
@@ -151,10 +235,11 @@ reactor hums and glows from a pit you can fall into.
 
 ## Story
 
-There is no cutscene. The ship tells you what happened through three nav logs in
-the cockpit and writing on the bulkheads: department stencils, maintenance
-reminders, and the last crew's warnings chalked over them. Every rule you learn
-lands in the side panel and stays there.
+There is no cutscene. The ship tells you what happened through the nav logs in
+the cockpit, the notes left on the desks in the crew cabins, and writing on the
+bulkheads: department stencils, maintenance reminders, and the last crew's
+warnings chalked over them. Every rule you learn lands in the side panel and
+stays there.
 
 The short version: the haulers towed a derelict in, and the derelict already had
 a crew. The manifest lists one pod kit and ninety-six parts. Nobody loads a pod
@@ -163,8 +248,25 @@ onto a ship that still flies.
 ## Sound
 
 The audio in `audio/` is generated placeholder sound, so the ship is not silent:
-drones, metal groans, knocks, drips, radio static and a vent scurry. It is safe
-to replace. See `audio/README.md` for the file list and what each emitter does.
+drones, metal groans, knocks, drips, radio static, a vent scurry and, now and
+then, a bird whistle. Each cabin
+has a quiet emitter of its own, pitched down low. It is safe to replace. See
+`audio/README.md` for the file list and what each emitter does.
+
+Now and then a soft, quiet bird whistle sounds somewhere off in the ship, a few
+metres from the suit and always from a new spot (`bird_whistle.gd`). The gaps
+between calls are long (45–110 s). It is the only living sound on the ship. The
+same whistle comes back badly warped and distorted the moment the thing jumps
+out at you: that broken call is the calling. It plays on the same frame as the
+scare (a pop or a peek, the cabin jumpscare, the pod jumpscare, the finale
+lunge), so the jumpscare has no fog wait in front of it. The distorted call
+never plays without the monster: the vent eyes on their own are silent. The
+clean whistle is harmless; the broken one means it is already there.
+
+Now and then the whole ship falls completely silent. A silence comes at a random
+moment and lasts a random length (2.5–9 s), then the sound comes back. No
+silence comes during the final escape pod choice, so the pod's sound cues always
+stay audible. See `silence.gd`.
 
 There are no alarm or siren loops on purpose. Red light on this ship means the
 thing is out, never that something is beeping.
@@ -174,14 +276,17 @@ thing is out, never that something is beeping.
 - **Engine:** Godot 4.7.2, Forward+ renderer, Jolt physics.
 - **Scene:** one main scene, `Godot_space.tscn`. The ship, the rooms, the props
   and the lights live in it.
-- **Scripts:** about thirty GDScript files. Separately: the suit (`player.gd`,
+- **Scripts:** almost forty GDScript files. Separately: the suit (`player.gd`,
   `flashlight.gd`, `view_shake.gd`), the shift (`day_manager.gd`, `task_point.gd`,
   `resource_locker.gd`, `escape_pod.gd`, `hull_breach.gd`), the monster
   (`monster_director.gd`, `monster_creature.gd`, `vent.gd`), the scares
-  (`passing_shadows.gd`, `window_scares.gd`), the ending (`space_ending.gd`) and
-  the world (`ship_rotation.gd`, `black_hole.gd`, `starfield.gd`, `space_bodies.gd`).
-- **Shaders:** seven, for the hull plating, hazard stripes, the planet, the sky,
-  the black hole disc, star glow and the vignette.
+  (`passing_shadows.gd`, `window_scares.gd`) and the world (`ship_rotation.gd`,
+  `black_hole.gd`, `starfield.gd`, `space_bodies.gd`).
+- **Shaders:** nine, for the hull plating, hazard stripes, the planet, the sky,
+  the black hole disc, star glow, the shadow figure and the old-screen finish
+  (`old_screen.gdshader`: warm faded colour, film grain, soft scanlines, the
+  vignette, visor lens curve and colour fringe, grime, breath mist and the rare
+  false-step tear).
 - **Props:** most of the small furniture — lockers, work stations, the pod, the
   breach, the vents — is built in code from simple meshes, so a unit can be
   retuned with exports instead of editing a model. Only the ship and the monster
