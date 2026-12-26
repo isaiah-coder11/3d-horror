@@ -4,8 +4,10 @@ extends Node
 ##
 ## The deck itself is dealt out each shift: a room's lamps can fail and leave it
 ## to the suit lamp, and from the third day the hull can be torn open somewhere
-## that bleeds integrity until it is welded. Rules of the ship, learned from the
-## logs and the writing on the walls, land in the side panel and stay there.
+## that bleeds integrity until it is welded. Faults also open on a timer: a wall
+## panel that has to be cranked shut before its countdown runs out, or the hull
+## pays. Rules of the ship, learned from the logs and the writing on the walls,
+## land in the side panel and stay there.
 ##
 ## Controls: stand next to a task marker and press E; F on the suit lamp.
 
@@ -48,9 +50,31 @@ const BREACH_SPOTS := {
 	"REACTOR": {"at": Vector3(9.94, 0.0, 28.0), "yaw": -90.0},
 }
 
+## Where a ship fault can open: the same kind of wall face as a breach, in the
+## room's own space. Each carries the panel's title, how long it stays open,
+## what the hull pays if nobody fixes it, how many lever pulls it takes, and
+## whether letting it run out also kills the room's lamps.
+const FAULT_SPOTS := {
+	"SPINE": {"at": Vector3(3.92, 0.0, 6.0), "yaw": -90.0, "title": "BREAKER TRIP",
+		"seconds": 30.0, "hull": 5, "cranks": 3, "blackout": true},
+	"COCKPIT": {"at": Vector3(7.92, 0.0, -24.0), "yaw": -90.0, "title": "SENSOR DRIFT",
+		"seconds": 34.0, "hull": 4, "cranks": 2, "blackout": false},
+	"BIO PLANT": {"at": Vector3(-19.25, 0.0, -6.92), "yaw": 0.0, "title": "O2 SCRUBBER STALL",
+		"seconds": 30.0, "hull": 5, "cranks": 3, "blackout": false},
+	"DOCK": {"at": Vector3(17.75, 0.0, -5.92), "yaw": 0.0, "title": "AIRLOCK SEAL FAULT",
+		"seconds": 28.0, "hull": 6, "cranks": 4, "blackout": false},
+	"REACTOR": {"at": Vector3(9.92, 0.0, 31.0), "yaw": -90.0, "title": "COOLANT LEAK",
+		"seconds": 26.0, "hull": 7, "cranks": 4, "blackout": false},
+}
+
 const BREACH := preload("res://hull_breach.gd")
+const FAULT := preload("res://ship_fault.gd")
 const BLACKOUT := 0.16          # what is left of a lamp's light when a room goes dark
 const BREACH_NIGHT_EVERY := 3   # from here on, every third night tears the hull
+const FAULT_FIRST := 38.0       # seconds into a shift before the first fault
+const FAULT_GAP_MIN := 34.0     # seconds between fault chances after it
+const FAULT_GAP_MAX := 58.0
+const FAULT_CHANCE := 0.7       # not every chance opens a fault
 
 ## Spare stock the fabricator puts back in the wall lockers, by the first day it
 ## applies. Job lockers always hold exactly the units their job spends; these
@@ -100,6 +124,9 @@ var _lamps: Dictionary = {}           # HUD room -> that room's deck lamps
 var _dark_room := ""
 var _breach: Node = null
 var _breach_bleed := 0.0
+var _fault: Node = null
+var _fault_timer := 0.0
+var _last_fault_room := ""
 var _pack_day := 0          # the last shift whose Pod Pack was handed over
 var halted := false   # the shift clock stops while a grab or a run end is on screen
 
@@ -117,6 +144,7 @@ func _ready() -> void:
 	_index_stock()
 	_index_lamps()
 	_provision_lockers()
+	_fault_timer = randf_range(FAULT_FIRST, FAULT_FIRST + 12.0)
 	_refresh()
 
 
@@ -137,6 +165,7 @@ func _process(delta: float) -> void:
 	_award_pod_pack()
 	_refresh()
 	_tick_breach(delta)
+	_tick_fault(delta)
 
 	# A shift can be clocked off early, but not while the suit is still holding
 	# what the pod takes: pod parts, or the Pod Pack a full shift of jobs leaves.
@@ -320,6 +349,11 @@ func _start_day() -> void:
 	# The suit lamp is not topped up between shifts: the cell keeps whatever the
 	# last shift left in it, and only a Battery Pack fills it again.
 	_dark_room = ""
+	# A fault left open when the night turns over closes with the shift.
+	if _fault != null and is_instance_valid(_fault):
+		_fault.queue_free()
+	_fault = null
+	_fault_timer = randf_range(FAULT_FIRST, FAULT_FIRST + 12.0)
 	_spawn_breach()
 
 	var notes: Array[String] = []
@@ -413,21 +447,32 @@ func _is_room_lamp(light_name: String) -> bool:
 func _dim_room(room: String) -> void:
 	for key in _lamps:
 		var dim: bool = String(key) == room
+		var scale := BLACKOUT if dim else 1.0
 		for light in _lamps[key]:
 			var lamp := light as OmniLight3D
 			if not is_instance_valid(lamp):
 				continue
 			if not lamp.has_meta("base_energy"):
 				lamp.set_meta("base_energy", lamp.light_energy)
-			lamp.light_energy = float(lamp.get_meta("base_energy")) * (BLACKOUT if dim else 1.0)
+			lamp.light_energy = float(lamp.get_meta("base_energy")) * scale
+			# A flicker lamp writes its own light_energy every frame from this
+			# property, so the property has to be pulled down too.
+			if lamp.get("base_energy") != null:
+				if not lamp.has_meta("flicker_base"):
+					lamp.set_meta("flicker_base", float(lamp.get("base_energy")))
+				lamp.set("base_energy", float(lamp.get_meta("flicker_base")) * scale)
 
 
 func _restore_lamps() -> void:
 	for key in _lamps:
 		for light in _lamps[key]:
 			var lamp := light as OmniLight3D
-			if is_instance_valid(lamp) and lamp.has_meta("base_energy"):
+			if not is_instance_valid(lamp):
+				continue
+			if lamp.has_meta("base_energy"):
 				lamp.light_energy = float(lamp.get_meta("base_energy"))
+			if lamp.has_meta("flicker_base"):
+				lamp.set("base_energy", float(lamp.get_meta("flicker_base")))
 
 
 ## Breach nights: a rent opens in one room's plate, and the deck loses air and
@@ -476,6 +521,97 @@ func _tick_breach(delta: float) -> void:
 		return
 	_breach_bleed -= float(points)
 	integrity = maxi(0, integrity - points)
+
+
+## Ship faults: one panel at a time opens on a timer, somewhere the suit can
+## walk to. The timer only runs while no fault is open, so the next one waits
+## its gap from the moment the last one closed.
+func _tick_fault(delta: float) -> void:
+	if _fault != null and is_instance_valid(_fault):
+		_fault.tick(delta)
+		return
+	_fault_timer -= delta
+	if _fault_timer > 0.0:
+		return
+	_fault_timer = randf_range(FAULT_GAP_MIN, FAULT_GAP_MAX)
+	if randf() > FAULT_CHANCE:
+		return
+	_spawn_fault()
+
+
+func _spawn_fault() -> void:
+	if _fault != null and is_instance_valid(_fault):
+		_fault.queue_free()
+	_fault = null
+
+	# Prefer a room whose lamps are still up, and never the last fault's room.
+	var rooms: Array = FAULT_SPOTS.keys()
+	var pool: Array = []
+	for room in rooms:
+		if String(room) != _last_fault_room and String(room) != _dark_room:
+			pool.append(room)
+	if pool.is_empty():
+		for room in rooms:
+			if String(room) != _last_fault_room:
+				pool.append(room)
+	if pool.is_empty():
+		pool = rooms
+	var room := String(pool[randi() % pool.size()])
+	var host := get_parent().get_node_or_null(String(ROOM_NODES.get(room, "")))
+	if host == null:
+		return
+
+	var spot: Dictionary = FAULT_SPOTS[room]
+	var fault := Node3D.new()
+	fault.name = "ShipFault"
+	fault.set_script(FAULT)
+	fault.set("room", room)
+	fault.set("fault_title", String(spot["title"]))
+	fault.set("seconds", float(spot["seconds"]))
+	fault.set("hull_penalty", int(spot["hull"]))
+	fault.set("cranks_needed", int(spot["cranks"]))
+	fault.set("blackout", bool(spot["blackout"]))
+	fault.position = spot["at"]
+	fault.rotation_degrees = Vector3(0, float(spot["yaw"]), 0)
+	host.add_child(fault)
+	_fault = fault
+	_last_fault_room = room
+	# A new panel has to answer E at once: the list of things the suit can use
+	# is collected once, so re-collect it here.
+	_spots = get_tree().get_nodes_in_group("interactable")
+	_show_banner(Lang.t("FAULT   —   %s in %s   —   repair it in %d s")
+		% [Lang.t(String(spot["title"])), Lang.t(room), int(spot["seconds"])],
+		Color(1.0, 0.66, 0.28))
+
+
+## Called by the fault itself when it closes, fixed or expired. Only the first
+## call counts, so a repair and a timeout can never pay twice.
+func _fault_done(fault: Node) -> void:
+	if fault != _fault:
+		return
+	_fault = null
+	_fault_timer = randf_range(FAULT_GAP_MIN, FAULT_GAP_MAX)
+	var room := str(fault.get("room"))
+	var title := Lang.t(str(fault.get("fault_title")))
+
+	if bool(fault.get("fixed")):
+		var reward := int(fault.get("reward_parts"))
+		var player := get_tree().get_first_node_in_group("player")
+		if player != null and reward > 0:
+			player.set("parts", int(player.get("parts")) + reward)
+		_show_banner(Lang.t("FAULT CLEARED   —   %s in %s   —   +%d pod parts")
+			% [title, Lang.t(room), reward], Color(0.6, 1.0, 0.7))
+	else:
+		var penalty := int(fault.get("hull_penalty"))
+		integrity = maxi(0, integrity - penalty)
+		var line := Lang.t("FAULT IGNORED   —   %s in %s   —   hull -%d") \
+			% [title, Lang.t(room), penalty]
+		if bool(fault.get("blackout")) and _lamps.has(room) and not _lamps[room].is_empty():
+			_dark_room = room
+			_dim_room(room)
+			line += "   ·   " + Lang.t("%s LAMPS FAILED") % Lang.t(room)
+		_show_banner(line, Color(1, 0.5, 0.4))
+	_refresh()
 
 
 # -------------------------------------------------------------- the rules
@@ -545,6 +681,11 @@ func _refresh_systems() -> void:
 		and not bool(_breach.get("sealed"))
 	if danger:
 		parts.append(Lang.t("HULL BREACH"))
+	if _fault != null and is_instance_valid(_fault):
+		danger = true
+		parts.append(Lang.t("FAULT %s  %s  %ds") % [
+			Lang.t(str(_fault.get("fault_title"))), Lang.t(str(_fault.get("room"))),
+			int(ceil(float(_fault.get("time_left"))))])
 	if not _dark_room.is_empty():
 		parts.append(Lang.t("%s LIGHTS OUT") % Lang.t(_dark_room))
 

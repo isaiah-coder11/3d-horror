@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://visor.gd" id="35_visor"]
 [ext_resource type="Script" path="res://cabin_scare.gd" id="36_cabin"]
 [ext_resource type="Script" path="res://bird_whistle.gd" id="37_bird"]
+[ext_resource type="Script" path="res://presence_sights.gd" id="38_sights"]
 
 [sub_resource type="ShaderMaterial" id="mat_sky_space"]
 shader = ExtResource("19_sky")
@@ -535,6 +536,9 @@ script = ExtResource("25_shadows")
 
 [node name="CabinScare" type="Node" parent="." unique_id=2140539362]
 script = ExtResource("36_cabin")
+
+[node name="PresenceSights" type="Node" parent="." unique_id=2140539365]
+script = ExtResource("38_sights")
 
 [node name="Ship" type="StaticBody3D" parent="." unique_id=1623391196]
 physics_material_override = SubResource("PhysicsMaterial_it7on")

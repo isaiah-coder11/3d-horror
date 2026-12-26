@@ -20,6 +20,8 @@ var _hull_head: Label
 var _hull_note: Label
 var _pod_head: Label
 var _pod_note: Label
+var _fault_head: Label
+var _fault_note: Label
 var _lamp_head: Label
 var _lamp_note: Label
 var _noise_rows: Array[Label] = []
@@ -83,13 +85,13 @@ func _build() -> void:
 	style.set_corner_radius_all(5)
 	style.content_margin_left = 26
 	style.content_margin_right = 26
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
 	_panel.add_theme_stylebox_override("panel", style)
 	centre.add_child(_panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	col.add_theme_constant_override("separation", 1)
 	_panel.add_child(col)
 
 	_game_title = _label("", 26, Color(0.92, 0.3, 0.24))
@@ -147,6 +149,15 @@ func _build() -> void:
 
 	col.add_child(_rule())
 
+	_fault_head = _label("", 15, Color(0.93, 0.71, 0.36))
+	col.add_child(_fault_head)
+
+	_fault_note = _label("", 13, Color(0.82, 0.88, 0.95))
+	_fault_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(_fault_note)
+
+	col.add_child(_rule())
+
 	_lamp_head = _label("", 15, Color(0.93, 0.71, 0.36))
 	col.add_child(_lamp_head)
 
@@ -190,7 +201,7 @@ func _rule() -> ColorRect:
 func _retranslate() -> void:
 	_game_title.text = Lang.t("DEAD SHIFT")
 	_title.text = Lang.t("SHIFT MANUAL")
-	_controls.text = Lang.t("MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod or a breach")
+	_controls.text = Lang.t("MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod, a breach or a fault")
 	_noise_head.text = Lang.t("NOISE")
 	_noise_note.text = Lang.t("The thing in the walls hears your boots, not your eyes. Walking is quiet. Running brings it sooner. The line under the clock shows how loud you are now.")
 	var words := ["QUIET", "FOOTSTEPS", "HEAVY", "RUNNING"]
@@ -202,6 +213,8 @@ func _retranslate() -> void:
 	_hull_note.text = Lang.t("Hull integrity starts at 100 and only goes down. Leave any job undone and the hull loses 10 at nightfall. At 0 the run is over. At 80 and above the thing stays in the walls and only shows itself. Below 80 it shows itself in the halls, then chases, then hunts. If it grabs you, mash E to break free: each break costs 1 material, and with nothing to give the run is over.")
 	_pod_head.text = Lang.t("POD")
 	_pod_note.text = Lang.t("Each finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack. Load them at the ESCAPE POD in the dock with E. When the pod is full the thing comes for it: climb in and it is already inside, so stay out and hide behind the pod. Anywhere else, it takes you.")
+	_fault_head.text = Lang.t("FAULTS")
+	_fault_note.text = Lang.t("Now and then a fault opens somewhere on the deck. Walk to its flashing panel and press E on it until it is fixed: the fix pays 2 pod parts. Leave it too long and the hull pays.")
 	_lamp_head.text = Lang.t("LAMP AND STOCK")
 	_lamp_note.text = Lang.t("The suit lamp burns its cell down and does not recharge on its own: press B to fit a Battery Pack and fill it. A Battery Pack also seals a hull breach, and the lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.")
 	_start.text = Lang.t("START SHIFT")

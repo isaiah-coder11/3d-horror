@@ -5,7 +5,7 @@ only suit on the deck. You work the shift, keep the hull whole, and build an
 escape pod out of what the ship still has. Something else is on the deck with
 you, and it lives in the walls.
 
-Built with Godot 4.7 (Forward+), almost forty scripts and eight shaders.
+Built with Godot 4.7 (Forward+), about forty scripts and nine shaders.
 
 ## The experience
 
@@ -79,6 +79,12 @@ either spent on a hull breach or fed straight into the pod. Late in a run a
 hull breach has to be paid for with a job's own parts, and the lamp has nothing
 to run on but the cell it already holds.
 
+Now and then a ship fault opens somewhere on the deck: a wall panel starts
+flashing amber, a banner names it, and the HUD counts it down. Walk to it and
+press `E` once for each pull its lever needs. Fixed in time, it pays 2 pod
+parts. Left until it runs out, the hull pays the penalty, and a breaker trip
+also kills that room's lamps for the rest of the shift.
+
 The first shift opens on the shift manual: the move keys and the use keys, the
 noise scale the thing in the walls listens to (walking is quiet, running brings
 it sooner), the hull rule with every tier and the grab, what a finished pod
@@ -101,7 +107,7 @@ the deck is yours.
 | Mouse | Look |
 | `F` | Suit lamp on and off |
 | `B` | Fit a Battery Pack and fill the suit lamp |
-| `E` | Use a locker, a work station, the pod, or a breach. Mash it to break a hold |
+| `E` | Use a locker, a work station, the pod, a breach or a fault. Mash it to break a hold |
 | `Esc` | Free the cursor |
 | `R` | Start the run again, after the card comes up |
 
@@ -137,6 +143,14 @@ then one band of the picture tears sideways for a blink while the colour drains.
 While the thing is out on the deck the breath quickens, the mist thickens and
 the colour fringe widens, then eases back when the deck is quiet again. The HUD
 sits above this finish and stays clean.
+
+When the thing is out on the deck, the ship itself can change with it. Each
+time it shows up, a few of these are rolled at random, and each one may not
+happen at all: a room's lamps wash red, another room's lamps cut out to a bare
+glow, the ambient light drops and turns a dim red-brown, the stars outside
+fade almost to black, or the dust in the air turns red and swells. The change
+fades in over half a second, holds while the thing is out, and eases back once
+the deck is quiet again.
 
 ## The hull
 
@@ -282,19 +296,19 @@ thing is out, never that something is beeping.
 - **Engine:** Godot 4.7.2, Forward+ renderer, Jolt physics.
 - **Scene:** one main scene, `Godot_space.tscn`. The ship, the rooms, the props
   and the lights live in it.
-- **Scripts:** almost forty GDScript files. Separately: the suit (`player.gd`,
+- **Scripts:** about forty GDScript files. Separately: the suit (`player.gd`,
   `flashlight.gd`, `view_shake.gd`), the shift (`day_manager.gd`, `task_point.gd`,
-  `resource_locker.gd`, `escape_pod.gd`, `hull_breach.gd`), the monster
-  (`monster_director.gd`, `monster_creature.gd`, `vent.gd`), the scares
-  (`passing_shadows.gd`, `window_scares.gd`) and the world (`ship_rotation.gd`,
-  `black_hole.gd`, `starfield.gd`, `space_bodies.gd`).
+  `resource_locker.gd`, `escape_pod.gd`, `hull_breach.gd`, `ship_fault.gd`), the
+  monster (`monster_director.gd`, `monster_creature.gd`, `vent.gd`), the scares
+  (`passing_shadows.gd`, `window_scares.gd`, `presence_sights.gd`) and the world
+  (`ship_rotation.gd`, `black_hole.gd`, `starfield.gd`, `space_bodies.gd`).
 - **Shaders:** nine, for the hull plating, hazard stripes, the planet, the sky,
   the black hole disc, star glow, the shadow figure and the old-screen finish
   (`old_screen.gdshader`: warm faded colour, film grain, soft scanlines, the
   vignette, visor lens curve and colour fringe, grime, breath mist and the rare
   false-step tear).
 - **Props:** most of the small furniture — lockers, work stations, the pod, the
-  breach, the vents — is built in code from simple meshes, so a unit can be
+  breach, the fault panels, the vents — is built in code from simple meshes, so a unit can be
   retuned with exports instead of editing a model. Only the ship and the monster
   are hand-placed in a scene file.
 - **Art:** the monster is a scene of primitives, placed node by node, so it can

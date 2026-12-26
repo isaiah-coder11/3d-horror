@@ -34,6 +34,7 @@ const TEXT := {
 	"HEAVY": "PESADO",
 	"RUNNING": "CORRIENDO",
 	"HULL BREACH": "ROTURA DEL CASCO",
+	"FAULT %s  %s  %ds": "FALLO %s  %s  %ds",
 	"%s LIGHTS OUT": "%s SIN LUCES",
 
 	# ------------------------------------------------------------ banners
@@ -45,6 +46,9 @@ const TEXT := {
 	"HULL BREACH IN %s": "ROTURA DEL CASCO EN %s",
 	"   —   the suit lamp is all that is left": "   —   solo queda la lámpara del traje",
 	"RULE LEARNED   —   %s": "REGLA APRENDIDA   —   %s",
+	"FAULT   —   %s in %s   —   repair it in %d s": "FALLO   —   %s en %s   —   repáralo en %d s",
+	"FAULT CLEARED   —   %s in %s   —   +%d pod parts": "FALLO RESUELTO   —   %s en %s   —   +%d piezas de cápsula",
+	"FAULT IGNORED   —   %s in %s   —   hull -%d": "FALLO IGNORADO   —   %s en %s   —   casco -%d",
 
 	# ------------------------------------------------------------ tutorial
 	"W A S D  to walk   ·   mouse to look   ·   SHIFT to run\nRunning is loud: the thing in the walls hears your boots and comes sooner. Walk to stay quiet.":
@@ -126,6 +130,18 @@ const TEXT := {
 	"HIDDEN BEHIND THE POD     —     STAY STILL": "OCULTO TRAS LA CÁPSULA     —     NO TE MUEVAS",
 	"IT LEFT IN THE POD": "SE MARCHÓ EN LA CÁPSULA",
 
+	# ---------------------------------------------------------- ship faults
+	"FAULT IN %s": "FALLO EN %s",
+	"[E]  Repair %s  —  %d of %d      %s": "[E]  Reparar %s  —  %d de %d      %s",
+	"REPAIR  [E]  %d/%d   ·   %ds": "REPARAR  [E]  %d/%d   ·   %ds",
+	"FAULT FIXED": "FALLO RESUELTO",
+	"FAULT EXPIRED": "FALLO CADUCADO",
+	"BREAKER TRIP": "SALTO DE DISYUNTOR",
+	"SENSOR DRIFT": "DERIVA DE SENSORES",
+	"O2 SCRUBBER STALL": "DEPURADOR DE O2 ATASCADO",
+	"AIRLOCK SEAL FAULT": "FALLO DE CIERRE DE ESCLUSA",
+	"COOLANT LEAK": "FUGA DE REFRIGERANTE",
+
 	# -------------------------------------------------------- hull breach
 	"HULL BREACH   —   needs %d x %s  (you have %d)      %s":
 		"ROTURA DEL CASCO   —   necesita %d x %s  (tienes %d)      %s",
@@ -154,8 +170,8 @@ const TEXT := {
 
 	# -------------------------------------------------------------- manual
 	"SHIFT MANUAL": "MANUAL DE TURNO",
-	"MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod or a breach":
-		"MOVER   W A S D  caminar   ·   ratón  mirar alrededor   ·   SHIFT  correr (ruidoso)   ·   ESC  soltar el cursor\nUSAR   F  lámpara del traje   ·   B  poner una Batería   ·   E  usar armario, trabajo, cápsula o rotura",
+	"MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod, a breach or a fault":
+		"MOVER   W A S D  caminar   ·   ratón  mirar alrededor   ·   SHIFT  correr (ruidoso)   ·   ESC  soltar el cursor\nUSAR   F  lámpara del traje   ·   B  poner una Batería   ·   E  usar armario, trabajo, cápsula, rotura o fallo",
 	"NOISE": "RUIDO",
 	"The thing in the walls hears your boots, not your eyes. Walking is quiet. Running brings it sooner. The line under the clock shows how loud you are now.":
 		"Lo que vive en las paredes oye tus botas, no tus ojos. Caminar es silencioso. Correr lo hace venir antes. La línea bajo el reloj muestra lo que suenas ahora mismo.",
@@ -169,6 +185,9 @@ const TEXT := {
 	"POD": "CÁPSULA",
 	"Each finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack. Load them at the ESCAPE POD in the dock with E. When the pod is full the thing comes for it: climb in and it is already inside, so stay out and hide behind the pod. Anywhere else, it takes you.":
 		"Cada trabajo terminado da 3 piezas de cápsula, y los 4 trabajos de un turno dan 1 Pack de cápsula. Cárgalos con E en la CÁPSULA DE ESCAPE, en el muelle. Cuando la cápsula esté llena, la cosa vendrá a por ella: si entras, ya está dentro, así que quédate fuera y escóndete detrás de la cápsula. En cualquier otro sitio, te atrapa.",
+	"FAULTS": "FALLOS",
+	"Now and then a fault opens somewhere on the deck. Walk to its flashing panel and press E on it until it is fixed: the fix pays 2 pod parts. Leave it too long and the hull pays.":
+		"De vez en cuando surge un fallo en la cubierta. Ve a su panel intermitente y pulsa E hasta arreglarlo: arreglarlo da 2 piezas de cápsula. Si lo dejas demasiado, el casco lo paga.",
 	"LAMP AND STOCK": "LÁMPARA Y EXISTENCIAS",
 	"The suit lamp burns its cell down and does not recharge on its own: press B to fit a Battery Pack and fill it. A Battery Pack also seals a hull breach, and the lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.":
 		"La lámpara del traje gasta su célula y no se recarga sola: pulsa B para poner una Batería y llenarla. Una Batería también sella una rotura del casco, y los armarios guardan menos existencias de repuesto cada turno. Con la célula agotada, la bombilla deja un parpadeo tenue y fuerte, que no basta para iluminar una sala.",
