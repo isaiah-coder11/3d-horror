@@ -33,6 +33,10 @@ uniform float streak_strength : hint_range(0.0, 2.0) = 1.0;
 // Damp patches: pooled coolant and old spills leave a wet skin that catches
 // the lamps, so a deck is not one dry matte slab. 0 keeps the surface dry.
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+// Plate-to-plate variety for the big hull surfaces: 0 keeps one even finish,
+// 1 lets plates differ in tone, swaps some for replacement plates in another
+// colour and lays broad grime clouds and scuffs across the seams. Props keep 0.
+uniform float panel_variety : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -110,6 +114,22 @@ void fragment() {
 	vec3 base = mix(upper_tint, lower_tint, lower);
 	base *= 1.0 + (variation - 0.5) * mix(0.12, 0.045, paint);
 
+	// Variety between plates: each plate is cut and painted a little differently,
+	// a few are later replacements in another colour, and broad grime clouds
+	// drift across plate borders so a wall never reads as one flat sheet.
+	float tone = hash21(cid + vec2(5.7, 9.1));
+	float drift = hash21(cid + vec2(31.4, 2.3));
+	vec3 cool_warm = mix(vec3(1.07, 0.97, 0.90), vec3(0.90, 0.98, 1.09), drift);
+	base *= mix(vec3(1.0), (0.86 + tone * 0.30) * cool_warm, panel_variety * 0.75);
+	float swapped = step(0.875, hash21(cid + vec2(77.1, 3.4)));
+	vec3 patch_tint = mix(vec3(0.115, 0.125, 0.145), vec3(0.29, 0.23, 0.14),
+			hash21(cid + vec2(13.3, 6.1)));
+	patch_tint *= 0.80 + 0.45 * hash21(cid + vec2(2.0, 8.8));
+	base = mix(base, patch_tint, swapped * panel_variety * 0.62);
+
+	float cloud = smoothstep(0.46, 0.86, fbm2(uv * 0.21 + vec2(3.7, 8.1)));
+	base = mix(base, grime_color, cloud * panel_variety * 0.32);
+
 	// Paint worn through to bare metal along plate edges.
 	float bare = (1.0 - smoothstep(0.0, 0.075, edge)) * wear_strength;
 	base = mix(base, base * 1.7 + vec3(0.025), bare * 0.35);
@@ -126,6 +146,10 @@ void fragment() {
 	float streak_mask = smoothstep(0.62, 0.95, streak) * streak_strength;
 	base = mix(base, grime_color, streak_mask * 0.22 * (0.35 + low_grime));
 
+	// Scuffs and scrapes across the paint.
+	float scuff = smoothstep(0.72, 0.94, fbm2(vec2(uv.x * 17.0 + uv.y * 3.1, uv.y * 1.4 + 4.2)));
+	base = mix(base, base * 1.6 + vec3(0.02), scuff * panel_variety * 0.22);
+
 	// Wet patches: the paint darkens and the surface turns glossy where it is damp.
 	float damp = smoothstep(0.5, 0.8, fbm2(uv * 0.36 + vec2(11.3, 4.9)));
 	float wet = damp * wetness;
@@ -134,7 +158,8 @@ void fragment() {
 	base *= 1.0 - 0.42 * seam - 0.30 * frame_line;
 	base = mix(base, base * 1.9 + vec3(0.02), rivet * 0.75);
 
-	float rough = roughness + seam * 0.2 + frame_line * 0.12 + grime * 0.18 - bare * 0.14 - rivet * 0.12 - wet * 0.5;
+	float rough = roughness + seam * 0.2 + frame_line * 0.12 + grime * 0.18 - bare * 0.14 - rivet * 0.12 - wet * 0.5
+			+ (tone - 0.5) * 0.20 * panel_variety + cloud * 0.10 * panel_variety;
 
 	ALBEDO = base;
 	METALLIC = clamp(mix(metallic, metallic * 0.3, paint) - grime * 0.25 + rivet * 0.12, 0.0, 1.0);

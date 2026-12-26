@@ -38,6 +38,7 @@
 [ext_resource type="Script" path="res://cabin_scare.gd" id="36_cabin"]
 [ext_resource type="Script" path="res://bird_whistle.gd" id="37_bird"]
 [ext_resource type="Script" path="res://presence_sights.gd" id="38_sights"]
+[ext_resource type="Script" path="res://lamp_fixtures.gd" id="39_lamps"]
 
 [sub_resource type="ShaderMaterial" id="mat_sky_space"]
 shader = ExtResource("19_sky")
@@ -136,10 +137,10 @@ roughness = 0.4
 material = SubResource("mat_panel")
 
 [sub_resource type="StandardMaterial3D" id="mat_light"]
-albedo_color = Color(0.9, 0.96, 1, 1)
+albedo_color = Color(0.6, 0.56, 0.48, 1)
 emission_enabled = true
-emission = Color(0.72, 0.9, 1, 1)
-emission_energy_multiplier = 3.0
+emission = Color(1, 0.86, 0.66, 1)
+emission_energy_multiplier = 1.05
 
 [sub_resource type="BoxMesh" id="mesh_light"]
 material = SubResource("mat_light")
@@ -492,8 +493,8 @@ material = SubResource("mat_suit")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = ExtResource("16_vig")
 shader_parameter/inner_radius = 0.2
-shader_parameter/outer_radius = 0.58
-shader_parameter/strength = 0.97
+shader_parameter/outer_radius = 0.68
+shader_parameter/strength = 0.6
 
 [node name="Node3D" type="Node3D" unique_id=719524028]
 script = ExtResource("24_ship_turn")
@@ -3329,6 +3330,14 @@ spot_angle = 27.0
 spot_angle_attenuation = 1.6
 script = ExtResource("12_torch")
 
+[node name="SuitFill" type="OmniLight3D" parent="CharacterBody3D/ViewRig/Camera3D" unique_id=963037412]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0.15)
+light_color = Color(0.62, 0.72, 0.9, 1)
+light_specular = 0.1
+light_energy = 0.035
+omni_range = 6.5
+omni_attenuation = 1.7
+
 [node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D" unique_id=447015316]
 mesh = SubResource("CapsuleMesh_it7on")
 
@@ -3378,6 +3387,9 @@ script = ExtResource("33_dressing")
 
 [node name="Starfield" type="Node3D" parent="." unique_id=17279309]
 script = ExtResource("18_stars")
+
+[node name="LampFixtures" type="Node" parent="." unique_id=2140539366]
+script = ExtResource("39_lamps")
 
 [node name="AirDust" type="Node3D" parent="." unique_id=1907382454]
 script = ExtResource("34_dust")

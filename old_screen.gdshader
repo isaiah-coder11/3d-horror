@@ -8,14 +8,14 @@ render_mode unshaded;
 // across it and the brightness breathes slightly. Grime sits on the inside of
 // the visor near the rim, and every slow breath fogs the lower corners for a
 // moment. Now and then, for a blink, one band of the picture tears sideways and
-// the colour drains, as if the ship itself skipped a step. The screen edges
-// still fall to black, so the suit lamp stays the only thing really lighting
-// what you look at. The HUD sits on a higher layer and is not touched.
+// the colour drains, as if the ship itself skipped a step. The screen edges dim
+// to a deep shadow but never quite go black, so the shape of the room still
+// shows at the rim. The HUD sits on a higher layer and is not touched.
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
 
 uniform float inner_radius : hint_range(0.0, 0.7) = 0.2;
-uniform float outer_radius : hint_range(0.05, 0.75) = 0.58;
-uniform float strength : hint_range(0.0, 1.0) = 0.97;
+uniform float outer_radius : hint_range(0.05, 0.75) = 0.68;
+uniform float strength : hint_range(0.0, 1.0) = 0.60;
 
 // Colour of the film: 0 keeps the true colours, 1 is full sepia.
 uniform float sepia : hint_range(0.0, 1.0) = 0.45;
@@ -137,7 +137,7 @@ void fragment() {
 	col *= 1.0 - scanlines * line;
 	col *= 1.0 - flicker * (0.5 + 0.5 * sin(TIME * 17.0));
 
-	// Vignette: multiply the edges down to near black.
+	// Vignette: darken the edges, leaving the geometry at the rim readable.
 	col *= 1.0 - edge * strength;
 
 	COLOR = vec4(col, 1.0);

@@ -249,6 +249,13 @@ open makes the cabin lamp overhead sink and stutter. The deck turns slowly under
 the stars, and a black hole is always out past the glass, its light bent over
 the top of the shadow.
 
+Every ceiling lamp sits in a dark framed fitting with a warm frosted diffuser
+and cross ribs, not one bare white panel (`lamp_fixtures.gd`). Hull plates
+vary from plate to plate: some are cut in another tone, a few are replacement
+plates in a different paint, and grime clouds and scuffs cross the seams. A very
+faint fill light rides the visor, and the visor vignette only dims the screen
+edges instead of blacking them out, so geometry stays readable in the dark.
+
 Every room has its own voice: the cockpit is quiet and blue, the bio plant is
 green under grow lamps, the dock is cargo clamps and a half-built pod, and the
 reactor hums and glows from a pit you can fall into.
@@ -301,7 +308,8 @@ thing is out, never that something is beeping.
   `resource_locker.gd`, `escape_pod.gd`, `hull_breach.gd`, `ship_fault.gd`), the
   monster (`monster_director.gd`, `monster_creature.gd`, `vent.gd`), the scares
   (`passing_shadows.gd`, `window_scares.gd`, `presence_sights.gd`) and the world
-  (`ship_rotation.gd`, `black_hole.gd`, `starfield.gd`, `space_bodies.gd`).
+  (`ship_rotation.gd`, `black_hole.gd`, `starfield.gd`, `space_bodies.gd`,
+  `lamp_fixtures.gd`).
 - **Shaders:** nine, for the hull plating, hazard stripes, the planet, the sky,
   the black hole disc, star glow, the shadow figure and the old-screen finish
   (`old_screen.gdshader`: warm faded colour, film grain, soft scanlines, the

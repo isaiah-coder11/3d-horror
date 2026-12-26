@@ -41,13 +41,13 @@ func _ready() -> void:
 		return
 
 	var wall := _surface(wall_tint, wall_lower_tint, 0.58, 0.52, panel_size,
-			frame_size, 1.0, 0.85, 1.05, 0.0, 0.28)
+			frame_size, 1.0, 0.85, 1.05, 0.0, 0.28, 1.0)
 	var ceiling := _surface(ceiling_tint, ceiling_tint, 0.5, 0.62, panel_size * 1.2,
-			frame_size * 1.3, 0.9, 0.45, -10.0, 0.0, 0.04)
+			frame_size * 1.3, 0.9, 0.45, -10.0, 0.0, 0.04, 0.55)
 	var deck := _surface(deck_tint, deck_tint, 0.45, 0.78, 1.75, 7.0,
-			0.0, 0.6, -10.0, 0.0, 0.65)
+			0.0, 0.6, -10.0, 0.0, 0.65, 0.40)
 	var trim := _surface(trim_tint, trim_tint, 0.3, 0.36, 1.4, 5.0,
-			0.7, 0.5, -10.0, 1.0, 0.12)
+			0.7, 0.5, -10.0, 1.0, 0.12, 0.25)
 
 	var dressed := 0
 	for child in (ship as Node3D).get_children():
@@ -79,7 +79,7 @@ func _ready() -> void:
 
 func _surface(top: Color, low: Color, metalness: float, grain: float,
 		panel: float, frame: float, seams: float, rivets: float,
-		lower_line: float, painted: float, wet := 0.0) -> ShaderMaterial:
+		lower_line: float, painted: float, wet := 0.0, variety := 0.0) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = HULL_SHADER
 	mat.set_shader_parameter("upper_tint", top)
@@ -99,4 +99,5 @@ func _surface(top: Color, low: Color, metalness: float, grain: float,
 	mat.set_shader_parameter("grime_strength", grime)
 	mat.set_shader_parameter("wear_strength", wear)
 	mat.set_shader_parameter("wetness", wet)
+	mat.set_shader_parameter("panel_variety", variety)
 	return mat
