@@ -101,6 +101,7 @@ var _fill: StyleBoxFlat
 var _status: Label
 var _prompt: Label
 var _banner: Label
+var _banner_queue: Array = []     # [text, colour] alerts waiting their turn
 var _task_list: VBoxContainer
 var _tool_list: VBoxContainer
 var _side_sig := "<none>"
@@ -149,10 +150,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _banner_timer > 0.0:
-		_banner_timer -= delta
-		if _banner_timer <= 0.0:
-			_banner.text = ""
+	_tick_banner(delta)
 
 	_update_room()
 
@@ -334,10 +332,39 @@ func _award_pod_pack() -> void:
 	_side_sig = "<none>"
 
 
+## An alert never overwrites one already on screen: two alerts landing together
+## (a breach and the nightfall line, a fault and a rule) used to lose the first
+## one. It waits in line instead and gets its own full time on screen.
 func _show_banner(text: String, color: Color) -> void:
+	if text.is_empty():
+		return
+	if _banner.text == text:
+		return
+	for entry in _banner_queue:
+		if String((entry as Array)[0]) == text:
+			return
+	if _banner_timer > 0.0 and not _banner.text.is_empty():
+		_banner_queue.append([text, color])
+		return
+	_put_banner(text, color)
+
+
+func _put_banner(text: String, color: Color) -> void:
 	_banner.text = text
 	_banner.add_theme_color_override("font_color", color)
 	_banner_timer = 3.4
+
+
+func _tick_banner(delta: float) -> void:
+	if _banner_timer <= 0.0:
+		return
+	_banner_timer -= delta
+	if _banner_timer > 0.0:
+		return
+	_banner.text = ""
+	if not _banner_queue.is_empty():
+		var next: Array = _banner_queue.pop_front()
+		_put_banner(String(next[0]), next[1] as Color)
 
 
 # --------------------------------------------------- the deck dealt each day
@@ -362,14 +389,16 @@ func _start_day() -> void:
 		_dark_room = String(rooms[randi() % rooms.size()])
 		_dim_room(_dark_room)
 		notes.append(Lang.t("%s LAMPS FAILED") % Lang.t(_dark_room))
-	if _breach != null and is_instance_valid(_breach):
-		notes.append(Lang.t("HULL BREACH IN %s") % Lang.t(str(_breach.get("room"))))
-
 	if not notes.is_empty():
 		var line := "   ·   ".join(PackedStringArray(notes))
 		if not _dark_room.is_empty():
 			line += Lang.t("   —   the suit lamp is all that is left")
 		_show_banner(line, Color(1, 0.74, 0.42))
+	# The breach gets its own alert, queued behind the lamps line, so it is
+	# never lost inside a long sentence or cut off at the screen edge.
+	if _breach != null and is_instance_valid(_breach):
+		_show_banner(Lang.t("HULL BREACH IN %s") % Lang.t(str(_breach.get("room"))),
+			Color(1, 0.5, 0.4))
 	_refresh()
 
 
@@ -782,6 +811,8 @@ func _build_hud() -> void:
 
 	_banner = _make_label("", 17, Color(1, 0.9, 0.6))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner.custom_minimum_size = Vector2(760, 0)
 	bcol.add_child(_banner)
 
 	_prompt = _make_label("", 16, Color(1, 0.97, 0.86))

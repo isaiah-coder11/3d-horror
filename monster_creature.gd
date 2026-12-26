@@ -37,6 +37,9 @@ extends Node3D
 @export var tooth_out := 0.0          # how far they poke out of the mouth
 @export var wobble_strength := 0.16   # how hard the head shakes while it has you
 @export var wobble_speed := 9.0
+@export var leap_lean := 0.95         # body tipped head-first through a leap (radians)
+@export var drop_lean := 0.16         # body tipped forward as it falls (radians)
+@export var miss_crouch := 0.55       # how low it sits after a missed leap
 
 var _t := 0.0
 var _flare := 0.0
@@ -51,6 +54,10 @@ var _held := false
 var _scanning := false
 var _scan_t := 0.0
 var _wobble := 0.0
+var _action := ""           # "" | leap | drop | miss
+var _action_t := 0.0
+var _action_len := 0.0
+var _wall := false         # plastered to a wall, not the ceiling
 var _neck: Node3D
 var _neck_rest := Transform3D.IDENTITY
 
@@ -124,14 +131,36 @@ func _process(delta: float) -> void:
 		var flat := Vector2(to_cam.x, to_cam.z).length()
 		closeness = clampf(1.0 - (flat - 1.2) / 4.5, 0.0, 1.0)
 
-	# Upside down on the ceiling: body flat along it, limbs bent up onto it,
-	# which is what puts it on all fours.
-	var on_ceiling := global_transform.basis.y.normalized().dot(Vector3.DOWN) > 0.8
+	# The short set-piece actions: the leap out of a vent, the drop off the
+	# ceiling, and the crouch after a missed leap.
+	if _action == "leap" or _action == "drop":
+		_action_t += delta
+		if _action_t >= _action_len:
+			_action = ""
+
+	# Upside down on the ceiling, or flat against a wall: body laid along the
+	# metal, limbs bent onto it, which is what puts it on all fours.
+	var up_axis := global_transform.basis.y.normalized()
+	var on_ceiling := up_axis.dot(Vector3.DOWN) > 0.8
+	var on_metal := on_ceiling or _wall or absf(up_axis.dot(Vector3.UP)) < 0.45
 
 	# Arms and legs, swinging off their own joints.
 	var swing := sin(_stride * 2.4) * stride_swing * run
-	if _arm_l != null and on_ceiling:
-		var reach := sin(_stride * 2.4) * 0.25 * run
+	if _arm_l != null and _action == "leap":
+		# Both arms thrown out in front, legs trailing: a thing coming at you
+		# through the air, not a thing running.
+		_arm_l.rotation = Vector3(1.35 + sin(_t * 23.0) * 0.08, 0.0, -0.18)
+		_arm_r.rotation = Vector3(1.45 - sin(_t * 23.0) * 0.08, 0.0, 0.18)
+		_leg_l.rotation = Vector3(-0.48, 0.0, -0.08)
+		_leg_r.rotation = Vector3(-0.36, 0.0, 0.08)
+	elif _arm_l != null and _action == "drop":
+		# Falling: arms flung wide, legs hooked under, claws open.
+		_arm_l.rotation = Vector3(-0.5, 0.0, -0.95)
+		_arm_r.rotation = Vector3(-0.5, 0.0, 0.95)
+		_leg_l.rotation = Vector3(0.42, 0.0, -0.22)
+		_leg_r.rotation = Vector3(0.32, 0.0, 0.22)
+	elif _arm_l != null and on_metal:
+		var reach := sin(_stride * 2.4) * 0.25 * maxf(run, 0.35)
 		_arm_l.rotation = Vector3(crawl_limb + reach, 0.0, 0.0)
 		_arm_r.rotation = Vector3(crawl_limb - reach, 0.0, 0.0)
 		_leg_l.rotation = Vector3(crawl_limb - reach, 0.0, 0.0)
@@ -153,8 +182,15 @@ func _process(delta: float) -> void:
 		_body.rotate_y(sin(_stride * 2.4) * hip_twist * run)
 		_body.rotate_z(sin(_gait * 0.5) * 0.05 * walking + sin(_t * 0.41) * 0.012
 			+ sin(_stride * 2.4 + PI * 0.5) * torso_roll * run)
-		if on_ceiling:
+		if on_metal:
 			_body.rotate_x(-crawl_bend)
+		elif _action == "leap":
+			_body.rotate_x(-leap_lean)
+		elif _action == "drop":
+			_body.rotate_x(-drop_lean)
+		elif _action == "miss":
+			_body.rotate_x(-0.85)
+			_body.position.y = lerpf(_body.position.y, 0.55, miss_crouch)
 		else:
 			_body.rotate_x(-hunch * closeness - run_lean * run)
 
@@ -203,9 +239,10 @@ func _process(delta: float) -> void:
 			var local := neck.global_transform.affine_inverse() * cam.global_position
 			var to := local - _head_rest.origin
 			var reach := Vector2(to.x, to.z).length()
-			# Flat on the ceiling the head has to crane a long way down at you.
-			var low := -1.45 if on_ceiling else -1.15
-			var high := 1.45 if on_ceiling else 0.35
+			# Flat on the ceiling or a wall the head has to crane a long way to
+			# keep its eyes on the visor.
+			var low := -1.45 if on_metal else -1.15
+			var high := 1.45 if on_metal else 0.35
 			pitch = clampf(atan2(to.y, maxf(reach, 0.01)), low, high)
 			yaw = clampf(-atan2(to.x, maxf(-to.z, 0.01)), -0.6, 0.6)
 		_look_pitch = lerpf(_look_pitch, pitch, clampf(delta * 7.0, 0.0, 1.0))
@@ -215,8 +252,13 @@ func _process(delta: float) -> void:
 		_head.rotate_z(sway_z)
 		_head.position.y += sin(_t * 1.05) * 0.01 + sin(_stride * 4.8) * 0.02 * run
 
-		# The jaw works, faster and wider the closer it gets.
+		# The jaw works, faster and wider the closer it gets. Through a leap or
+		# a drop the maw is already wide open.
 		var open := (sin(_t * (2.2 + closeness * 3.4)) * 0.5 + 0.5) * chomp * (0.35 + closeness)
+		if _action == "leap" or _action == "drop":
+			open = chomp * 4.5
+		elif _action == "miss":
+			open = chomp * (1.8 + 1.4 * absf(sin(_t * 15.0)))
 		for i in _jaw.size():
 			_jaw[i].position = _jaw_rest[i] + Vector3(0, -open, 0)
 
@@ -321,6 +363,33 @@ func hold() -> void:
 func scan(on: bool) -> void:
 	_scanning = on
 	_scan_t = 0.0
+
+
+## Stuck to a vertical wall rather than the ceiling: the same flat, four-limbed
+## crawl pose, turned onto the plate.
+func climb(on: bool) -> void:
+	_wall = on
+
+
+## Airborne, thrown at the suit.
+func leap(duration: float) -> void:
+	_wall = false
+	_action = "leap"
+	_action_len = maxf(duration, 0.1)
+	_action_t = 0.0
+
+
+## Falling off the ceiling.
+func drop(duration: float) -> void:
+	_action = "drop"
+	_action_len = maxf(duration, 0.1)
+	_action_t = 0.0
+
+
+## It landed on the deck where the suit used to be: crouched, jaw snapping.
+func miss() -> void:
+	_action = "miss"
+	_action_t = 0.0
 
 
 ## Momentary flare, used when it takes hold of the suit.

@@ -160,7 +160,10 @@ Hull integrity is the number that decides how bad the night gets. It starts at
 From the third shift, the hull can tear open somewhere on the deck. The rent
 bleeds hull points every second it stays open. Stand at it with sealant and
 press `E` to weld it shut. Sealant Foam is the right answer; Hull Plate, a
-Bolt Pack or a Battery Pack will do in a pinch.
+Bolt Pack or a Battery Pack will do in a pinch. A breach is named by its own
+alert banner at the start of the shift. Alerts never overwrite each other: an
+alert that lands while another is on screen waits its turn and gets its own full
+time.
 
 ## The thing in the walls
 
@@ -173,7 +176,13 @@ Hull integrity sets how close it comes:
   it goes back. Walk up to it and it lashes out, and the hull pays for it.
 - **45 to 25** it climbs the walls and hangs off the ceiling. Come near and it
   drops down and runs you down. It speeds up while the chase lasts, but never
-  quite as fast as a sprint.
+  quite as fast as a sprint. Some showings start on the wall of a vent: it
+  plasters itself flat to the plate beside the slats, crawls along the metal,
+  then throws itself at you. If you have run far enough by the time it lands,
+  it misses, crouches on the deck, and is gone; if you are still close it takes
+  hold of the suit. Other showings start on the ceiling: it creeps along the
+  ceiling over the suit, lets go, drops to the deck and starts the chase.
+  From the hunt tier on, some hunts open the same way, off the ceiling.
 - **25 and below** it hunts.
 
 It is a starved thing, not a stunt: a long narrow skull, dark wet skin, a mouth

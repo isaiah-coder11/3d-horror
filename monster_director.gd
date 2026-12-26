@@ -167,6 +167,35 @@ const MONSTER := preload("res://monster_creature.tscn")
 ## in it hides the thing instead of showing it, so those are passed over.
 @export var show_clearance := 1.5
 
+@export_group("Vent lunge and ceiling drop")
+## Share of close-stretch showings that start on the wall of a vent: it crawls
+## along the plate and leaps at the suit. Sprint far enough and it misses.
+@export var lunge_chance := 0.4
+## Share that start on the ceiling: it hangs there, drops, and runs the suit down.
+@export var ceiling_chance := 0.35
+## On the hunt tier, the chance that it opens from the ceiling instead of the deck.
+@export_range(0.0, 1.0) var hunt_ceiling_chance := 0.45
+## Seconds it crawls along the vent wall before it leaps.
+@export var vent_crawl_time := 1.15
+## Metres it creeps along the wall while it crawls.
+@export var vent_crawl_distance := 1.1
+## Seconds the leap through the air lasts.
+@export var vent_leap_time := 0.5
+## How high the leap arcs, in metres.
+@export var vent_leap_arc := 0.85
+## If the suit is still this close where the leap lands, it has the suit.
+@export var vent_lunge_hit_radius := 2.0
+## Beat it lies there after the miss before it is gone.
+@export var vent_miss_time := 0.55
+## Keeps the flat body just off the wall plate.
+@export var wall_gap := 0.42
+## Seconds it hangs on the ceiling before it drops.
+@export var ceiling_hang_time := 1.15
+## How fast it creeps along the ceiling while it hangs.
+@export var ceiling_crawl_speed := 1.6
+## Seconds the drop from the ceiling lasts.
+@export var ceiling_drop_time := 0.4
+
 @export_group("Spawn distance")
 ## How far from the suit it appears, in metres. Close enough to be seen
 ## plainly through the fog, far enough that the whole shape is in frame.
@@ -260,6 +289,12 @@ var _chase := 0.0
 
 var _hunt_phase := "track"   # track | sight | run
 var _pop_only := false       # a confined hull gets jumpscares, never a walk-off
+var _show_mode := ""         # "" | crawl | leap | miss | hang | drop
+var _show_t := 0.0
+var _show_from := Vector3.ZERO
+var _show_to := Vector3.ZERO
+var _show_along := Vector3.ZERO
+var _show_vent: Node3D = null
 var _sight_left := 0.0
 var _lost := 0.0
 var _seen := false
@@ -520,10 +555,21 @@ func _start_eyes() -> void:
 	_timer = 3.2
 
 
-## It shows itself: past a doorway frame, standing in a hall, leaning out of a
-## vent, or hanging off the ceiling with its body stuck to the metal. Looking
-## back drives it away; walking up to it is a mistake.
+## It shows itself: past a doorway frame, standing in a hall, or, in the close
+## stretch, crawling along the wall of a vent or hanging off the ceiling.
+## Looking back drives it away; walking up to it is a mistake.
 func _start_peek() -> void:
+	_show_mode = ""
+	_show_vent = null
+	var tier := _tier_now()
+	# In the close stretch it comes out of the metal itself: down the wall of a
+	# vent, or off the ceiling over the suit.
+	if tier >= 2 and not _confined():
+		var roll := randf()
+		if roll < lunge_chance and _start_vent_lunge():
+			return
+		if roll < lunge_chance + ceiling_chance and _start_ceiling_hang():
+			return
 	var spot: Variant = _pick_showing()
 	if spot == null:
 		_start_eyes()
@@ -537,14 +583,169 @@ func _start_peek() -> void:
 	_play_calling((showing["pos"] as Vector3) + Vector3(0.0, 1.8, 0.0))
 	_face_player()
 	_scan(false)
+	# A ceiling showing in the close stretch does not stare and leave: it hangs
+	# there, drops, and comes for the suit.
+	if tier >= 2 and (showing["up"] as Vector3).dot(Vector3.DOWN) > 0.8:
+		_begin_ceiling_hang()
+		return
 	_state = "peek"
 	_timer = peek_time
 	_gaze = 0.0
 	_set_presence(true)
+	_land_cam(0.25)
 
+
+## It comes down the wall of a vent: plastered flat to the plate beside the
+## slats, it crawls along the metal, then throws itself at the suit. Running
+## far enough makes it miss, and then it is gone.
+func _start_vent_lunge() -> bool:
+	var vent := _pick_lunge_vent()
+	if vent == null:
+		return false
+	var setup := _wall_crawl_spot(vent)
+	if setup.is_empty():
+		return false
+	_show_vent = vent
+	_show_along = setup["along"]
+	_show_from = setup["from"]
+	_monster_up = setup["normal"]
+	_monster = _creature_at(_show_from)
+	if not is_instance_valid(_monster):
+		return false
+	# Local +Y straight out of the plate, the body lying along it.
+	var aim := _show_from + _show_along
+	if aim.distance_to(_show_from) > 0.05:
+		_monster.look_at(aim, _monster_up)
+	if _monster.has_method("climb"):
+		_monster.call("climb", true)
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	if vent.has_method("force_eyes"):
+		vent.call("force_eyes", vent_crawl_time + 1.8)
+	_play_calling(_show_from + (setup["normal"] as Vector3) * 0.6)
+	_pop_only = false
+	_state = "peek"
+	_show_mode = "crawl"
+	_show_t = 0.0
+	_show_to = _show_from + _show_along * vent_crawl_distance
+	_set_presence(true)
+	_land_cam(0.3)
+	return true
+
+
+## A vent the suit can see down the room: near enough to read, far enough that
+## the crawl and the leap both fit in frame.
+func _pick_lunge_vent() -> Node3D:
+	var player := _player()
+	if player == null:
+		return null
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return null
+	forward = forward.normalized()
+	var best: Node3D = null
+	var best_score := 0.0
+	for node in get_tree().get_nodes_in_group("vent"):
+		var vent := node as Node3D
+		if vent == null:
+			continue
+		var flat := Vector3(vent.global_position.x - player.global_position.x, 0.0,
+			vent.global_position.z - player.global_position.z)
+		var d := flat.length()
+		if d < spawn_far_min or d > spawn_far_max + 5.0:
+			continue
+		var facing := forward.dot(flat / maxf(d, 0.01))
+		if facing < 0.45:
+			continue
+		if not _clear_sight(player.global_position + Vector3(0, 1.3, 0), vent.global_position):
+			continue
+		var score := facing * (1.0 + 1.0 / (1.0 + absf(d - (spawn_far_min + spawn_far_max) * 0.5)))
+		if score > best_score:
+			best_score = score
+			best = vent
+	return best
+
+
+## Where the flat body lies on the wall around a vent. `from` is the tail end
+## of the crawl, `along` runs down the plate, `normal` points into the room.
+func _wall_crawl_spot(vent: Node3D) -> Dictionary:
+	# The vent's own front is the wall normal, so the crawl stays square to the
+	# plate instead of drifting off it.
+	var normal := vent.global_transform.basis.z
+	normal.y = 0.0
+	if normal.length() < 0.05:
+		var key := _nearest_node(vent.global_position)
+		normal = (WAYPOINTS[key] as Vector3) - vent.global_position
+		normal.y = 0.0
+	if normal.length() < 0.05:
+		return {}
+	normal = normal.normalized()
+	var along := Vector3(-normal.z, 0.0, normal.x)
+	var height := clampf(vent.global_position.y, 1.3, 2.6)
+	var face := Vector3(vent.global_position.x, height, vent.global_position.z) + normal * wall_gap
+	var from := face - along * (vent_crawl_distance + 0.6)
+	var space := _space()
+	if space == null:
+		return {}
+	# The plate past the vent has to be ship metal, and the air in front of it
+	# has to be open enough to leap from.
+	var probe := face + along * (vent_crawl_distance + 1.8)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(probe, probe - normal * 1.3))
+	if hit.is_empty() or not _is_ship_metal(hit["collider"]):
+		return {}
+	if not _clear_path(face, normal, 2.2, 1.2):
+		return {}
+	return {"from": from, "along": along, "normal": normal}
+
+
+## Straight-line check from the suit's chest to a point, the suit itself left
+## out of the test. Metal right at the target is the wall behind it, not a block.
+func _clear_sight(from: Vector3, to: Vector3) -> bool:
+	var space := _space()
+	if space == null:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	var player := _player()
+	if player is CollisionObject3D:
+		query.exclude = [(player as CollisionObject3D).get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	return from.distance_to(hit["position"]) >= from.distance_to(to) - 0.7
+
+
+## Ceiling showing: it sticks to the metal over the suit, hangs there a beat,
+## then drops and runs.
+func _start_ceiling_hang() -> bool:
+	if _confined():
+		return false
+	var spot: Variant = _ceiling_spot()
+	if spot == null:
+		return false
+	var hanging := spot as Dictionary
+	_spawn_at(hanging["pos"], hanging["up"])
+	if not is_instance_valid(_monster):
+		return false
+	_play_calling((hanging["pos"] as Vector3) + Vector3(0.0, -1.2, 0.0))
+	_begin_ceiling_hang()
+	return true
+
+
+func _begin_ceiling_hang() -> void:
+	_state = "peek"
+	_show_mode = "hang"
+	_show_t = ceiling_hang_time
+	_scan(false)
+	_face_player()
+	_set_presence(true)
+	_land_cam(0.25)
+
+
+func _land_cam(amount: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.has_method("land"):
-		cam.call("land", 0.25)
+		cam.call("land", amount)
 
 
 ## Rolls for where it shows itself. Above the close stretch it is always on its
@@ -789,6 +990,12 @@ func _run_peek(delta: float) -> void:
 		_retreat(_beat(peek_beat_min, peek_beat_max))
 		return
 
+	# The crawl, the leap, the miss and the drop each drive their own body and
+	# pose, so they never fall into the stare-and-leave rules below.
+	if not _show_mode.is_empty():
+		_run_show_anim(delta)
+		return
+
 	_face_player()
 
 	# Stare at it and it slips back into the wall.
@@ -819,6 +1026,139 @@ func _run_peek(delta: float) -> void:
 		_retreat(_beat(peek_beat_min, peek_beat_max), not _pop_only)
 
 
+## The show animations of the close stretch: crawl along the vent wall, leap,
+## miss; or hang on the ceiling, then drop.
+func _run_show_anim(delta: float) -> void:
+	var player := _player()
+	if not is_instance_valid(_monster):
+		_finish_show_miss()
+		return
+	match _show_mode:
+		"crawl":
+			_show_t += delta
+			var crawl_t := clampf(_show_t / maxf(vent_crawl_time, 0.05), 0.0, 1.0)
+			# It creeps along the plate toward the slats, head first.
+			_monster.global_position = _show_from.lerp(_show_to, smoothstep(0.0, 1.0, crawl_t))
+			if crawl_t >= 1.0:
+				_begin_leap()
+		"leap":
+			_show_t += delta
+			var leap_t := clampf(_show_t / maxf(vent_leap_time, 0.05), 0.0, 1.0)
+			var flight := _show_from.lerp(_show_to, leap_t)
+			flight.y = lerpf(_show_from.y, 0.0, leap_t) + sin(leap_t * PI) * vent_leap_arc
+			_monster.global_position = flight
+			var path := Vector3(_show_to.x - _show_from.x, 0.0, _show_to.z - _show_from.z)
+			if path.length() > 0.2:
+				_monster.look_at(flight + path.normalized(), Vector3.UP)
+			if leap_t >= 1.0:
+				_land_lunge()
+		"miss":
+			_show_t += delta
+			if player != null:
+				var flat := Vector3(player.global_position.x, 0.0, player.global_position.z)
+				var here := Vector3(_monster.global_position.x, 0.0, _monster.global_position.z)
+				if flat.distance_to(here) > 0.2:
+					_monster.look_at(flat, Vector3.UP)
+			if _show_t >= vent_miss_time:
+				_finish_show_miss()
+		"hang":
+			_show_t -= delta
+			var gap := 99.0
+			if player != null:
+				var here := _monster.global_position
+				var flat := Vector3(player.global_position.x, here.y, player.global_position.z)
+				gap = Vector2(player.global_position.x - here.x, player.global_position.z - here.z).length()
+				# It creeps along the ceiling over the suit while it hangs.
+				if gap > 1.8:
+					_monster.global_position = here.move_toward(flat, ceiling_crawl_speed * delta)
+			_face_player()
+			if _show_t <= 0.0 or gap <= chase_distance:
+				_begin_drop()
+		"drop":
+			_show_t += delta
+			var drop_t := clampf(_show_t / maxf(ceiling_drop_time, 0.05), 0.0, 1.0)
+			var fall := _show_from.lerp(_show_to, drop_t * drop_t)
+			_monster.global_position = fall
+			if player != null:
+				var aim := Vector3(player.global_position.x, fall.y, player.global_position.z)
+				if Vector2(aim.x - fall.x, aim.z - fall.z).length() > 0.2:
+					_monster.look_at(aim, Vector3.UP)
+			if drop_t >= 1.0:
+				_land_cam(0.9)
+				_start_chase()
+
+
+## The crawl is done. It throws itself at where the suit is now.
+func _begin_leap() -> void:
+	var player := _player()
+	if player == null or not is_instance_valid(_monster):
+		_finish_show_miss()
+		return
+	_monster_up = Vector3.UP
+	_show_from = _monster.global_position
+	_show_to = Vector3(player.global_position.x, 0.0, player.global_position.z)
+	_show_t = 0.0
+	_show_mode = "leap"
+	if _monster.has_method("climb"):
+		_monster.call("climb", false)
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	if _monster.has_method("leap"):
+		_monster.call("leap", vent_leap_time)
+
+
+## Where the leap comes down. Close enough and it takes the suit; a suit that
+## ran far enough sees it hit the deck and miss, and then it is gone.
+func _land_lunge() -> void:
+	var player := _player()
+	_land_cam(0.85)
+	if player == null or not is_instance_valid(_monster):
+		_finish_show_miss()
+		return
+	var here := Vector3(_monster.global_position.x, 0.0, _monster.global_position.z)
+	_monster.global_position = here
+	var flat := Vector3(player.global_position.x, 0.0, player.global_position.z)
+	if flat.distance_to(here) > 0.15:
+		_monster.look_at(flat, Vector3.UP)
+	if here.distance_to(flat) <= vent_lunge_hit_radius:
+		_start_grapple()
+		return
+	_show_mode = "miss"
+	_show_t = 0.0
+	if _monster.has_method("miss"):
+		_monster.call("miss")
+
+
+func _finish_show_miss() -> void:
+	var next := _beat(peek_beat_min, peek_beat_max)
+	if _tier_now() >= 2:
+		next *= close_pace
+	if is_instance_valid(_monster):
+		_monster.queue_free()
+	_monster = null
+	_show_mode = ""
+	_show_vent = null
+	_set_presence(false)
+	_state = "idle"
+	_grace = next
+
+
+## It has been hanging over the suit. It lets go of the ceiling.
+func _begin_drop() -> void:
+	if not is_instance_valid(_monster):
+		_finish_show_miss()
+		return
+	_monster_up = Vector3.UP
+	_show_from = _monster.global_position
+	_show_to = Vector3(_show_from.x, 0.0, _show_from.z)
+	_show_t = 0.0
+	_show_mode = "drop"
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	if _monster.has_method("drop"):
+		_monster.call("drop", ceiling_drop_time)
+
+
 ## Off the wall and after the suit, from wherever it was showing itself.
 func _start_chase() -> void:
 	var player := _player()
@@ -827,6 +1167,8 @@ func _start_chase() -> void:
 	# A whole hull only ever gets a jumpscare: it never drops down and runs.
 	if _confined():
 		return
+	_show_mode = ""
+	_show_vent = null
 	_pop_only = false
 	# Back onto its feet first: a body that was flat on the ceiling cannot run.
 	_monster_up = Vector3.UP
@@ -979,6 +1321,22 @@ func _lash() -> void:
 func _start_hunt() -> void:
 	if is_instance_valid(_monster):
 		return
+	_show_mode = ""
+	_show_vent = null
+
+	# On the hunt tier it sometimes comes off the ceiling over the suit instead
+	# of walking the deck: it hangs, drops, and the run is on.
+	if _tier_now() >= 3 and not _confined() and randf() < hunt_ceiling_chance:
+		var spot: Variant = _ceiling_spot()
+		if spot != null:
+			var hanging := spot as Dictionary
+			_spawn_at(hanging["pos"], hanging["up"])
+			if is_instance_valid(_monster):
+				_chase = 0.0
+				_hunt_time = hunt_timeout
+				_play_calling((hanging["pos"] as Vector3) + Vector3(0.0, -1.2, 0.0))
+				_begin_ceiling_hang()
+				return
 
 	# It walks in on its own feet, never out of a vent mouth: first choice is
 	# down the corridor in front of the suit, then further off, and the far end
@@ -1182,6 +1540,8 @@ func _start_grapple() -> void:
 	if player == null or not is_instance_valid(_monster):
 		return
 
+	_show_mode = ""
+	_show_vent = null
 	_state = "grapple"
 	_mashed = 0
 	_grab_left = grab_time
