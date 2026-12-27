@@ -202,12 +202,12 @@ itself from the third, chases in the sixth, and hunts outright on the last
 night.
 
 **Standing still.** Stand in one place for about fifteen seconds and the thing
-comes for the suit in the open. It first stands far down the corridor in plain
-sight. Keep standing still and it rushes closer. Then it vanishes, and the
-next thing the suit sees is its face right in the visor, eyes and teeth: the
-suit locks up, the teeth swell, the mouth opens wide, and it bites down. That
-is the end of the run. One step before the grab breaks the count and it is
-gone.
+comes for the suit in the open, in pieces. It appears far down the corridor,
+runs at the suit for a second, then is gone. Two seconds later it is back,
+closer, and runs again. It keeps coming back closer each time, until it is
+right in front of the suit: the face fills the visor, eyes and teeth, the suit
+locks up, the teeth swell, the mouth opens wide, and it bites down. That is
+the end of the run. One step before the grab breaks the count and it is gone.
 
 ## The quieter scares
 

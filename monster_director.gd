@@ -202,18 +202,16 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var still_time := 15.0
 ## How fast the suit counts as moving, in metres per second.
 @export var still_move_speed := 0.25
-## Seconds it stands at the far end of the corridor, staring.
-@export var still_far_time := 1.2
-## How near it rushes before it vanishes.
-@export var still_near_distance := 4.0
-## How fast it closes the gap.
-@export var still_approach_speed := 5.0
-## Longest it rushes in before it vanishes anyway.
-@export var still_approach_time := 2.0
-## Beat it holds at the near point before it vanishes.
-@export var still_near_time := 0.3
-## Beat of empty deck between the vanish and the grab.
-@export var still_gap_time := 0.12
+## Seconds it runs at the suit before it vanishes again.
+@export var still_run_time := 1.0
+## Seconds of empty deck between two runs.
+@export var still_gap_time := 2.0
+## How fast it closes the gap while it runs.
+@export var still_approach_speed := 3.5
+## Each reappearance is at least this much closer than the last.
+@export var still_min_hop := 1.2
+## How near it gets before it has the suit.
+@export var still_grab_distance := 1.5
 ## Seconds the final bite lasts before the end card comes up.
 @export var still_feast_time := 1.25
 ## Seconds of quiet after the suit moves and breaks the count.
@@ -320,8 +318,10 @@ var _show_along := Vector3.ZERO
 var _show_vent: Node3D = null
 var _glimpse := 0.0          # seconds another glimpse owns the deck (window, passing shadow)
 var _still := 0.0            # seconds the suit has stood in one place
-var _still_mode := ""        # "" | far | approach | near | gone | feast
+var _still_mode := ""        # "" | run | gone | feast
 var _still_t := 0.0
+var _still_dir := Vector3(0, 0, -1)   # where the first showing stood, from the suit
+var _still_dist := 0.0       # how far the next showing lands from the suit
 var _sight_left := 0.0
 var _lost := 0.0
 var _seen := false
@@ -1251,7 +1251,11 @@ func _start_still_watch() -> void:
 	_pop_only = false
 	_show_mode = ""
 	_show_vent = null
-	_spawn_at(spot as Vector3)
+	var far: Vector3 = spot as Vector3
+	var dir := Vector3(far.x - player.global_position.x, 0.0, far.z - player.global_position.z)
+	_still_dist = dir.length()
+	_still_dir = dir.normalized() if _still_dist > 0.1 else Vector3(0, 0, -1)
+	_spawn_at(far)
 	if not is_instance_valid(_monster):
 		_still = 0.0
 		return
@@ -1260,14 +1264,16 @@ func _start_still_watch() -> void:
 	if _monster.has_method("flare"):
 		_monster.call("flare")
 	_face_player()
-	_play_calling((spot as Vector3) + Vector3(0.0, 1.8, 0.0))
+	_play_calling(far + Vector3(0.0, 1.8, 0.0))
 	_state = "still"
-	_still_mode = "far"
-	_still_t = still_far_time
+	_still_mode = "run"
+	_still_t = still_run_time
 	_set_presence(true)
 	_land_cam(0.25)
 
 
+## Broken into hops: each time it runs at the suit for a second, is gone for
+## `still_gap_time`, and comes back closer than before, until it is in front.
 func _run_still(delta: float) -> void:
 	var player := _player()
 	if player == null:
@@ -1282,49 +1288,91 @@ func _run_still(delta: float) -> void:
 		_still_break()
 		return
 	match _still_mode:
-		"far":
-			_face_player()
-			_still_t -= delta
-			if _still_t <= 0.0:
-				_still_mode = "approach"
-				_still_t = still_approach_time
-		"approach":
-			_face_player()
+		"run":
 			_still_t -= delta
 			var here := _monster.global_position
 			var to := Vector3(player.global_position.x - here.x, 0.0, player.global_position.z - here.z)
 			var gap := to.length()
-			if gap > still_near_distance:
-				var step := minf(still_approach_speed * delta, gap - still_near_distance)
+			if gap <= still_grab_distance:
+				_still_grab()
+				return
+			var step := minf(still_approach_speed * delta, gap - still_grab_distance)
+			if step > 0.0:
 				var ahead := to / maxf(gap, 0.01) * step
-				if ahead.length() > 0.001 and _clear_path(here + Vector3(0, 1.2, 0), ahead,
-						ahead.length(), ahead.length() - 0.06):
+				if _clear_path(here + Vector3(0, 1.2, 0), ahead, ahead.length(), ahead.length() - 0.06):
 					_monster.global_position = here + ahead
-					_face_player()
-			if gap <= still_near_distance + 0.05 or _still_t <= 0.0:
-				_still_mode = "near"
-				_still_t = still_near_time
-		"near":
-			_face_player()
-			_still_t -= delta
+					if gap - step > 0.3:
+						_monster.look_at(Vector3(player.global_position.x, 0.0,
+							player.global_position.z), Vector3.UP)
 			if _still_t <= 0.0:
-				_still_vanish()
+				_still_vanish(gap)
 		"gone":
 			_still_t -= delta
 			if _still_t <= 0.0:
-				_still_grab()
+				_still_reappear()
 		"feast":
 			_still_t -= delta
 			if _still_t <= 0.0:
 				_defeat()
 
 
-func _still_vanish() -> void:
+func _still_vanish(gap: float) -> void:
 	if is_instance_valid(_monster):
 		_monster.queue_free()
 	_monster = null
 	_still_mode = "gone"
 	_still_t = still_gap_time
+	# The next showing lands closer than this one: at least a short hop, and
+	# never further than the spot it just left.
+	var floor_gap := still_grab_distance + 0.2
+	_still_dist = clampf(gap - still_min_hop, floor_gap, maxf(_still_dist, floor_gap))
+
+
+## It is back, closer than it was a moment ago, in front of the suit if the
+## corridor allows it.
+func _still_reappear() -> void:
+	var player := _player()
+	if player == null:
+		_still_break()
+		return
+	var gap := maxf(_still_dist, still_grab_distance + 0.2)
+	var at := _still_spot(gap)
+	_spawn_at(at)
+	if not is_instance_valid(_monster):
+		_still_break()
+		return
+	_monster_up = Vector3.UP
+	_scan(false)
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	_face_player()
+	_play_calling(at + Vector3(0.0, 1.8, 0.0))
+	_land_cam(0.15)
+	_still_mode = "run"
+	_still_t = still_run_time
+
+
+## A point `gap` metres in front of where the suit is looking now, or along the
+## line of the first showing when the corridor is shut that way.
+func _still_spot(gap: float) -> Vector3:
+	var player := _player()
+	if player == null:
+		return Vector3.ZERO
+	var base := Vector3(player.global_position.x, 0.0, player.global_position.z)
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		forward = Vector3(0, 0, 1)
+	forward = forward.normalized()
+	for cand in [forward, _still_dir]:
+		var dir: Vector3 = cand
+		dir.y = 0.0
+		if dir.length() < 0.01:
+			continue
+		var at := base + dir.normalized() * gap
+		if _clear_sight(player.global_position + Vector3(0, 1.3, 0), at + Vector3(0, 1.3, 0)):
+			return at
+	return base + forward * gap
 
 
 ## The suit moved: it is gone before it can reach the suit, and the place is
