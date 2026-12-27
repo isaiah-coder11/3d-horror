@@ -41,8 +41,10 @@ extends Node3D
 @export var drop_lean := 0.16         # body tipped forward as it falls (radians)
 @export var miss_crouch := 0.55       # how low it sits after a missed leap
 @export var feast_tooth_scale := 2.1  # how much the teeth swell for the final bite
-@export var feast_lean := 0.6         # how far it pushes its face into the visor
-@export var feast_bend := 0.85        # how hard it tips its head up to open the maw
+@export var feast_lean := 0.22        # how far it pushes its face into the visor
+@export var feast_bend := 0.1         # a small head tip, so the face stays in view
+@export var feast_open := 0.35        # share of the bite spent opening the maw
+@export var feast_shut := 0.56        # ...and where the snap shut starts
 
 var _t := 0.0
 var _flare := 0.0
@@ -201,6 +203,8 @@ func _process(delta: float) -> void:
 		elif _action == "miss":
 			_body.rotate_x(-0.85)
 			_body.position.y = lerpf(_body.position.y, 0.55, miss_crouch)
+		elif _feast_left > 0.0:
+			pass   # the face is already square in the visor: no hunch into it
 		else:
 			_body.rotate_x(-hunch * closeness - run_lean * run)
 
@@ -288,19 +292,19 @@ func _process(delta: float) -> void:
 	if _feast_left > 0.0:
 		_feast_left = maxf(0.0, _feast_left - delta)
 		var done := 1.0 - clampf(_feast_left / maxf(_feast_len, 0.05), 0.0, 1.0)
-		var open_t := smoothstep(0.0, 1.0, clampf(done / 0.55, 0.0, 1.0))
-		var shut := clampf((done - 0.66) / 0.14, 0.0, 1.0)
+		var open_t := smoothstep(0.0, 1.0, clampf(done / maxf(feast_open, 0.05), 0.0, 1.0))
+		var shut := clampf((done - feast_shut) / 0.12, 0.0, 1.0)
 		var gape := open_t * (1.0 - shut)
 		var grow := lerpf(1.0, feast_tooth_scale, open_t)
 		for i in _teeth.size():
 			if is_instance_valid(_teeth[i]):
 				_teeth[i].scale = _teeth_rest[i] * grow
 		if _body != null:
-			_body.position.z -= feast_lean * (open_t - shut * 0.6)
+			_body.position.z -= feast_lean * (open_t - shut * 0.5)
 		if is_instance_valid(_head):
 			_head.rotate_x(-feast_bend * open_t)
 		for i in _jaw.size():
-			_jaw[i].position = _jaw_rest[i] + Vector3(0, -chomp * 9.0 * gape, 0)
+			_jaw[i].position = _jaw_rest[i] + Vector3(0, -chomp * 6.0 * gape, 0)
 
 	_apply_glow()
 
@@ -382,6 +386,14 @@ func face_point() -> Vector3:
 			return eye.global_position
 		return _head.global_position
 	return global_position + Vector3(0, 2.0, 0)
+
+
+## The middle of the face: partway between the eyes and the mouth. Used to put
+## the whole face, not its chest or the underside of its jaw, in the visor.
+func face_center() -> Vector3:
+	if is_instance_valid(_head):
+		return _head.global_transform * Vector3(0.0, 0.02, -0.13)
+	return global_position + Vector3(0, 2.6, 0)
 
 
 ## It has the suit: the head starts to shake.

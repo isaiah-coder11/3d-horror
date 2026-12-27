@@ -199,23 +199,23 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export_group("Standing still")
 ## Seconds the suit has to stand in one place before the thing starts to walk
 ## it down. Moving at all breaks the count.
-@export var still_time := 20.0
+@export var still_time := 15.0
 ## How fast the suit counts as moving, in metres per second.
 @export var still_move_speed := 0.25
 ## Seconds it stands at the far end of the corridor, staring.
-@export var still_far_time := 2.4
-## How near it creeps before it vanishes.
+@export var still_far_time := 1.2
+## How near it rushes before it vanishes.
 @export var still_near_distance := 4.0
 ## How fast it closes the gap.
-@export var still_approach_speed := 1.5
-## Longest it creeps before it vanishes anyway.
-@export var still_approach_time := 5.0
+@export var still_approach_speed := 5.0
+## Longest it rushes in before it vanishes anyway.
+@export var still_approach_time := 2.0
 ## Beat it holds at the near point before it vanishes.
-@export var still_near_time := 0.9
+@export var still_near_time := 0.3
 ## Beat of empty deck between the vanish and the grab.
-@export var still_gap_time := 0.35
+@export var still_gap_time := 0.12
 ## Seconds the final bite lasts before the end card comes up.
-@export var still_feast_time := 1.3
+@export var still_feast_time := 1.25
 ## Seconds of quiet after the suit moves and breaks the count.
 @export var still_break_grace := 6.0
 
@@ -1367,9 +1367,8 @@ func _still_grab() -> void:
 		_monster.call("hold")
 	_face_player()
 	player.frozen = true
-	var stare: Vector3 = _monster.global_position + Vector3(0, 2.4, 0)
-	if _monster.has_method("face_point"):
-		stare = _monster.call("face_point")
+	_face_in_visor(player, 0.95)
+	var stare: Vector3 = _visor_stare()
 	if player.has_method("force_look_at"):
 		player.call("force_look_at", stare)
 	var day := _day()
@@ -1385,6 +1384,44 @@ func _still_grab() -> void:
 	_still_mode = "feast"
 	_still_t = still_feast_time
 	_set_presence(true)
+
+
+## Slides the thing so its face - eyes and teeth - sits square in the visor at
+## eye level, a short gap in front of the suit. The body hangs below the view.
+func _face_in_visor(player: CharacterBody3D, gap: float) -> void:
+	if player == null or not is_instance_valid(_monster):
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		forward = Vector3(0, 0, 1)
+	forward = forward.normalized()
+	var want := cam.global_position + forward * gap
+	# Turn it upright to look straight back at the suit first, so the face
+	# point is measured in the pose it will hold. A hunched or tilted body puts
+	# the head somewhere else entirely.
+	var to_cam := Vector3(cam.global_position.x - _monster.global_position.x, 0.0,
+		cam.global_position.z - _monster.global_position.z)
+	if to_cam.length() > 0.05:
+		_monster.look_at(_monster.global_position + to_cam.normalized(), Vector3.UP)
+	var face: Vector3 = _monster.global_position + Vector3(0.0, 2.7, 0.0)
+	if _monster.has_method("face_center"):
+		face = _monster.call("face_center")
+	_monster.global_position += want - face
+
+
+## Where the forced stare lands: the face, slightly low so the open maw and its
+## teeth are in frame with the eyes.
+func _visor_stare() -> Vector3:
+	if not is_instance_valid(_monster):
+		return Vector3.ZERO
+	var point: Vector3 = _monster.global_position + Vector3(0.0, 2.6, 0.0)
+	if _monster.has_method("face_center"):
+		point = _monster.call("face_center")
+	return point + Vector3(0.0, -0.22, 0.0)
 
 
 ## It has been hanging over the suit. It lets go of the ceiling.
@@ -1884,8 +1921,10 @@ func _devour() -> void:
 	_state = "dying"
 	_hide_prompt()
 	_set_presence(true)
+	var player := _player()
 	if is_instance_valid(_monster):
 		_monster_up = Vector3.UP
+		_face_in_visor(player, 0.95)
 		if _monster.has_method("feast"):
 			_monster.call("feast", 1.25)
 		elif _monster.has_method("devour"):
@@ -2117,17 +2156,15 @@ func _final_hold() -> void:
 		_defeat()
 		return
 	_monster_up = Vector3.UP
+	_face_in_visor(player, 0.95)
 	if _monster.has_method("flare"):
 		_monster.call("flare")
 	if _monster.has_method("feast"):
 		_monster.call("feast", 1.25)
 	elif _monster.has_method("devour"):
 		_monster.call("devour")
-	_face_player()
 	player.frozen = true
-	var stare: Vector3 = _monster.global_position + Vector3(0, 2.4, 0)
-	if _monster.has_method("face_point"):
-		stare = _monster.call("face_point")
+	var stare: Vector3 = _visor_stare()
 	if player.has_method("force_look_at"):
 		player.call("force_look_at", stare)
 	var cam := get_viewport().get_camera_3d()
