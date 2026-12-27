@@ -196,6 +196,29 @@ const MONSTER := preload("res://monster_creature.tscn")
 ## Seconds the drop from the ceiling lasts.
 @export var ceiling_drop_time := 0.4
 
+@export_group("Standing still")
+## Seconds the suit has to stand in one place before the thing starts to walk
+## it down. Moving at all breaks the count.
+@export var still_time := 20.0
+## How fast the suit counts as moving, in metres per second.
+@export var still_move_speed := 0.25
+## Seconds it stands at the far end of the corridor, staring.
+@export var still_far_time := 2.4
+## How near it creeps before it vanishes.
+@export var still_near_distance := 4.0
+## How fast it closes the gap.
+@export var still_approach_speed := 1.5
+## Longest it creeps before it vanishes anyway.
+@export var still_approach_time := 5.0
+## Beat it holds at the near point before it vanishes.
+@export var still_near_time := 0.9
+## Beat of empty deck between the vanish and the grab.
+@export var still_gap_time := 0.35
+## Seconds the final bite lasts before the end card comes up.
+@export var still_feast_time := 1.3
+## Seconds of quiet after the suit moves and breaks the count.
+@export var still_break_grace := 6.0
+
 @export_group("Spawn distance")
 ## How far from the suit it appears, in metres. Close enough to be seen
 ## plainly through the fog, far enough that the whole shape is in frame.
@@ -295,6 +318,10 @@ var _show_from := Vector3.ZERO
 var _show_to := Vector3.ZERO
 var _show_along := Vector3.ZERO
 var _show_vent: Node3D = null
+var _glimpse := 0.0          # seconds another glimpse owns the deck (window, passing shadow)
+var _still := 0.0            # seconds the suit has stood in one place
+var _still_mode := ""        # "" | far | approach | near | gone | feast
+var _still_t := 0.0
 var _sight_left := 0.0
 var _lost := 0.0
 var _seen := false
@@ -355,6 +382,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var player := _player()
 	_tick_fog(delta)
+	_glimpse = maxf(0.0, _glimpse - delta)
 	if player == null:
 		return
 	if _state == "over" or _state == "dying":
@@ -371,12 +399,19 @@ func _process(delta: float) -> void:
 	if _integrity() <= 0:
 		_defeat()
 		return
+	_tick_still(delta, player)
 
 	match _state:
 		"idle":
+			# Standing still for long enough is its own mistake: the thing walks
+			# the suit down in plain sight.
+			if _still >= still_time and _can_watch_still():
+				_start_still_watch()
+				return
 			_tick_scares(delta)
 			# A scare owns the moment: no beat starts while one is on screen.
-			if not is_instance_valid(_scare_node) and _scare_lead < 0.0:
+			if not is_instance_valid(_scare_node) and _scare_lead < 0.0 \
+					and _glimpse <= 0.0 and not _other_body_on_screen():
 				# In the red the waiting is over: it comes out at the first chance.
 				if _integrity() <= red_integrity:
 					_grace = minf(_grace, 1.0)
@@ -414,6 +449,8 @@ func _process(delta: float) -> void:
 			_run_grapple(delta)
 		"cabin_scare":
 			_run_cabin_scare(delta)
+		"still":
+			_run_still(delta)
 
 
 func _input(event: InputEvent) -> void:
@@ -451,7 +488,25 @@ func is_quiet() -> bool:
 		return false
 	if _presence or _preroll >= 0.0 or _scare_lead >= 0.0:
 		return false
+	if _glimpse > 0.0 or _other_body_on_screen():
+		return false
 	return not is_instance_valid(_monster) and not is_instance_valid(_scare_node)
+
+
+## Another glimpse (a window visit, a passing figure) is on the deck: hold the
+## beats back for this long so the ship never carries two bodies at once.
+func note_glimpse(seconds: float) -> void:
+	_glimpse = maxf(_glimpse, seconds)
+	_grace = maxf(_grace, seconds)
+
+
+## True while a monster body that is not this director's own showing is on
+## screen: the passing figure, the face at the window, the hall scare.
+func _other_body_on_screen() -> bool:
+	for node in get_tree().get_nodes_in_group("monster_body"):
+		if node != _monster and node != _scare_node:
+			return true
+	return false
 
 
 ## A glimpse at the glass uses up one of the quiet moments: hold the next beat
@@ -516,6 +571,9 @@ func _hunt_speed_now() -> float:
 
 
 func _pick_beat() -> void:
+	if _other_body_on_screen() or _glimpse > 0.0:
+		_grace = 1.0
+		return
 	var tier := _tier_now()
 	# On a whole hull it is a jumpscare and nothing else: the eyes in a vent, or
 	# a body that pops into view and is gone. Nothing of it gets onto the deck.
@@ -609,7 +667,7 @@ func _start_vent_lunge() -> bool:
 	_show_along = setup["along"]
 	_show_from = setup["from"]
 	_monster_up = setup["normal"]
-	_monster = _creature_at(_show_from)
+	_spawn_at(_show_from, _monster_up)
 	if not is_instance_valid(_monster):
 		return false
 	# Local +Y straight out of the plate, the body lying along it.
@@ -1143,6 +1201,192 @@ func _finish_show_miss() -> void:
 	_grace = next
 
 
+# ------------------------------------------------------------ standing still
+
+## Counts how long the suit has stood in one place. Only a frozen suit (in a
+## hold, the finale) or its own boots moving reset the count.
+func _tick_still(delta: float, player: CharacterBody3D) -> void:
+	if _state == "still":
+		return
+	var day := _day()
+	if day != null and bool(day.get("_ending")):
+		_still = 0.0
+		return
+	if player == null:
+		return
+	var vel := player.velocity
+	if bool(player.get("frozen")) or Vector2(vel.x, vel.z).length() > still_move_speed:
+		_still = 0.0
+		return
+	_still += delta
+
+
+## Nothing else of the thing is out or about to come out.
+func _can_watch_still() -> bool:
+	if _state != "idle" or _integrity() <= 0 or _pod_done():
+		return false
+	if is_instance_valid(_monster) or is_instance_valid(_scare_node):
+		return false
+	if _preroll >= 0.0 or _scare_lead >= 0.0 or _glimpse > 0.0:
+		return false
+	return not _other_body_on_screen()
+
+
+## A suit that will not move. It starts far down the corridor in plain sight,
+## creeps closer for as long as the suit stands still, vanishes, and then is
+## already in the visor. Step away before the grab and it is gone.
+func _start_still_watch() -> void:
+	var player := _player()
+	if player == null:
+		return
+	var spot: Variant = _hall_spawn(spawn_far_min + 4.0, spawn_far_max + 4.0)
+	if spot == null:
+		spot = _hall_spawn(spawn_far_min, spawn_far_max + 8.0)
+	if spot == null:
+		_still = 0.0
+		_grace = maxf(_grace, 4.0)
+		return
+	_preroll = -1.0
+	_scare_lead = -1.0
+	_pop_only = false
+	_show_mode = ""
+	_show_vent = null
+	_spawn_at(spot as Vector3)
+	if not is_instance_valid(_monster):
+		_still = 0.0
+		return
+	_monster_up = Vector3.UP
+	_scan(false)
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	_face_player()
+	_play_calling((spot as Vector3) + Vector3(0.0, 1.8, 0.0))
+	_state = "still"
+	_still_mode = "far"
+	_still_t = still_far_time
+	_set_presence(true)
+	_land_cam(0.25)
+
+
+func _run_still(delta: float) -> void:
+	var player := _player()
+	if player == null:
+		return
+	if _still_mode != "feast":
+		# One step is enough: the count is broken and it is simply not there.
+		var vel := player.velocity
+		if Vector2(vel.x, vel.z).length() > still_move_speed:
+			_still_break()
+			return
+	if not is_instance_valid(_monster) and _still_mode != "gone" and _still_mode != "feast":
+		_still_break()
+		return
+	match _still_mode:
+		"far":
+			_face_player()
+			_still_t -= delta
+			if _still_t <= 0.0:
+				_still_mode = "approach"
+				_still_t = still_approach_time
+		"approach":
+			_face_player()
+			_still_t -= delta
+			var here := _monster.global_position
+			var to := Vector3(player.global_position.x - here.x, 0.0, player.global_position.z - here.z)
+			var gap := to.length()
+			if gap > still_near_distance:
+				var step := minf(still_approach_speed * delta, gap - still_near_distance)
+				var ahead := to / maxf(gap, 0.01) * step
+				if ahead.length() > 0.001 and _clear_path(here + Vector3(0, 1.2, 0), ahead,
+						ahead.length(), ahead.length() - 0.06):
+					_monster.global_position = here + ahead
+					_face_player()
+			if gap <= still_near_distance + 0.05 or _still_t <= 0.0:
+				_still_mode = "near"
+				_still_t = still_near_time
+		"near":
+			_face_player()
+			_still_t -= delta
+			if _still_t <= 0.0:
+				_still_vanish()
+		"gone":
+			_still_t -= delta
+			if _still_t <= 0.0:
+				_still_grab()
+		"feast":
+			_still_t -= delta
+			if _still_t <= 0.0:
+				_defeat()
+
+
+func _still_vanish() -> void:
+	if is_instance_valid(_monster):
+		_monster.queue_free()
+	_monster = null
+	_still_mode = "gone"
+	_still_t = still_gap_time
+
+
+## The suit moved: it is gone before it can reach the suit, and the place is
+## quiet for a while so the count starts again from zero.
+func _still_break() -> void:
+	if is_instance_valid(_monster):
+		_monster.queue_free()
+	_monster = null
+	_show_mode = ""
+	_show_vent = null
+	_still_mode = ""
+	_set_presence(false)
+	_state = "idle"
+	_still = 0.0
+	_grace = maxf(_grace, still_break_grace)
+
+
+## It is already in the visor. The suit locks up, and the maw opens.
+func _still_grab() -> void:
+	var player := _player()
+	if player == null:
+		_still_break()
+		return
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		forward = Vector3(0, 0, 1)
+	forward = forward.normalized()
+	var at := player.global_position + forward * 1.0
+	at.y = 0.0
+	_spawn_at(at)
+	if not is_instance_valid(_monster):
+		_still_break()
+		return
+	_monster_up = Vector3.UP
+	_scan(false)
+	if _monster.has_method("flare"):
+		_monster.call("flare")
+	if _monster.has_method("hold"):
+		_monster.call("hold")
+	_face_player()
+	player.frozen = true
+	var stare: Vector3 = _monster.global_position + Vector3(0, 2.4, 0)
+	if _monster.has_method("face_point"):
+		stare = _monster.call("face_point")
+	if player.has_method("force_look_at"):
+		player.call("force_look_at", stare)
+	var day := _day()
+	if day != null and day.has_method("halt"):
+		day.call("halt")
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.has_method("land"):
+		cam.call("land", 1.0)
+	_play_screech(at)
+	_play_calling(at + Vector3(0.0, 2.0, 0.0))
+	if _monster.has_method("feast"):
+		_monster.call("feast", still_feast_time)
+	_still_mode = "feast"
+	_still_t = still_feast_time
+	_set_presence(true)
+
+
 ## It has been hanging over the suit. It lets go of the ceiling.
 func _begin_drop() -> void:
 	if not is_instance_valid(_monster):
@@ -1642,12 +1886,14 @@ func _devour() -> void:
 	_set_presence(true)
 	if is_instance_valid(_monster):
 		_monster_up = Vector3.UP
-		if _monster.has_method("devour"):
+		if _monster.has_method("feast"):
+			_monster.call("feast", 1.25)
+		elif _monster.has_method("devour"):
 			_monster.call("devour")
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.has_method("land"):
 		cam.call("land", 1.0)
-	await get_tree().create_timer(0.9).timeout
+	await get_tree().create_timer(1.25).timeout
 	if _state == "dying":
 		_defeat()
 
@@ -1873,7 +2119,9 @@ func _final_hold() -> void:
 	_monster_up = Vector3.UP
 	if _monster.has_method("flare"):
 		_monster.call("flare")
-	if _monster.has_method("devour"):
+	if _monster.has_method("feast"):
+		_monster.call("feast", 1.25)
+	elif _monster.has_method("devour"):
 		_monster.call("devour")
 	_face_player()
 	player.frozen = true
@@ -1886,7 +2134,7 @@ func _final_hold() -> void:
 	if cam and cam.has_method("land"):
 		cam.call("land", 1.0)
 	_set_presence(true)
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(1.25).timeout
 	if _state == "finale" and _finale == "eat":
 		_defeat()
 
@@ -2506,6 +2754,9 @@ func _tick_scares(delta: float) -> void:
 				_cool_fog()
 		return
 
+	if _glimpse > 0.0 or _other_body_on_screen():
+		return
+
 	if not _in_amber():
 		return
 
@@ -2529,6 +2780,8 @@ func _in_amber() -> bool:
 func _hall_scare() -> void:
 	var player := _player()
 	if player == null:
+		return
+	if _other_body_on_screen() or _glimpse > 0.0:
 		return
 	var forward := -player.global_transform.basis.z
 	forward.y = 0.0

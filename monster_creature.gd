@@ -40,6 +40,9 @@ extends Node3D
 @export var leap_lean := 0.95         # body tipped head-first through a leap (radians)
 @export var drop_lean := 0.16         # body tipped forward as it falls (radians)
 @export var miss_crouch := 0.55       # how low it sits after a missed leap
+@export var feast_tooth_scale := 2.1  # how much the teeth swell for the final bite
+@export var feast_lean := 0.6         # how far it pushes its face into the visor
+@export var feast_bend := 0.85        # how hard it tips its head up to open the maw
 
 var _t := 0.0
 var _flare := 0.0
@@ -50,6 +53,8 @@ var _next_twitch := 2.0
 var _look_pitch := 0.0
 var _look_yaw := 0.0
 var _devour_left := 0.0
+var _feast_left := 0.0
+var _feast_len := 0.0
 var _held := false
 var _scanning := false
 var _scan_t := 0.0
@@ -72,6 +77,8 @@ var _last_pos := Vector3.ZERO
 
 var _jaw: Array[Node3D] = []
 var _jaw_rest: Array[Vector3] = []
+var _teeth: Array[MeshInstance3D] = []
+var _teeth_rest: Array[Vector3] = []
 
 var _arm_l: Node3D
 var _arm_r: Node3D
@@ -85,6 +92,9 @@ const LEG_LIMB := ["Thigh_%s", "Knee_%s", "Shin_%s", "Ankle_%s", "Foot_%s"]
 
 func _ready() -> void:
 	_t = randf() * TAU
+	# Every body the game puts on screen reports in, so the deck never carries
+	# two of them at the same time.
+	add_to_group("monster_body")
 	_body = get_node_or_null("Body") as Node3D
 	_head = get_node_or_null("Body/Neck/Head") as Node3D
 	_neck = _head.get_parent() as Node3D
@@ -273,6 +283,25 @@ func _process(delta: float) -> void:
 		for i in _jaw.size():
 			_jaw[i].position = _jaw_rest[i] + Vector3(0, -chomp * 3.0 * snap, 0)
 
+	# The final bite: the maw opens far wider than the skull should allow, the
+	# teeth swell, and then it snaps shut over the visor.
+	if _feast_left > 0.0:
+		_feast_left = maxf(0.0, _feast_left - delta)
+		var done := 1.0 - clampf(_feast_left / maxf(_feast_len, 0.05), 0.0, 1.0)
+		var open_t := smoothstep(0.0, 1.0, clampf(done / 0.55, 0.0, 1.0))
+		var shut := clampf((done - 0.66) / 0.14, 0.0, 1.0)
+		var gape := open_t * (1.0 - shut)
+		var grow := lerpf(1.0, feast_tooth_scale, open_t)
+		for i in _teeth.size():
+			if is_instance_valid(_teeth[i]):
+				_teeth[i].scale = _teeth_rest[i] * grow
+		if _body != null:
+			_body.position.z -= feast_lean * (open_t - shut * 0.6)
+		if is_instance_valid(_head):
+			_head.rotate_x(-feast_bend * open_t)
+		for i in _jaw.size():
+			_jaw[i].position = _jaw_rest[i] + Vector3(0, -chomp * 9.0 * gape, 0)
+
 	_apply_glow()
 
 
@@ -326,6 +355,8 @@ func _sharpen_face() -> void:
 			continue
 		part.scale = part.scale * tooth_size
 		part.position.z -= tooth_out
+		_teeth.append(part)
+		_teeth_rest.append(part.scale)
 
 
 ## The lower jaw is a row of separate meshes under the skull: dropping them
@@ -402,6 +433,16 @@ func flare() -> void:
 func devour() -> void:
 	_flare = 1.0
 	_devour_left = 0.75
+
+
+## The end of the run: the teeth swell, the mouth opens wide enough to take
+## the whole visor, and then it snaps shut.
+func feast(duration: float = 1.3) -> void:
+	_flare = 1.0
+	_held = true
+	_feast_len = maxf(duration, 0.2)
+	_feast_left = _feast_len
+	_apply_glow()
 
 
 func _apply_glow() -> void:

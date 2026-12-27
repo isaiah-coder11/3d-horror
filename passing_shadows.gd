@@ -97,6 +97,10 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if player == null or camera == null:
 		return
+	# Never while the thing itself is already out: one body on the deck at a time.
+	if not _director_quiet():
+		_timer = 2.0
+		return
 	if not show_shadow(player, camera):
 		# No wall in sight for a shape to stand in. Try again soon rather than a
 		# whole gap later, or a dark stretch yields nothing at all.
@@ -107,6 +111,8 @@ func _process(delta: float) -> void:
 ## when no wall is in view: a shadow nobody can catch is not worth the cost.
 func show_shadow(player: Node3D, camera: Camera3D) -> bool:
 	_dark = _lamp_off()
+	if not _director_quiet():
+		return false
 	var spot := _pick(player, camera)
 	if spot.is_empty():
 		return false
@@ -336,3 +342,17 @@ func _start(chosen: Dictionary, camera: Camera3D) -> void:
 
 	_shown = 0.0
 	_life = hold_time
+	# Hold the director off while the figure stands there, and for a short
+	# breath after, so two bodies never share the deck.
+	var director := get_tree().get_first_node_in_group("director")
+	if director != null and director.has_method("note_glimpse"):
+		director.call("note_glimpse", hold_time + 1.5)
+
+
+func _director_quiet() -> bool:
+	var director := get_tree().get_first_node_in_group("director")
+	if director == null:
+		return true
+	if not director.has_method("is_quiet"):
+		return true
+	return bool(director.call("is_quiet"))

@@ -201,9 +201,18 @@ clean eight-shift run it stays in the walls for the first two nights, shows
 itself from the third, chases in the sixth, and hunts outright on the last
 night.
 
+**Standing still.** Stand in one place for about twenty seconds and the thing
+comes for the suit in the open. It first stands far down the corridor in plain
+sight. Keep standing still and it creeps closer. Then it vanishes, and the
+next thing the suit sees is its face right in the visor: the suit locks up,
+the teeth swell, the mouth opens wide, and it bites down. That is the end of
+the run. One step before the grab breaks the count and it is gone.
+
 ## The quieter scares
 
-Not everything that watches can hurt you. Some of it is only there to be seen:
+Not everything that watches can hurt you. Some of it is only there to be seen.
+Only one body of the thing is ever on screen at a time: a window visit or a
+passing figure holds the director's own showings back until it is gone.
 
 - **Vents** open two eyes between the slats as you pass.
 - **A shape in a hall**, sometimes where you are about to walk, sometimes far
@@ -234,6 +243,9 @@ the thing aboard. The suit is still on the deck. Card: *IT LEFT IN THE POD*.
 
 **You stay anywhere else.** If the suit is not behind the pod when the thing
 reaches the hatch, it comes for you and eats you. Card: *SUIT SIGNAL LOST*.
+
+Every end where the thing eats the suit uses the same last bite: its teeth
+swell, its mouth opens wide across the visor, and then it snaps shut.
 
 **The suit signal is lost.** The thing has you, and there is nothing left to
 tear loose.

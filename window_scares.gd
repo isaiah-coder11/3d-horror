@@ -194,6 +194,12 @@ func _start_visit(window: Dictionary, cam: Camera3D) -> void:
 	if _crawling and randf() < 0.6:
 		sound = slide_path
 	_play(sound, _start, -3.0)
+	# Hold the director off for the whole visit, so its own body never steps
+	# onto the deck while this one is at the glass.
+	var visit := hold_time if not _crawling else _travel / maxf(crawl_speed, 0.1)
+	var director := get_tree().get_first_node_in_group("director")
+	if director != null and director.has_method("note_glimpse"):
+		director.call("note_glimpse", visit + 0.4)
 
 
 func _run_visit(delta: float) -> void:
