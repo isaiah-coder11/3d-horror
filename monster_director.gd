@@ -558,10 +558,10 @@ func _pressure() -> float:
 ## and stretched on the early nights while it is still only watching.
 func _beat(gap_min: float, gap_max: float) -> float:
 	var night := _night()
-	var scale := 1.0 - minf(beat_shorten_cap, beat_shorten_per_night * float(night - 1))
+	var factor := 1.0 - minf(beat_shorten_cap, beat_shorten_per_night * float(night - 1))
 	if night < hunt_from_night:
-		scale *= 1.0 + 0.35 * float(hunt_from_night - night)
-	return randf_range(gap_min * scale, gap_max * scale)
+		factor *= 1.0 + 0.35 * float(hunt_from_night - night)
+	return randf_range(gap_min * factor, gap_max * factor)
 
 
 func _hunt_speed_now() -> float:

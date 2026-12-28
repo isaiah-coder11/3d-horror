@@ -92,11 +92,11 @@ func _build() -> void:
 	for i in 52:
 		var t := _rng.randf_range(0.0, 0.99)
 		var p := _path(t)
-		var tan := _tangent(t)
-		var normal := Vector2(-tan.y, tan.x)
+		var along := _tangent(t)
+		var normal := Vector2(-along.y, along.x)
 		var side := 1.0 if _rng.randf() < 0.5 else -1.0
 		var reach := _rng.randf_range(0.14, 0.70) * _rng.randf_range(0.4, 1.0)
-		var q := p + normal * side * reach + tan * _rng.randf_range(-0.3, 0.3)
+		var q := p + normal * side * reach + along * _rng.randf_range(-0.3, 0.3)
 		q.x = clampf(q.x, -2.0, 2.0)
 		q.y = clampf(q.y, 7.0, 20.1)
 		var radius := _rng.randf_range(0.016, 0.062)
@@ -122,10 +122,10 @@ func _build_spur() -> void:
 	for i in 30:
 		var t := _rng.randf_range(0.0, 1.0)
 		var p := _path(t)
-		var tan := _tangent(t)
-		var normal := Vector2(-tan.y, tan.x)
+		var along := _tangent(t)
+		var normal := Vector2(-along.y, along.x)
 		var side := 1.0 if _rng.randf() < 0.5 else -1.0
-		var q := p + normal * side * _rng.randf_range(0.10, 0.38) + tan * _rng.randf_range(-0.22, 0.22)
+		var q := p + normal * side * _rng.randf_range(0.10, 0.38) + along * _rng.randf_range(-0.22, 0.22)
 		if q.x < SPINE_WEST_FACE + 0.06:
 			q.x = SPINE_WEST_FACE + 0.06
 		_blob(q, _rng.randf_range(0.012, 0.048), _rng.randf_range(1.0, 1.8),
@@ -170,8 +170,8 @@ func _ribbon(t0: float, t1: float, half_width: float, off0: float, off1: float,
 		var s := float(i) / float(samples)
 		var t := lerpf(t0, t1, s)
 		var here := _path(t)
-		var tan := _tangent(t)
-		var normal := Vector2(-tan.y, tan.x)
+		var along := _tangent(t)
+		var normal := Vector2(-along.y, along.x)
 		var offset := lerpf(off0, off1, s)
 		var taper := pow(sin(PI * s), 0.62)
 		var wide := half_width * (0.22 + 0.78 * taper)
@@ -179,8 +179,8 @@ func _ribbon(t0: float, t1: float, half_width: float, off0: float, off1: float,
 		# Dry breaks, so the streak is not one unbroken stripe.
 		if _rng.randf() < 0.09:
 			wide *= 0.28
-		var left := here + normal * (offset + wide) + tan * _rng.randf_range(-0.02, 0.02)
-		var right := here + normal * (offset - wide) + tan * _rng.randf_range(-0.02, 0.02)
+		var left := here + normal * (offset + wide) + along * _rng.randf_range(-0.02, 0.02)
+		var right := here + normal * (offset - wide) + along * _rng.randf_range(-0.02, 0.02)
 		var il := _add_vert(left, _shade(shade + _rng.randf_range(-0.28, 0.18)).darkened(_rng.randf_range(0.0, 0.2)))
 		var ir := _add_vert(right, _shade(shade + _rng.randf_range(-0.28, 0.18)).darkened(_rng.randf_range(0.0, 0.2)))
 		if i > 0:
@@ -246,17 +246,17 @@ func _add_wall_vert(point: Vector2, color: Color) -> int:
 
 ## A handprint on the wall: an irregular palm, four fingers and the heel of the
 ## hand dragged down the plate, tapering to nothing.
-func _wall_hand(z: float, y: float, scale: float, lean: float) -> void:
+func _wall_hand(z: float, y: float, hand_scale: float, lean: float) -> void:
 	var shade0 := 0.36
-	_wall_blob(Vector2(z, y), 0.070 * scale, 1.18, lean, shade0)
+	_wall_blob(Vector2(z, y), 0.070 * hand_scale, 1.18, lean, shade0)
 	var splay: Array[float] = [-0.62, -0.20, 0.20, 0.60]
 	for k in splay.size():
 		var a: float = splay[k]
-		var base := Vector2(z + a * 0.060 * scale, y + 0.105 * scale)
-		_wall_streak(base, Vector2(a * 0.34 + lean, 1.0), 0.15 * scale, 0.014 * scale,
+		var base := Vector2(z + a * 0.060 * hand_scale, y + 0.105 * hand_scale)
+		_wall_streak(base, Vector2(a * 0.34 + lean, 1.0), 0.15 * hand_scale, 0.014 * hand_scale,
 			shade0 - 0.06)
-	_wall_streak(Vector2(z - 0.01, y - 0.085 * scale), Vector2(0.16 + lean, -1.0),
-		0.46 * scale, 0.036 * scale, shade0)
+	_wall_streak(Vector2(z - 0.01, y - 0.085 * hand_scale), Vector2(0.16 + lean, -1.0),
+		0.46 * hand_scale, 0.036 * hand_scale, shade0)
 
 
 ## A tapered streak on the wall from `start` along `dir` (in z, y space).

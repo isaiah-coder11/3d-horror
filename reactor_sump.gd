@@ -105,8 +105,8 @@ func _dressing() -> void:
 		pipe.name = "Sump_Feed_%d" % i
 		pipe.position = feed["at"]
 		pipe.rotation = Vector3(0, 0, PI * 0.5)   # laid along the deck
-		var clamp := _box("Sump_FeedClamp_%d" % i, Vector3(0.10, 0.19, 0.30), _dark)
-		clamp.position = (feed["at"] as Vector3) + Vector3(1.1 if i == 0 else -1.1, 0.0, 0.0)
+		var bracket := _box("Sump_FeedClamp_%d" % i, Vector3(0.10, 0.19, 0.30), _dark)
+		bracket.position = (feed["at"] as Vector3) + Vector3(1.1 if i == 0 else -1.1, 0.0, 0.0)
 
 	var debris := [
 		{"size": Vector3(0.95, 0.06, 0.58), "at": Vector3(-2.05, 0.035, 29.62), "yaw": 0.42},

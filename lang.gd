@@ -28,8 +28,8 @@ var locale := EN
 func t(text: String) -> String:
 	if locale == EN or text.is_empty():
 		return text
-	for script in TABLES:
-		var table: Dictionary = script.TEXT
+	for table_script in TABLES:
+		var table: Dictionary = table_script.TEXT
 		if table.has(text):
 			return String(table[text])
 	return text

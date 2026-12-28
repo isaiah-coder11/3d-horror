@@ -476,20 +476,20 @@ func _is_room_lamp(light_name: String) -> bool:
 func _dim_room(room: String) -> void:
 	for key in _lamps:
 		var dim: bool = String(key) == room
-		var scale := BLACKOUT if dim else 1.0
+		var level := BLACKOUT if dim else 1.0
 		for light in _lamps[key]:
 			var lamp := light as OmniLight3D
 			if not is_instance_valid(lamp):
 				continue
 			if not lamp.has_meta("base_energy"):
 				lamp.set_meta("base_energy", lamp.light_energy)
-			lamp.light_energy = float(lamp.get_meta("base_energy")) * scale
+			lamp.light_energy = float(lamp.get_meta("base_energy")) * level
 			# A flicker lamp writes its own light_energy every frame from this
 			# property, so the property has to be pulled down too.
 			if lamp.get("base_energy") != null:
 				if not lamp.has_meta("flicker_base"):
 					lamp.set_meta("flicker_base", float(lamp.get("base_energy")))
-				lamp.set("base_energy", float(lamp.get_meta("flicker_base")) * scale)
+				lamp.set("base_energy", float(lamp.get_meta("flicker_base")) * level)
 
 
 func _restore_lamps() -> void:

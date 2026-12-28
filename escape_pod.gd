@@ -102,12 +102,12 @@ func interact() -> void:
 	# underneath is not a problem.
 	var held := _player_materials()
 	for material in held.keys():
-		var name := str(material)
+		var mat_name := str(material)
 		var count := int(held[material])
 		if count <= 0:
 			continue
-		var each := pod_pack_parts if name == POD_PACK else resource_parts
-		if bool(player.call("take_material", name, count)):
+		var each := pod_pack_parts if mat_name == POD_PACK else resource_parts
+		if bool(player.call("take_material", mat_name, count)):
 			gained += count * each
 	if gained <= 0:
 		return

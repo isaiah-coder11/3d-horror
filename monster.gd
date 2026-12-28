@@ -116,11 +116,11 @@ func _build() -> void:
 	add_child(_light)
 
 
-func _piece(mesh: Mesh, pos: Vector3, scale: Vector3) -> MeshInstance3D:
+func _piece(mesh: Mesh, pos: Vector3, piece_scale: Vector3) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = _mat
 	node.position = pos
-	node.scale = scale
+	node.scale = piece_scale
 	add_child(node)
 	return node
