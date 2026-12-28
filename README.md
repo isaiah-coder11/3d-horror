@@ -201,13 +201,15 @@ clean eight-shift run it stays in the walls for the first two nights, shows
 itself from the third, chases in the sixth, and hunts outright on the last
 night.
 
-**Standing still.** Stand in one place for about fifteen seconds and the thing
-comes for the suit in the open, in pieces. It appears far down the corridor,
-runs at the suit for a second, then is gone. Two seconds later it is back,
-closer, and runs again. It keeps coming back closer each time, until it is
-right in front of the suit: the face fills the visor, eyes and teeth, the suit
-locks up, the teeth swell, the mouth opens wide, and it bites down. That is
-the end of the run. One step before the grab breaks the count and it is gone.
+**Standing still.** Stand in one place for about fifteen seconds and the air
+starts to thicken. Then the thing comes for the suit in the open, in pieces.
+It appears far down the corridor, runs at the suit for a second, then is gone.
+Two seconds later it is back, a little closer, and runs again. It keeps coming
+back a little closer each time, so the gap closes over several showings, until
+it is right in front of the suit. Then the end is quick: the face fills the
+visor, eyes and teeth, the suit locks up, the teeth swell, the mouth opens
+wide, and it snaps shut in one bite. That is the end of the run. One step
+before the grab breaks the count and it is gone.
 
 ## The quieter scares
 

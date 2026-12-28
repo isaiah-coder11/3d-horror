@@ -43,8 +43,8 @@ extends Node3D
 @export var feast_tooth_scale := 2.1  # how much the teeth swell for the final bite
 @export var feast_lean := 0.22        # how far it pushes its face into the visor
 @export var feast_bend := 0.1         # a small head tip, so the face stays in view
-@export var feast_open := 0.35        # share of the bite spent opening the maw
-@export var feast_shut := 0.56        # ...and where the snap shut starts
+@export var feast_open := 0.3         # share of the bite spent opening the maw
+@export var feast_shut := 0.88        # ...and where the snap shut starts, so it lands on the cut
 
 var _t := 0.0
 var _flare := 0.0
@@ -448,7 +448,7 @@ func devour() -> void:
 
 
 ## The end of the run: the teeth swell, the mouth opens wide enough to take
-## the whole visor, and then it snaps shut.
+## the whole visor, and then it snaps shut in one quick bite, on the cut.
 func feast(duration: float = 1.3) -> void:
 	_flare = 1.0
 	_held = true

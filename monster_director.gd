@@ -206,14 +206,16 @@ const MONSTER := preload("res://monster_creature.tscn")
 @export var still_run_time := 1.0
 ## Seconds of empty deck between two runs.
 @export var still_gap_time := 2.0
-## How fast it closes the gap while it runs.
-@export var still_approach_speed := 3.5
+## How fast it closes the gap while it runs. Slow enough that the gap closes
+## over several showings instead of in two or three.
+@export var still_approach_speed := 1.8
 ## Each reappearance is at least this much closer than the last.
-@export var still_min_hop := 1.2
+@export var still_min_hop := 0.8
 ## How near it gets before it has the suit.
 @export var still_grab_distance := 1.5
-## Seconds the final bite lasts before the end card comes up.
-@export var still_feast_time := 1.25
+## Seconds the final bite lasts before the end card comes up: one quick gape
+## and the snap, over almost at once.
+@export var still_feast_time := 0.6
 ## Seconds of quiet after the suit moves and breaks the count.
 @export var still_break_grace := 6.0
 
@@ -318,6 +320,7 @@ var _show_along := Vector3.ZERO
 var _show_vent: Node3D = null
 var _glimpse := 0.0          # seconds another glimpse owns the deck (window, passing shadow)
 var _still := 0.0            # seconds the suit has stood in one place
+var _still_lead := -1.0      # >0 while the air thickens ahead of the first showing
 var _still_mode := ""        # "" | run | gone | feast
 var _still_t := 0.0
 var _still_dir := Vector3(0, 0, -1)   # where the first showing stood, from the suit
@@ -403,9 +406,25 @@ func _process(delta: float) -> void:
 
 	match _state:
 		"idle":
+			# The air thickens for a beat before the first showing, so the suit
+			# feels it coming before it sees anything.
+			if _still_lead >= 0.0:
+				if _still < still_time or not _can_watch_still():
+					_still_lead = -1.0
+					_cool_fog()
+				else:
+					_still_lead -= delta
+					if _still_lead <= 0.0:
+						_still_lead = -1.0
+						_start_still_watch()
+					return
 			# Standing still for long enough is its own mistake: the thing walks
 			# the suit down in plain sight.
 			if _still >= still_time and _can_watch_still():
+				if fog_lead > 0.0:
+					_still_lead = fog_lead
+					_warm_fog()
+					return
 				_start_still_watch()
 				return
 			_tick_scares(delta)
@@ -486,7 +505,7 @@ func red_alert() -> bool:
 func is_quiet() -> bool:
 	if _state != "idle":
 		return false
-	if _presence or _preroll >= 0.0 or _scare_lead >= 0.0:
+	if _presence or _preroll >= 0.0 or _scare_lead >= 0.0 or _still_lead >= 0.0:
 		return false
 	if _glimpse > 0.0 or _other_body_on_screen():
 		return false
