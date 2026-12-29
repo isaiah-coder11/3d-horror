@@ -214,6 +214,13 @@ A thrown Bolt Pack lands with a clang and pulls it over to look at the spot for
 a few seconds, so the suit can walk away while it does. Press `Q` with a Bolt
 Pack in the kit to throw one.
 
+**It uses the rules.** Two of its scares are built on the ship's own rules. In
+the close stretch the thing in the walls pulls a room's breaker: walk into a
+room and its deck lamps can die for a few seconds, so the suit lamp and its
+cell are all that is left. And a sprint is copied: a moment after the suit
+starts to run, the same boots sound again a few metres behind it. Nothing is
+in the room for either scare. The steps are only steps.
+
 **Standing still.** Stand in one place for about fifteen seconds and the thing
 comes for the suit in the open, in pieces.
 It appears far down the corridor, runs at the suit for a second, then is gone.

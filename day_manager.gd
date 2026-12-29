@@ -128,6 +128,8 @@ var _rules: Array[String] = []
 var _stock_rooms: Dictionary = {}     # material -> the rooms whose lockers hold it
 var _lamps: Dictionary = {}           # HUD room -> that room's deck lamps
 var _dark_room := ""
+var _thing_dark_room := ""            # room whose breaker the thing in the walls pulled
+var _thing_dark_t := 0.0              # seconds until those lamps come back
 var _breach: Node = null
 var _breach_bleed := 0.0
 var _fault: Node = null
@@ -156,6 +158,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_tick_banner(delta)
+	_tick_thing_dark(delta)
 
 	_update_room()
 
@@ -392,6 +395,8 @@ func _start_day() -> void:
 	# The suit lamp is not topped up between shifts: the cell keeps whatever the
 	# last shift left in it, and only a Battery Pack fills it again.
 	_dark_room = ""
+	_thing_dark_room = ""
+	_thing_dark_t = 0.0
 	# A fault left open when the night turns over closes with the shift.
 	if _fault != null and is_instance_valid(_fault):
 		_fault.queue_free()
@@ -429,6 +434,36 @@ func _provision_lockers() -> void:
 		var material := str(locker.get("resource_name"))
 		var count := int(jobs.get(material, spare.get(material, 0)))
 		locker.restock(count)
+
+
+## Called by the monster director: the thing in the walls pulls one room's
+## breaker, and that room's deck lamps die for a few seconds. A room the shift
+## already lost, or one the suit has no lamps in, answers false.
+func thing_blackout(room: String, seconds: float) -> bool:
+	if room.is_empty() or not _lamps.has(room) or room == _dark_room:
+		return false
+	if not _thing_dark_room.is_empty():
+		return false
+	_thing_dark_room = room
+	_thing_dark_t = maxf(1.0, seconds)
+	_set_room_level(room, BLACKOUT)
+	return true
+
+
+## The breaker the thing pulled closes on its own: the lamps come back unless
+## the shift had already lost that room for good.
+func _tick_thing_dark(delta: float) -> void:
+	if _thing_dark_room.is_empty():
+		return
+	_thing_dark_t -= delta
+	if _thing_dark_t > 0.0:
+		return
+	var room := _thing_dark_room
+	_thing_dark_room = ""
+	_thing_dark_t = 0.0
+	if room == _dark_room:
+		return
+	_set_room_level(room, 1.0)
 
 
 ## What the day's spare stock is: the lockers hold one unit less every two
@@ -491,21 +526,28 @@ func _is_room_lamp(light_name: String) -> bool:
 
 func _dim_room(room: String) -> void:
 	for key in _lamps:
-		var dim: bool = String(key) == room
-		var level := BLACKOUT if dim else 1.0
-		for light in _lamps[key]:
-			var lamp := light as OmniLight3D
-			if not is_instance_valid(lamp):
-				continue
-			if not lamp.has_meta("base_energy"):
-				lamp.set_meta("base_energy", lamp.light_energy)
-			lamp.light_energy = float(lamp.get_meta("base_energy")) * level
-			# A flicker lamp writes its own light_energy every frame from this
-			# property, so the property has to be pulled down too.
-			if lamp.get("base_energy") != null:
-				if not lamp.has_meta("flicker_base"):
-					lamp.set_meta("flicker_base", float(lamp.get("base_energy")))
-				lamp.set("base_energy", float(lamp.get_meta("flicker_base")) * level)
+		_set_room_level(String(key), BLACKOUT if String(key) == room else 1.0)
+
+
+## One room's lamps at a share of their found brightness. The other rooms are
+## left as they are, so a breaker pulled by the thing never relights a room
+## the shift already lost.
+func _set_room_level(room: String, level: float) -> void:
+	if not _lamps.has(room):
+		return
+	for light in _lamps[room]:
+		var lamp := light as OmniLight3D
+		if not is_instance_valid(lamp):
+			continue
+		if not lamp.has_meta("base_energy"):
+			lamp.set_meta("base_energy", lamp.light_energy)
+		lamp.light_energy = float(lamp.get_meta("base_energy")) * level
+		# A flicker lamp writes its own light_energy every frame from this
+		# property, so the property has to be pulled down too.
+		if lamp.get("base_energy") != null:
+			if not lamp.has_meta("flicker_base"):
+				lamp.set_meta("flicker_base", float(lamp.get("base_energy")))
+			lamp.set("base_energy", float(lamp.get_meta("flicker_base")) * level)
 
 
 func _restore_lamps() -> void:
@@ -988,16 +1030,21 @@ func _room_at(point: Vector3) -> String:
 	return "SPINE"
 
 
+## Which room a point on the deck is in, named the way the HUD names it. The
+## point is taken into the ship's own space, so her slow turn never slides a
+## room name about.
+func room_at_point(point: Vector3) -> String:
+	var ship := get_parent().get_node_or_null("Ship") as Node3D
+	if ship != null:
+		point = ship.global_transform.affine_inverse() * point
+	return _room_at(point)
+
+
 func _update_room() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null or _room_label == null:
 		return
-	var point := player.global_position
-	# In the ship's own space, so her slow turn does not slide the label about.
-	var ship := get_parent().get_node_or_null("Ship") as Node3D
-	if ship != null:
-		point = ship.global_transform.affine_inverse() * point
-	var here := _room_at(point)
+	var here := room_at_point(player.global_position)
 	if here == _room_now:
 		return
 	_room_now = here

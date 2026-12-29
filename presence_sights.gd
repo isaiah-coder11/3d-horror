@@ -61,6 +61,12 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------- the roll
 
+## True while a visit's light changes are still fading in or out. The rule
+## scares read this so they never fight the deck lamps for the same room.
+func is_active() -> bool:
+	return not _fx.is_empty()
+
+
 func _thing_out() -> bool:
 	var director := get_tree().get_first_node_in_group("director")
 	if director == null or not director.has_method("red_alert"):

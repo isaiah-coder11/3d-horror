@@ -134,6 +134,26 @@ const MONSTER := preload("res://monster_creature.tscn")
 ## Seconds a thrown bolt holds its attention: it walks to the clang to look.
 @export var lure_time := 5.0
 
+@export_group("Rule scares")
+## Scares that use the ship's own rules. In the close stretch the thing in the
+## walls pulls a room's breaker as the suit walks in: that room's deck lamps die
+## for a few seconds and only the suit lamp is left.
+@export_range(0.0, 1.0) var breaker_chance := 0.5
+@export var breaker_seconds := 5.5
+## Seconds before it may pull another breaker.
+@export var breaker_cooldown_min := 16.0
+@export var breaker_cooldown_max := 28.0
+## Chance that a new sprint is copied back from behind the suit.
+@export_range(0.0, 1.0) var echo_chance := 0.5
+## Seconds after the suit starts to run before its steps come back.
+@export var echo_delay := 0.45
+## Metres behind the suit the copied steps sound.
+@export var echo_distance := 5.0
+@export var echo_cooldown_min := 4.0
+@export var echo_cooldown_max := 8.0
+@export var echo_volume_db := -3.0
+@export_file("*.wav", "*.ogg") var echo_path := "res://audio/footsteps.wav"
+
 @export_group("The hunt")
 @export var hunt_timeout := 75.0
 @export var hunt_speed := 4.6   # faster than a walk, slower than a sprint
@@ -331,6 +351,11 @@ var _hunt_phase := "track"   # track | sight | run
 var _stalk_t := 0.0          # seconds left of a stalk
 var _lure_pos := Vector3.ZERO
 var _lure_time := 0.0        # >0 while a thrown bolt is pulling it over
+var _last_room := ""         # the room the suit stood in last frame
+var _breaker_cd := 0.0       # seconds before it may pull a breaker again
+var _echo_cd := 0.0          # seconds before a sprint may be copied again
+var _echo_t := 0.0           # >0 while the copied steps are about to sound
+var _echo_loud := false      # the suit was sprinting last frame
 var _pop_only := false       # a confined hull gets jumpscares, never a walk-off
 var _show_mode := ""         # "" | crawl | leap | miss | hang | drop
 var _show_t := 0.0
@@ -422,6 +447,7 @@ func _process(delta: float) -> void:
 		_defeat()
 		return
 	_tick_still(delta, player)
+	_tick_rule_scares(delta, player)
 
 	match _state:
 		"idle":
@@ -1230,6 +1256,103 @@ func _finish_show_miss() -> void:
 	_set_presence(false)
 	_state = "idle"
 	_grace = next
+
+
+# ------------------------------------------------------------ rule scares
+
+## The two scares that use the ship's own rules. In the close stretch the thing
+## in the walls pulls a room's breaker as the suit walks in, so that room's
+## deck lamps die for a few seconds and the suit lamp and its cell are all that
+## is left. And a sprint is copied: a moment after the suit starts to run, the
+## same boots sound again from behind it. Neither one puts a body on the deck.
+func _tick_rule_scares(delta: float, player: CharacterBody3D) -> void:
+	_breaker_cd = maxf(0.0, _breaker_cd - delta)
+	_echo_cd = maxf(0.0, _echo_cd - delta)
+	if _echo_t > 0.0:
+		_echo_t -= delta
+		if _echo_t <= 0.0:
+			_play_echo(player)
+
+	var day := _day()
+	var room := ""
+	if day != null and day.has_method("room_at_point"):
+		room = String(day.call("room_at_point", player.global_position))
+	var entered := room != _last_room
+	_last_room = room
+
+	var loud := _noise() >= sprint_noise
+	var started_run := loud and not _echo_loud
+	_echo_loud = loud
+	if not _rule_scares_allowed():
+		return
+
+	# It pulled the breaker in the walls as the suit walked in.
+	if entered and day != null and _breaker_cd <= 0.0 and randf() < breaker_chance:
+		if bool(day.call("thing_blackout", room, breaker_seconds)):
+			_breaker_cd = randf_range(breaker_cooldown_min, breaker_cooldown_max)
+
+	# The suit's own sprint comes back a moment later from behind it.
+	if started_run and _echo_cd <= 0.0:
+		if randf() < echo_chance:
+			_echo_t = echo_delay
+		_echo_cd = randf_range(echo_cooldown_min, echo_cooldown_max)
+
+
+## Rule scares only run in the close stretch, on a real hull drop, while the
+## deck is quiet: no body, no fog lead, no other glimpse, no shift change.
+func _rule_scares_allowed() -> bool:
+	if _state != "idle" or _tier_now() < 2 or _integrity() > stalk_integrity:
+		return false
+	if _pod_done() or _integrity() <= 0:
+		return false
+	if not is_quiet():
+		return false
+	var day := _day()
+	if day != null and bool(day.get("_ending")):
+		return false
+	# The deck-change effects own the deck lamps while they fade: leave them be.
+	var sights := get_parent().get_node_or_null("PresenceSights")
+	if sights != null and sights.has_method("is_active") and bool(sights.call("is_active")):
+		return false
+	return true
+
+
+## The suit's own boots, copied: the same steps sound a few metres behind it.
+func _play_echo(player: Node3D) -> void:
+	if player == null or echo_path.is_empty() or not ResourceLoader.exists(echo_path):
+		return
+	var res: Resource = load(echo_path)
+	if not (res is AudioStream):
+		return
+	var forward := -player.global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.01:
+		return
+	var back := -forward.normalized()
+	var at := player.global_position + back * echo_distance
+	# Keep the copy in the same corridor: stop it short of whatever plate is
+	# behind the suit, so it never sounds through a bulkhead.
+	var space := _space()
+	if space != null:
+		var from := player.global_position + Vector3(0.0, 1.2, 0.0)
+		var query := PhysicsRayQueryParameters3D.create(from, from + back * echo_distance)
+		if player is CollisionObject3D:
+			query.exclude = [(player as CollisionObject3D).get_rid()]
+		var hit := space.intersect_ray(query)
+		if not hit.is_empty():
+			at = (hit["position"] as Vector3) - back * 0.45
+	at.y = player.global_position.y + 1.1
+	var steps := AudioStreamPlayer3D.new()
+	steps.name = "EchoSteps"
+	steps.stream = res as AudioStream
+	steps.volume_db = echo_volume_db
+	steps.pitch_scale = randf_range(0.86, 0.95)
+	steps.max_distance = 40.0
+	steps.unit_size = 6.0
+	add_child(steps)
+	steps.global_position = at
+	steps.finished.connect(steps.queue_free)
+	steps.play()
 
 
 # ------------------------------------------------------------ standing still

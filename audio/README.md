@@ -20,6 +20,7 @@ There are deliberately no alarm or siren loops; the strobes are light only.
 | `metal_knock.wav` | corridor | one-shot every 5–15 s |
 | `clang.wav` | player (`SuitAudio`) | one-shot, never sooner than every 2 minutes |
 | `footsteps.wav` | player (`SuitAudio`) | one-shot every 15 minutes |
+| `footsteps.wav` | monster director, copied sprint (`EchoSteps`) | one-shot a moment after the suit starts to run, from a few metres behind it, lower pitch |
 | `scurry.wav` | player (`SuitAudio`) | one-shot every 35–90 s |
 | `breathing.wav` | corridor, quiet | loops |
 | `breathing.wav` | cabin 2, under the bed (slow, low) | loops |
