@@ -26,6 +26,7 @@ const TUTORIAL := [
 	{"text": "Press  E  at a wall locker to take its material. Materials go to the job that needs them, or straight into the pod"},
 	{"text": "Press  E  at the work station in this room to hand in the material it lists. Each finished job makes 3 pod parts"},
 	{"text": "All 4 jobs in a shift make 1 Pod Pack. Load parts and packs at the ESCAPE POD in the DOCK with E"},
+	{"text": "Press  Q  to throw a Bolt Pack. The clang pulls the thing over to look at it, so walk away while it does"},
 	{"text": "Each job left undone costs 10 hull at nightfall. At 0 hull the run is over."},
 	{"text": "When the pod is full the thing comes for it: stay out and hide behind the pod. Climb in and it is already there."},
 ]
@@ -88,6 +89,10 @@ const SPARE_STOCK := [
 	[7, {"Battery Pack": 1}],
 	[9, {}],
 ]
+
+## The best shift score of this run, kept for the whole session: a number to beat.
+static var best_score := 0
+static var best_day := 0
 
 var integrity := 100
 var day := 1
@@ -307,6 +312,17 @@ func _end_day() -> void:
 	else:
 		_show_banner(Lang.t("NIGHT %d  —  all %d tasks done.  Hull integrity holds at %d")
 			% [day, total, integrity], Color(0.6, 1, 0.7))
+
+	# The shift is scored on the jobs done, the hull left and the pod filled: a
+	# number to beat, so there is a reason to play the next shift better.
+	var score := done * 100 + integrity + _pod_progress()
+	if score > best_score:
+		best_score = score
+		best_day = day
+		_show_banner(Lang.t("NEW BEST SHIFT   —   SCORE %d") % score, Color(0.62, 0.9, 1.0))
+	else:
+		_show_banner(Lang.t("SHIFT SCORE %d   —   BEST %d") % [score, best_score],
+			Color(0.72, 0.82, 0.95))
 
 	await get_tree().create_timer(3.5).timeout
 	for task in _tasks:
@@ -696,6 +712,9 @@ func _refresh_systems() -> void:
 			parts.append(Lang.t("BATTERY PACKS %d   ·   [B] FIT ONE") % packs)
 		else:
 			parts.append(Lang.t("BATTERY PACKS %d") % packs)
+		var bolts := int(player.call("material_count", "Bolt Pack"))
+		if bolts > 0:
+			parts.append(Lang.t("BOLT PACKS %d   ·   [Q] THROW ONE") % bolts)
 		var noise := float(player.get("noise"))
 		var word := "QUIET"
 		if noise >= 0.8:
@@ -1033,7 +1052,7 @@ func _tutorial_tick(_delta: float) -> void:
 			finished = _completed() > 0
 		4:
 			finished = _pod_progress() > 0
-		5, 6:
+		5, 6, 7:
 			# The closing lines are reminders, not tasks: each one stays up for
 			# a while on its own, then the hint bar goes quiet for good.
 			_tut_wait += _delta

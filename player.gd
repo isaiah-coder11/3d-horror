@@ -34,6 +34,14 @@ const BATTERY_PACK := "Battery Pack"
 ## stays in the kit.
 @export var battery_charge := 100.0
 
+@export_group("Thrown bolt")
+## How far the suit can throw a Bolt Pack, in metres.
+@export var bolt_range := 8.0
+## How long the bolt is in the air, in seconds.
+@export var bolt_flight_time := 0.6
+## How far the clang carries, in metres: the thing hears it inside this.
+@export var bolt_noise_radius := 16.0
+
 @onready var _rig: Node3D = $ViewRig
 @onready var _view: Camera3D = $ViewRig/Camera3D
 
@@ -71,6 +79,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo \
 			and (event as InputEventKey).physical_keycode == KEY_B:
 		fit_battery()
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and (event as InputEventKey).physical_keycode == KEY_Q:
+		throw_bolt()
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -152,6 +163,68 @@ func toggle_lamp() -> void:
 	if not lamp_on and lamp_charge <= 1.0:
 		return   # nothing left in the cell to light it with
 	lamp_on = not lamp_on
+
+
+## Throws one Bolt Pack ahead onto the deck. The clang pulls the thing over to
+## look at where it lands, so the suit can slip away while it does.
+func throw_bolt() -> bool:
+	if frozen or not take_material("Bolt Pack", 1):
+		return false
+	var forward := -_view.global_transform.basis.z
+	var from := _view.global_position + forward * 0.45
+	var land := from + forward * bolt_range
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(from, land)
+	query.exclude = [get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		land = Vector3(land.x, 0.06, land.z)
+	else:
+		land = (hit["position"] as Vector3) + (hit["normal"] as Vector3) * 0.06
+
+	var bolt := MeshInstance3D.new()
+	bolt.name = "ThrownBolt"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.05, 0.05, 0.16)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.62, 0.58, 0.48)
+	mat.metallic = 0.8
+	mat.roughness = 0.35
+	mesh.material = mat
+	bolt.mesh = mesh
+	var host := get_tree().current_scene
+	if host == null:
+		host = get_parent()
+	host.add_child(bolt)
+	bolt.global_position = from
+
+	var flight := create_tween()
+	flight.tween_method(_move_bolt.bind(bolt, from, land), 0.0, 1.0, bolt_flight_time) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	flight.finished.connect(_bolt_landed.bind(bolt, land))
+	return true
+
+
+func _move_bolt(t: float, bolt: Node3D, from: Vector3, land: Vector3) -> void:
+	if not is_instance_valid(bolt):
+		return
+	var at := from.lerp(land, t)
+	at.y += sin(t * PI) * 0.55
+	bolt.global_position = at
+	bolt.rotate_x(0.35)
+
+
+func _bolt_landed(bolt: Node3D, land: Vector3) -> void:
+	var director := get_tree().get_first_node_in_group("director")
+	if director != null and director.has_method("hear_noise"):
+		director.call("hear_noise", land, bolt_noise_radius)
+	if not is_instance_valid(bolt):
+		return
+	# It lies on the deck a few seconds, so the suit can see where the clang is.
+	var settle := bolt.create_tween()
+	settle.tween_property(bolt, "rotation", Vector3.ZERO, 0.25)
+	settle.tween_interval(4.0)
+	settle.tween_callback(bolt.queue_free)
 
 
 ## How much of the deck the suit's boots are telling the ship about. Walking

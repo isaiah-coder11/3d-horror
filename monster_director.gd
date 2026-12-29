@@ -117,6 +117,23 @@ const MONSTER := preload("res://monster_creature.tscn")
 ## Checked every frame, including while it is already pulling itself in.
 @export var turn_back_radius := 6.0
 
+@export_group("Stalking")
+## Hull at or below which it comes onto the deck to stalk between beats.
+@export var stalk_integrity := 45
+## In the close stretch the thing sometimes comes onto the deck and walks it
+## quietly, looking for the suit. A sprint is heard from this far, in metres.
+@export var stalk_hear_range := 16.0
+## How loud the boots have to be for the stalk to turn into a chase.
+@export_range(0.0, 1.0) var sprint_noise := 0.55
+## How fast it walks the deck while it stalks: slower than a walking suit.
+@export var stalk_speed := 1.5
+## Seconds it stalks before it goes back into the walls.
+@export var stalk_time := 24.0
+## Chance that a close-stretch beat is a stalk instead of a showing.
+@export_range(0.0, 1.0) var stalk_chance := 0.45
+## Seconds a thrown bolt holds its attention: it walks to the clang to look.
+@export var lure_time := 5.0
+
 @export_group("The hunt")
 @export var hunt_timeout := 75.0
 @export var hunt_speed := 4.6   # faster than a walk, slower than a sprint
@@ -311,6 +328,9 @@ var _hunt_time := 0.0
 var _chase := 0.0
 
 var _hunt_phase := "track"   # track | sight | run
+var _stalk_t := 0.0          # seconds left of a stalk
+var _lure_pos := Vector3.ZERO
+var _lure_time := 0.0        # >0 while a thrown bolt is pulling it over
 var _pop_only := false       # a confined hull gets jumpscares, never a walk-off
 var _show_mode := ""         # "" | crawl | leap | miss | hang | drop
 var _show_t := 0.0
@@ -447,6 +467,8 @@ func _process(delta: float) -> void:
 			_run_leave(delta)
 		"hunt":
 			_run_hunt(delta)
+		"stalk":
+			_run_stalk(delta)
 		"grapple":
 			_run_grapple(delta)
 		"cabin_scare":
@@ -586,9 +608,16 @@ func _pick_beat() -> void:
 			_start_eyes()
 		return
 	if tier >= 3:
+		if randf() < stalk_chance and _integrity() <= stalk_integrity:
+			_start_stalk()
+			return
 		_start_hunt()
 		return
-	# The 80 to 45 stretch: this is the stage where it shows itself.
+	# The 80 to 45 stretch: this is the stage where it shows itself. Once the
+	# hull is down to the close stretch it also walks the deck between showings.
+	if randf() < stalk_chance and _integrity() <= stalk_integrity:
+		_start_stalk()
+		return
 	_start_peek()
 
 
@@ -1648,6 +1677,100 @@ func _lash() -> void:
 	_retreat(_beat(peek_beat_min, peek_beat_max), false)
 
 
+## The stalk: it is on the deck between beats, walking it quietly after the
+## suit. It does not run at a walking suit, but a sprint is heard down the
+## spine and turns the stalk straight into a chase.
+func _start_stalk() -> void:
+	if is_instance_valid(_monster):
+		return
+	_show_mode = ""
+	_show_vent = null
+	var spawn: Variant = _hall_spawn(spawn_far_min + 5.0, spawn_far_max + 8.0)
+	if spawn == null:
+		spawn = _hall_spawn(spawn_far_min, spawn_far_max + 10.0)
+	if spawn == null:
+		spawn = _far_waypoint()
+	_pop_only = false
+	_spawn_at(spawn as Vector3)
+	if not is_instance_valid(_monster):
+		_grace = _beat(peek_beat_min, peek_beat_max)
+		return
+	_chase = 0.0
+	_hunt_time = hunt_timeout
+	_path = PackedVector3Array()
+	_repath = 0.0
+	_hunt_phase = "track"
+	_seen = false
+	_saw_any = false
+	_lost = 0.0
+	_stalk_t = stalk_time
+	_lure_time = 0.0
+	_scan(true)
+	_state = "stalk"
+	_set_presence(true)
+
+
+func _run_stalk(delta: float) -> void:
+	if not is_instance_valid(_monster):
+		_retreat(_beat(grace_after_peek, grace_after_hunt))
+		return
+	var player := _player()
+	if player == null:
+		return
+	_stalk_t -= delta
+	var here := _monster.global_position
+	var gap := here.distance_to(player.global_position)
+
+	# A sprint is heard down the spine: it comes for the suit at once. A bolt it
+	# is walking to keeps its attention, so only a close sprint turns it then.
+	var hear := stalk_hear_range
+	if _lure_time > 0.0:
+		hear *= 0.35
+	if _noise() >= sprint_noise and gap <= hear:
+		_lure_time = 0.0
+		_start_chase()
+		return
+	# Walk right up to it and it has the suit.
+	if gap <= chase_distance:
+		_lure_time = 0.0
+		_start_chase()
+		return
+
+	# A thrown bolt is a clang on the deck: it walks over to look while it lasts.
+	if _lure_time > 0.0:
+		_lure_time -= delta
+		_follow_to(delta, stalk_speed, _lure_pos)
+		if Vector2(here.x - _lure_pos.x, here.z - _lure_pos.z).length() <= 1.4:
+			_lure_time = 0.0
+			_scan(true)
+	else:
+		_scan(true)
+		_follow(delta, stalk_speed)
+
+	if _stalk_t <= 0.0:
+		_lure_time = 0.0
+		_retreat(_beat(grace_after_peek, grace_after_hunt))
+
+
+## A clang on the deck: a bolt the suit threw. Anything already out on the
+## deck goes to look at it, so the suit can walk away while it does.
+func hear_noise(at: Vector3, radius: float = 16.0) -> void:
+	if _state == "over" or _state == "dying" or _state == "finale":
+		return
+	if not is_instance_valid(_monster):
+		return
+	var player := _player()
+	if player == null:
+		return
+	if player.global_position.distance_to(at) > radius:
+		return
+	if _state != "stalk" and _state != "hunt":
+		return
+	_lure_pos = at
+	_lure_time = lure_time
+	_repath = 0.0
+
+
 ## It comes for the suit down the room graph, out of a vent or out of a hall.
 func _start_hunt() -> void:
 	if is_instance_valid(_monster):
@@ -1716,9 +1839,14 @@ func _run_hunt(delta: float) -> void:
 
 	match _hunt_phase:
 		"track":
-			# Walking the deck after the noise. The head turns as it goes.
-			_follow(delta, track_speed)
-			if _seen:
+			# Walking the deck after the noise. The head turns as it goes. A
+			# thrown bolt pulls it over to look for as long as the clang lasts.
+			if _lure_time > 0.0:
+				_lure_time -= delta
+				_follow_to(delta, track_speed, _lure_pos)
+			else:
+				_follow(delta, track_speed)
+			if _seen and _lure_time <= 0.0:
 				_begin_sight()
 		"sight":
 			# Caught. It keeps creeping in while the skull comes round to the
@@ -1757,13 +1885,21 @@ func _run_hunt(delta: float) -> void:
 ## frames against where the suit is now, so it keeps up with a suit that moves.
 func _follow(delta: float, speed: float) -> void:
 	var player := _player()
-	if player == null or not is_instance_valid(_monster):
+	if player == null:
+		return
+	_follow_to(delta, speed, player.global_position)
+
+
+## Walks the deck toward a point. The waypoint path is re-planned every few
+## frames against where the target is now, so it keeps up with a suit that moves.
+func _follow_to(delta: float, speed: float, target: Vector3) -> void:
+	if not is_instance_valid(_monster):
 		return
 	_repath -= delta
 	if _repath <= 0.0 or _path.is_empty():
 		_repath = 0.45
 		var from := _nearest_node(_monster.global_position)
-		var to := _nearest_node(player.global_position)
+		var to := _nearest_node(target)
 		_path = _astar.get_point_path(int(_ids[from]), int(_ids[to]))
 		# The path starts with the waypoint it is standing on. Walking back to
 		# that point after every repath made it pace in place just past the

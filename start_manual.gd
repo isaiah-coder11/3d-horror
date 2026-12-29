@@ -201,9 +201,9 @@ func _rule() -> ColorRect:
 func _retranslate() -> void:
 	_game_title.text = Lang.t("DEAD SHIFT")
 	_title.text = Lang.t("SHIFT MANUAL")
-	_controls.text = Lang.t("MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod, a breach or a fault")
+	_controls.text = Lang.t("MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   Q  throw a Bolt Pack   ·   E  use a locker, a job, the pod, a breach or a fault")
 	_noise_head.text = Lang.t("NOISE")
-	_noise_note.text = Lang.t("The thing in the walls hears your boots, not your eyes. Walking is quiet. Running brings it sooner. The line under the clock shows how loud you are now.")
+	_noise_note.text = Lang.t("The thing in the walls hears your boots, not your eyes. Walk quiet. Sprint and it chases. The clock line shows your noise.")
 	var words := ["QUIET", "FOOTSTEPS", "HEAVY", "RUNNING"]
 	var what := ["standing still", "walking", "starting to run", "sprinting"]
 	for i in 4:

@@ -28,6 +28,7 @@ const TEXT := {
 	"LAMP OFF  (%d%%)": "LÁMPARA APAGADA  (%d%%)",
 	"BATTERY PACKS %d": "BATERÍAS %d",
 	"BATTERY PACKS %d   ·   [B] FIT ONE": "BATERÍAS %d   ·   [B] PONER UNA",
+	"BOLT PACKS %d   ·   [Q] THROW ONE": "PACKS DE PERNOS %d   ·   [Q] LANZAR UNO",
 	"NOISE %s": "RUIDO %s",
 	"QUIET": "SILENCIO",
 	"FOOTSTEPS": "PASOS",
@@ -49,6 +50,8 @@ const TEXT := {
 	"FAULT   —   %s in %s   —   repair it in %d s": "FALLO   —   %s en %s   —   repáralo en %d s",
 	"FAULT CLEARED   —   %s in %s   —   +%d pod parts": "FALLO RESUELTO   —   %s en %s   —   +%d piezas de cápsula",
 	"FAULT IGNORED   —   %s in %s   —   hull -%d": "FALLO IGNORADO   —   %s en %s   —   casco -%d",
+	"SHIFT SCORE %d   —   BEST %d": "PUNTOS DEL TURNO %d   —   MEJOR %d",
+	"NEW BEST SHIFT   —   SCORE %d": "MEJOR TURNO NUEVO   —   PUNTOS %d",
 
 	# ------------------------------------------------------------ tutorial
 	"W A S D  to walk   ·   mouse to look   ·   SHIFT to run\nRunning is loud: the thing in the walls hears your boots and comes sooner. Walk to stay quiet.":
@@ -63,6 +66,8 @@ const TEXT := {
 		"Los 4 trabajos de un turno dan 1 Pack de cápsula. Carga las piezas y los packs con E en la CÁPSULA DE ESCAPE, en el MUELLE",
 	"Each job left undone costs 10 hull at nightfall. At 0 hull the run is over.":
 		"Cada trabajo sin hacer cuesta 10 de casco al caer la noche. Con 0 de casco, la partida termina.",
+	"Press  Q  to throw a Bolt Pack. The clang pulls the thing over to look at it, so walk away while it does":
+		"Pulsa  Q  para lanzar un Pack de Pernos. El estruendo atrae a la cosa para que mire, así que aléjate mientras lo hace",
 	"When the pod is full the thing comes for it: stay out and hide behind the pod. Climb in and it is already there.":
 		"Cuando la cápsula esté llena, la cosa vendrá a por ella: quédate fuera y escóndete detrás de la cápsula. Si entras, ya está ahí.",
 
@@ -170,11 +175,11 @@ const TEXT := {
 
 	# -------------------------------------------------------------- manual
 	"SHIFT MANUAL": "MANUAL DE TURNO",
-	"MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   E  use a locker, a job, the pod, a breach or a fault":
-		"MOVER   W A S D  caminar   ·   ratón  mirar alrededor   ·   SHIFT  correr (ruidoso)   ·   ESC  soltar el cursor\nUSAR   F  lámpara del traje   ·   B  poner una Batería   ·   E  usar armario, trabajo, cápsula, rotura o fallo",
+	"MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   Q  throw a Bolt Pack   ·   E  use a locker, a job, the pod, a breach or a fault":
+		"MOVER   W A S D  caminar   ·   ratón  mirar alrededor   ·   SHIFT  correr (ruidoso)   ·   ESC  soltar el cursor\nUSAR   F  lámpara del traje   ·   B  poner una Batería   ·   Q  lanzar un Pack de Pernos   ·   E  usar armario, trabajo, cápsula, rotura o fallo",
 	"NOISE": "RUIDO",
-	"The thing in the walls hears your boots, not your eyes. Walking is quiet. Running brings it sooner. The line under the clock shows how loud you are now.":
-		"Lo que vive en las paredes oye tus botas, no tus ojos. Caminar es silencioso. Correr lo hace venir antes. La línea bajo el reloj muestra lo que suenas ahora mismo.",
+	"The thing in the walls hears your boots, not your eyes. Walk quiet. Sprint and it chases. The clock line shows your noise.":
+		"Lo que vive en las paredes oye tus botas, no tus ojos. Camina en silencio. Esprinta y te persigue. La línea del reloj muestra tu ruido.",
 	"standing still": "quieto",
 	"walking": "caminando",
 	"starting to run": "empezando a correr",

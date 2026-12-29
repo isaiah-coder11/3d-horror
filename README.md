@@ -107,6 +107,7 @@ the deck is yours.
 | Mouse | Look |
 | `F` | Suit lamp on and off |
 | `B` | Fit a Battery Pack and fill the suit lamp |
+| `Q` | Throw a Bolt Pack: the clang pulls the thing over to look at it |
 | `E` | Use a locker, a work station, the pod, a breach or a fault. Mash it to break a hold |
 | `Esc` | Free the cursor |
 | `R` | Start the run again, after the card comes up |
@@ -200,6 +201,18 @@ gets bolder as the pod fills up, and the beats between scares get shorter. On a
 clean eight-shift run it stays in the walls for the first two nights, shows
 itself from the third, chases in the sixth, and hunts outright on the last
 night.
+
+Every shift ends with a score: 100 for each job done, plus the hull left, plus
+how far the pod has come. The best score of the session stays on the banner, so
+there is a number to beat on the next shift.
+
+**It stalks.** Once the hull is down to the close stretch it also comes onto
+the deck between showings and walks it slowly, looking for the suit. A walking
+suit is quiet enough to slip past it. A sprint is heard down the spine: it
+turns and comes after the suit at a run. Walking right up to it does the same.
+A thrown Bolt Pack lands with a clang and pulls it over to look at the spot for
+a few seconds, so the suit can walk away while it does. Press `Q` with a Bolt
+Pack in the kit to throw one.
 
 **Standing still.** Stand in one place for about fifteen seconds and the thing
 comes for the suit in the open, in pieces.
