@@ -201,8 +201,8 @@ clean eight-shift run it stays in the walls for the first two nights, shows
 itself from the third, chases in the sixth, and hunts outright on the last
 night.
 
-**Standing still.** Stand in one place for about fifteen seconds and the air
-starts to thicken. Then the thing comes for the suit in the open, in pieces.
+**Standing still.** Stand in one place for about fifteen seconds and the thing
+comes for the suit in the open, in pieces.
 It appears far down the corridor, runs at the suit for a second, then is gone.
 Two seconds later it is back, a little closer, and runs again. It keeps coming
 back a little closer each time, so the gap closes over several showings, until
