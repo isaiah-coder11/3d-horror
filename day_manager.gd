@@ -23,7 +23,9 @@ extends Node
 ## about, and stays until the suit has really done the thing it asks for. The
 ## first five ask for an action; from `TUTORIAL_RULES_FROM` on they are rules
 ## that wait for the deck to show them (a nightfall, a low hull, a fault, a new
-## night, a nearly full pod).
+## night, a nearly full pod). A rule never waits on an earlier rule: whichever
+## rule the deck has shown comes up next, and a skipped one keeps its place
+## until its own fact lands.
 const TUTORIAL := [
 	{"text": "W A S D  to walk   ·   mouse to look   ·   SHIFT to run\nRunning is loud: the thing in the walls hears your boots and comes sooner. Walk to stay quiet."},
 	{"text": "F turns the suit lamp on and off. The cell drains while it burns and only a Battery Pack fills it — press B to fit one"},
@@ -132,6 +134,8 @@ var _tut_walked := 0.0
 var _tut_wait := 0.0
 var _tut_from := Vector3.ZERO
 var _rule_facts: Dictionary = {}   # what the deck has already shown the suit
+var _rule_shown: Dictionary = {}   # rule hints that have already been up
+var _rule_on := false              # a rule line is on the hint bar now
 var _systems: Label
 var _title: Label
 var _tasks_head: Label
@@ -1064,19 +1068,11 @@ func _update_room() -> void:
 
 
 func tutorial_line() -> String:
-	if _tut_step >= TUTORIAL.size() or not _hint_live():
+	if _tut_step >= TUTORIAL.size():
+		return ""
+	if _tut_step >= TUTORIAL_RULES_FROM and not _rule_on:
 		return ""
 	return Lang.t(String((TUTORIAL[_tut_step] as Dictionary)["text"]))
-
-
-## Whether the current hint has anything to say yet. The action hints are up at
-## once; a rule hint is only up once the deck has shown it.
-func _hint_live() -> bool:
-	if _tut_step >= TUTORIAL.size():
-		return false
-	if _tut_step < TUTORIAL_RULES_FROM:
-		return true
-	return _tut_wait > 0.0 or _rule_ready(_tut_step)
 
 
 ## Whether the rule at `index` has been lived yet.
@@ -1138,10 +1134,19 @@ func _tutorial_tick(delta: float) -> void:
 	_latch_rule_facts()
 	# A rule hint waits for the deck to show it; the action hints are up at once.
 	if _tut_step >= TUTORIAL_RULES_FROM:
-		if _tut_wait <= 0.0:
-			if not _rule_ready(_tut_step):
-				return
-			_show_hint()
+		if not _rule_on:
+			_next_rule()
+			return
+		# A rule line is not a task: it stays up for a while on its own, then
+		# the hint bar waits for the next rule to be lived.
+		_tut_wait += delta
+		if _tut_wait >= TUTORIAL_RULE_HOLD:
+			_rule_shown[_tut_step] = true
+			_rule_on = false
+			_tut_wait = 0.0
+			_hint.text = ""
+			_next_rule()
+		return
 	var finished := false
 	match _tut_step:
 		0:
@@ -1165,11 +1170,6 @@ func _tutorial_tick(delta: float) -> void:
 			finished = _completed() > 0
 		4:
 			finished = _pod_progress() > 0
-		_:
-			# A rule line is not a task: it stays up for a while on its own, then
-			# the hint bar waits for the next rule to be lived.
-			_tut_wait += delta
-			finished = _tut_wait >= TUTORIAL_RULE_HOLD
 	if not finished:
 		return
 	_tut_step += 1
@@ -1177,10 +1177,28 @@ func _tutorial_tick(delta: float) -> void:
 	if _tut_step >= TUTORIAL.size():
 		_hint.text = ""
 		return
-	if _tut_step >= TUTORIAL_RULES_FROM and not _rule_ready(_tut_step):
-		_hint.text = ""
+	if _tut_step >= TUTORIAL_RULES_FROM:
+		_rule_on = false
+		_next_rule()
 		return
 	_show_hint()
+
+
+## Bring up the first rule hint the deck has shown and that has not been up yet.
+## A rule does not wait on an earlier one: if the suit has already lived a later
+## rule (a hull drop, a fault), that line comes up first. A skipped rule still
+## comes up later, as soon as its own fact lands.
+func _next_rule() -> void:
+	for index in range(TUTORIAL_RULES_FROM, TUTORIAL.size()):
+		if _rule_shown.has(index) or not _rule_ready(index):
+			continue
+		_tut_step = index
+		_tut_wait = 0.0
+		_rule_on = true
+		_show_hint()
+		return
+	if not _hint.text.is_empty():
+		_hint.text = ""
 
 
 func _carried_total() -> int:

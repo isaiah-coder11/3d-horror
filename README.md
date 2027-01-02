@@ -98,7 +98,9 @@ moving and noise, the lamp and its cell, a wall locker, a work station, loading
 the pod, the thrown bolt, what an undone job costs at nightfall, the hull tiers
 and the grab, faults, what a Battery Pack and the shrinking stock mean, and the
 rule of the finished pod (hide behind it, do not climb in). Each rule line stays
-up for nine seconds. After that, the deck is yours.
+up for nine seconds. A rule never waits on an earlier one: whichever rule the
+deck has shown comes up next, and a skipped rule still comes up when its own
+fact lands. After that, the deck is yours.
 
 ## Controls
 
