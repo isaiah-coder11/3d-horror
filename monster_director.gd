@@ -138,19 +138,19 @@ const MONSTER := preload("res://monster_creature.tscn")
 ## Scares that use the ship's own rules. In the close stretch the thing in the
 ## walls pulls a room's breaker as the suit walks in: that room's deck lamps die
 ## for a few seconds and only the suit lamp is left.
-@export_range(0.0, 1.0) var breaker_chance := 0.5
+@export_range(0.0, 1.0) var breaker_chance := 0.35
 @export var breaker_seconds := 5.5
 ## Seconds before it may pull another breaker.
-@export var breaker_cooldown_min := 16.0
-@export var breaker_cooldown_max := 28.0
+@export var breaker_cooldown_min := 30.0
+@export var breaker_cooldown_max := 55.0
 ## Chance that a new sprint is copied back from behind the suit.
-@export_range(0.0, 1.0) var echo_chance := 0.5
+@export_range(0.0, 1.0) var echo_chance := 0.4
 ## Seconds after the suit starts to run before its steps come back.
 @export var echo_delay := 0.45
 ## Metres behind the suit the copied steps sound.
 @export var echo_distance := 5.0
-@export var echo_cooldown_min := 4.0
-@export var echo_cooldown_max := 8.0
+@export var echo_cooldown_min := 12.0
+@export var echo_cooldown_max := 22.0
 @export var echo_volume_db := -3.0
 @export_file("*.wav", "*.ogg") var echo_path := "res://audio/footsteps.wav"
 
@@ -1277,7 +1277,8 @@ func _tick_rule_scares(delta: float, player: CharacterBody3D) -> void:
 	var room := ""
 	if day != null and day.has_method("room_at_point"):
 		room = String(day.call("room_at_point", player.global_position))
-	var entered := room != _last_room
+	# The room the suit woke up in is not a room it walked into.
+	var entered := not _last_room.is_empty() and room != _last_room
 	_last_room = room
 
 	var loud := _noise() >= sprint_noise
