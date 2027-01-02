@@ -1,6 +1,7 @@
 extends RefCounted
 ## Spanish for everything the suit reads on screen: the HUD, the prompts, the
-## room and material names, and the shift manual. The key is the English line,
+## room and material names, the tutorial hints and the cryo wake-up. The key
+## is the English line,
 ## exactly as it stands in the code, placeholders included.
 
 const TEXT := {
@@ -70,6 +71,12 @@ const TEXT := {
 		"Pulsa  Q  para lanzar un Pack de Pernos. El estruendo atrae a la cosa para que mire, así que aléjate mientras lo hace",
 	"When the pod is full the thing comes for it: stay out and hide behind the pod. Climb in and it is already there.":
 		"Cuando la cápsula esté llena, la cosa vendrá a por ella: quédate fuera y escóndete detrás de la cápsula. Si entras, ya está ahí.",
+	"At 80 hull and above the thing stays in the walls and only shows itself. Below 80 it shows itself in the halls, then chases, then hunts. If it grabs you, mash E to break free — each break costs 1 material, and with nothing to give the run is over.":
+		"Con 80 de casco o más, la cosa se queda en las paredes y solo se deja ver. Por debajo de 80 se deja ver en los pasillos, luego persigue y luego caza. Si te agarra, machaca E para soltarte — cada vez cuesta 1 material, y sin nada que dar se acaba la partida.",
+	"Now and then a fault opens somewhere on the deck. Walk to its flashing panel and press E on it until it is fixed: the fix pays 2 pod parts. Leave it too long and the hull pays.":
+		"De vez en cuando surge un fallo en la cubierta. Ve a su panel intermitente y pulsa E hasta arreglarlo: arreglarlo da 2 piezas de cápsula. Si lo dejas demasiado, el casco lo paga.",
+	"A Battery Pack also seals a hull breach. The lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.":
+		"Una Batería también sella una rotura del casco. Los armarios guardan menos existencias de repuesto cada turno. Con la célula agotada, la bombilla deja un parpadeo tenue y fuerte, que no basta para iluminar una sala.",
 
 	# --------------------------------------------------------------- rooms
 	"SPINE": "ESPINA",
@@ -173,30 +180,22 @@ const TEXT := {
 	"IT HAS YOU     —     MASH  [E]     (costs 1 material)":
 		"TE TIENE     —     MACHACA  [E]     (cuesta 1 material)",
 
-	# -------------------------------------------------------------- manual
-	"SHIFT MANUAL": "MANUAL DE TURNO",
-	"MOVE   W A S D  walk   ·   mouse  look around   ·   SHIFT  run (loud)   ·   ESC  free the cursor\nUSE   F  suit lamp   ·   B  fit a Battery Pack   ·   Q  throw a Bolt Pack   ·   E  use a locker, a job, the pod, a breach or a fault":
-		"MOVER   W A S D  caminar   ·   ratón  mirar alrededor   ·   SHIFT  correr (ruidoso)   ·   ESC  soltar el cursor\nUSAR   F  lámpara del traje   ·   B  poner una Batería   ·   Q  lanzar un Pack de Pernos   ·   E  usar armario, trabajo, cápsula, rotura o fallo",
-	"NOISE": "RUIDO",
-	"The thing in the walls hears your boots, not your eyes. Walk quiet. Sprint and it chases. The clock line shows your noise.":
-		"Lo que vive en las paredes oye tus botas, no tus ojos. Camina en silencio. Esprinta y te persigue. La línea del reloj muestra tu ruido.",
-	"standing still": "quieto",
-	"walking": "caminando",
-	"starting to run": "empezando a correr",
-	"sprinting": "esprintando",
-	"HULL": "CASCO",
-	"Hull integrity starts at 100 and only goes down. Leave any job undone and the hull loses 10 at nightfall. At 0 the run is over. At 80 and above the thing stays in the walls and only shows itself. Below 80 it shows itself in the halls, then chases, then hunts. If it grabs you, mash E to break free: each break costs 1 material, and with nothing to give the run is over.":
-		"La integridad del casco empieza en 100 y solo baja. Si dejas un trabajo sin hacer, el casco pierde 10 al caer la noche. Con 0, la partida termina. Con 80 o más, la cosa se queda en las paredes y solo se deja ver. Por debajo de 80 se deja ver en los pasillos, luego persigue y luego caza. Si te agarra, machaca E para soltarte: cada vez cuesta 1 material, y sin nada que dar se acaba la partida.",
-	"POD": "CÁPSULA",
-	"Each finished job makes 3 pod parts, and all 4 jobs in a shift make 1 Pod Pack. Load them at the ESCAPE POD in the dock with E. When the pod is full the thing comes for it: climb in and it is already inside, so stay out and hide behind the pod. Anywhere else, it takes you.":
-		"Cada trabajo terminado da 3 piezas de cápsula, y los 4 trabajos de un turno dan 1 Pack de cápsula. Cárgalos con E en la CÁPSULA DE ESCAPE, en el muelle. Cuando la cápsula esté llena, la cosa vendrá a por ella: si entras, ya está dentro, así que quédate fuera y escóndete detrás de la cápsula. En cualquier otro sitio, te atrapa.",
-	"FAULTS": "FALLOS",
-	"Now and then a fault opens somewhere on the deck. Walk to its flashing panel and press E on it until it is fixed: the fix pays 2 pod parts. Leave it too long and the hull pays.":
-		"De vez en cuando surge un fallo en la cubierta. Ve a su panel intermitente y pulsa E hasta arreglarlo: arreglarlo da 2 piezas de cápsula. Si lo dejas demasiado, el casco lo paga.",
-	"LAMP AND STOCK": "LÁMPARA Y EXISTENCIAS",
-	"The suit lamp burns its cell down and does not recharge on its own: press B to fit a Battery Pack and fill it. A Battery Pack also seals a hull breach, and the lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room.":
-		"La lámpara del traje gasta su célula y no se recarga sola: pulsa B para poner una Batería y llenarla. Una Batería también sella una rotura del casco, y los armarios guardan menos existencias de repuesto cada turno. Con la célula agotada, la bombilla deja un parpadeo tenue y fuerte, que no basta para iluminar una sala.",
-	"START SHIFT": "EMPEZAR TURNO",
+	# ------------------------------------------------- wake-up and backstory
+	"HAULER BEZALEEL   ·   CRYO BERTH 06": "CARGUERO BEZALEEL   ·   LITERA CRÍO 06",
+	"BERTH 06": "LITERA 06",
+	"You wake up in the cryo pod. Your breath fogs the lid.":
+		"Despiertas en la cápsula criogénica. Tu aliento empaña la tapa.",
+	"The contract was salvage: cut the derelict, load what pays, leave. The crew sleeps in the pods for the run.":
+		"El contrato era de salvamento: cortar el pecio, cargar lo que paga, marcharse. La tripulación duerme en las cápsulas mientras dura el viaje.",
+	"The pod timer says the shift has started. No one else has woken up.":
+		"El reloj de la cápsula dice que el turno ya empezó. Nadie más ha despertado.",
+	"The deck lights are on. The manifest says five crew. Someone has set out six plates.":
+		"Las luces de la cubierta están encendidas. El manifiesto dice cinco tripulantes. Alguien ha puesto seis platos.",
+	"The escape pod in the dock is in pieces: ninety-six parts. The thing in the walls does not want you to leave.":
+		"La cápsula de escape del muelle está en piezas: noventa y seis piezas. Lo que vive en las paredes no quiere que te vayas.",
+	"The lid unlocks. Get up. Finish the pod before the hull gives out.":
+		"La tapa se desbloquea. Levántate. Termina la cápsula antes de que ceda el casco.",
+	"CLICK  or  SPACE   —   release the pod hatch": "CLIC  o  ESPACIO   —   abrir la escotilla de la cápsula",
 	"ENGLISH": "INGLÉS",
 	"ESPAÑOL": "ESPAÑOL",
 }

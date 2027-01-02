@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if get_tree().paused or _pod_choice_active():
-		# Menus, the start manual and the final pod choice: always sound, and
+		# Menus, the cryo wake screen and the final pod choice: always sound, and
 		# start the wait again after. The pod's cues must never be muted.
 		if _silent:
 			_set_silent(false)

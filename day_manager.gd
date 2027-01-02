@@ -14,12 +14,16 @@ extends Node
 @export var starting_integrity := 100
 @export var night_penalty := 10
 @export var day_length := 180.0
-## The first shift is longer: it carries the manual and the hints, so it gets
-## more time to learn the deck.
+## The first shift is longer: it carries the opening and the rules hints, so it
+## gets more time to learn the deck.
 @export var first_day_length := 270.0
 
-## The first shift's hints. Each line stays on screen until the suit has really
-## done the thing it asks for, so nothing has to be read twice or guessed at.
+## The rules of the ship, learned by playing. There is no manual card before the
+## shift: each line comes up once the deck has shown the suit the thing it talks
+## about, and stays until the suit has really done the thing it asks for. The
+## first five ask for an action; from `TUTORIAL_RULES_FROM` on they are rules
+## that wait for the deck to show them (a nightfall, a low hull, a fault, a new
+## night, a nearly full pod).
 const TUTORIAL := [
 	{"text": "W A S D  to walk   ·   mouse to look   ·   SHIFT to run\nRunning is loud: the thing in the walls hears your boots and comes sooner. Walk to stay quiet."},
 	{"text": "F turns the suit lamp on and off. The cell drains while it burns and only a Battery Pack fills it — press B to fit one"},
@@ -28,8 +32,15 @@ const TUTORIAL := [
 	{"text": "All 4 jobs in a shift make 1 Pod Pack. Load parts and packs at the ESCAPE POD in the DOCK with E"},
 	{"text": "Press  Q  to throw a Bolt Pack. The clang pulls the thing over to look at it, so walk away while it does"},
 	{"text": "Each job left undone costs 10 hull at nightfall. At 0 hull the run is over."},
+	{"text": "At 80 hull and above the thing stays in the walls and only shows itself. Below 80 it shows itself in the halls, then chases, then hunts. If it grabs you, mash E to break free — each break costs 1 material, and with nothing to give the run is over."},
+	{"text": "Now and then a fault opens somewhere on the deck. Walk to its flashing panel and press E on it until it is fixed: the fix pays 2 pod parts. Leave it too long and the hull pays."},
+	{"text": "A Battery Pack also seals a hull breach. The lockers hold less spare stock every shift. With a flat cell the bulb keeps a faint, hard flicker, not enough to light a room."},
 	{"text": "When the pod is full the thing comes for it: stay out and hide behind the pod. Climb in and it is already there."},
 ]
+## Steps from here on are rules that wait for the deck to show them.
+const TUTORIAL_RULES_FROM := 5
+## Seconds a rule line stays up once it has come up.
+const TUTORIAL_RULE_HOLD := 9.0
 
 ## The room nodes that carry the deck lamps, keyed by the name the HUD uses.
 const ROOM_NODES := {
@@ -120,6 +131,7 @@ var _tut_step := 0
 var _tut_walked := 0.0
 var _tut_wait := 0.0
 var _tut_from := Vector3.ZERO
+var _rule_facts: Dictionary = {}   # what the deck has already shown the suit
 var _systems: Label
 var _title: Label
 var _tasks_head: Label
@@ -1052,9 +1064,56 @@ func _update_room() -> void:
 
 
 func tutorial_line() -> String:
-	if _tut_step >= TUTORIAL.size():
+	if _tut_step >= TUTORIAL.size() or not _hint_live():
 		return ""
 	return Lang.t(String((TUTORIAL[_tut_step] as Dictionary)["text"]))
+
+
+## Whether the current hint has anything to say yet. The action hints are up at
+## once; a rule hint is only up once the deck has shown it.
+func _hint_live() -> bool:
+	if _tut_step >= TUTORIAL.size():
+		return false
+	if _tut_step < TUTORIAL_RULES_FROM:
+		return true
+	return _tut_wait > 0.0 or _rule_ready(_tut_step)
+
+
+## Whether the rule at `index` has been lived yet.
+func _rule_ready(index: int) -> bool:
+	match index:
+		5: return _rule_facts.has("bolt")
+		6: return _rule_facts.has("hull_drop")
+		7: return _rule_facts.has("hull_tiers")
+		8: return _rule_facts.has("fault")
+		9: return _rule_facts.has("next_night")
+		10: return _rule_facts.has("pod_near_full")
+	return true
+
+
+## Facts the rule hints wait for. Latched, so something that happened while an
+## earlier hint was still up is not lost by the time its turn comes.
+func _latch_rule_facts() -> void:
+	if _material_count("Bolt Pack") > 0:
+		_rule_facts["bolt"] = true
+	if integrity < starting_integrity:
+		_rule_facts["hull_drop"] = true
+	if integrity <= 80:
+		_rule_facts["hull_tiers"] = true
+	if _fault != null and is_instance_valid(_fault):
+		_rule_facts["fault"] = true
+	if day >= 2:
+		_rule_facts["next_night"] = true
+	if _pod_needed() > 0 and _pod_progress() >= _pod_needed() - 12:
+		_rule_facts["pod_near_full"] = true
+
+
+## Put the current hint up, bright and settling, so a new line is noticed.
+func _show_hint() -> void:
+	_hint.text = tutorial_line()
+	_hint.modulate.a = 0.35
+	var tween := create_tween()
+	tween.tween_property(_hint, "modulate:a", 1.0, 0.45)
 
 
 ## The language changed: the fixed labels are rewritten and the side panels are
@@ -1073,9 +1132,16 @@ func _retranslate() -> void:
 	_refresh()
 
 
-func _tutorial_tick(_delta: float) -> void:
+func _tutorial_tick(delta: float) -> void:
 	if _hint == null or _tut_step >= TUTORIAL.size():
 		return
+	_latch_rule_facts()
+	# A rule hint waits for the deck to show it; the action hints are up at once.
+	if _tut_step >= TUTORIAL_RULES_FROM:
+		if _tut_wait <= 0.0:
+			if not _rule_ready(_tut_step):
+				return
+			_show_hint()
 	var finished := false
 	match _tut_step:
 		0:
@@ -1099,11 +1165,11 @@ func _tutorial_tick(_delta: float) -> void:
 			finished = _completed() > 0
 		4:
 			finished = _pod_progress() > 0
-		5, 6, 7:
-			# The closing lines are reminders, not tasks: each one stays up for
-			# a while on its own, then the hint bar goes quiet for good.
-			_tut_wait += _delta
-			finished = _tut_wait >= 9.0
+		_:
+			# A rule line is not a task: it stays up for a while on its own, then
+			# the hint bar waits for the next rule to be lived.
+			_tut_wait += delta
+			finished = _tut_wait >= TUTORIAL_RULE_HOLD
 	if not finished:
 		return
 	_tut_step += 1
@@ -1111,11 +1177,10 @@ func _tutorial_tick(_delta: float) -> void:
 	if _tut_step >= TUTORIAL.size():
 		_hint.text = ""
 		return
-	# The next line comes up bright, then settles, so a new hint is noticed.
-	_hint.text = tutorial_line()
-	_hint.modulate.a = 0.35
-	var tween := create_tween()
-	tween.tween_property(_hint, "modulate:a", 1.0, 0.45)
+	if _tut_step >= TUTORIAL_RULES_FROM and not _rule_ready(_tut_step):
+		_hint.text = ""
+		return
+	_show_hint()
 
 
 func _carried_total() -> int:

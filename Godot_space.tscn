@@ -28,7 +28,8 @@
 [ext_resource type="Script" uid="uid://bgsgwem0l24ah" path="res://wall_lore.gd" id="26_lore"]
 [ext_resource type="Script" uid="uid://x2jmr5eqli1b" path="res://nav_logs.gd" id="27_logs"]
 [ext_resource type="Script" uid="uid://c4kq2n8vx6t1r" path="res://reactor_sump.gd" id="28_sump"]
-[ext_resource type="Script" path="res://start_manual.gd" id="29_manual"]
+[ext_resource type="Script" path="res://cryo_wake.gd" id="29_wake"]
+[ext_resource type="Script" path="res://cryo_pod.gd" id="40_cryo_pod"]
 [ext_resource type="Script" path="res://blood_streaks.gd" id="30_blood"]
 [ext_resource type="Script" path="res://crew_cabins.gd" id="31_cabins"]
 [ext_resource type="Script" path="res://spine_lockers.gd" id="32_lockers"]
@@ -508,8 +509,12 @@ script = ExtResource("8_props")
 [node name="DayManager" type="Node" parent="." unique_id=485087237]
 script = ExtResource("9_day")
 
-[node name="StartManual" type="CanvasLayer" parent="." unique_id=1900000201]
-script = ExtResource("29_manual")
+[node name="CryoWake" type="CanvasLayer" parent="." unique_id=1900000201]
+script = ExtResource("29_wake")
+
+[node name="CryoPod" type="Node3D" parent="." unique_id=1900000202 groups=["cryo_pod"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("40_cryo_pod")
 
 [node name="MonsterDirector" type="Node" parent="." unique_id=254276376 groups=["director"]]
 script = ExtResource("17_monster")
@@ -3308,7 +3313,7 @@ resource_name = "Panel Latch"
 room = "REACTOR"
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=480279218 groups=["player"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.12, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -2)
 floor_snap_length = 0.3
 script = ExtResource("1_player")
 

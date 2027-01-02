@@ -17,6 +17,7 @@ There are deliberately no alarm or siren loops; the strobes are light only.
 | `ambience_reactor.wav` | reactor | loops |
 | `reactor_hum.wav` | reactor | loops |
 | `radio_static.wav` | player (`SuitAudio`) | loops, quiet background |
+| `radio_static.wav` | cryo pod hatch (`CryoPod`) | one-shot hiss when the hatch releases |
 | `metal_knock.wav` | corridor | one-shot every 5–15 s |
 | `clang.wav` | player (`SuitAudio`) | one-shot, never sooner than every 2 minutes |
 | `footsteps.wav` | player (`SuitAudio`) | one-shot every 15 minutes |
@@ -53,7 +54,7 @@ Now and then the whole ship falls completely silent. The `Silence` autoload
 back. The wait between silences and the length of each silence are both picked
 fresh in the exported ranges `min_wait` / `max_wait` (18–50 s) and `min_length`
 / `max_length` (2.5–9 s). Nothing is heard during a silence. The game never
-starts a silence while the start manual is open. It also never starts a silence
+starts a silence while the cryo wake screen is open. It also never starts a silence
 once the escape pod is finished, so every sound cue of the final pod choice
 stays audible. A silence that is already running ends at once when the pod is
 finished.

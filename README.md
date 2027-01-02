@@ -1,16 +1,18 @@
 # 3d-horror
 
-A first-person horror game set on a spaceship that is coming apart. You are the
-only suit on the deck. You work the shift, keep the hull whole, and build an
-escape pod out of what the ship still has. Something else is on the deck with
-you, and it lives in the walls.
+A first-person horror game set on a spaceship that is coming apart. You are a
+salvage hand on the hauler Bezaleel, woken early from your cryo pod in the
+middle of a contract to strip a derelict. The crew is gone, the deck is dark,
+and the escape pod still has to be built. You work the shift, keep the hull
+whole, and build the escape pod out of what the ship still has. Something else
+is on the deck with you, and it lives in the walls.
 
 Built with Godot 4.7 (Forward+), about forty scripts and nine shaders.
 
 ## The experience
 
-You start with a lamp, a job list and a long first shift of four and a half
-minutes. The deck is old: paint
+You wake up in the cryo pod, climb out into the spine with a lamp, a job list
+and a long first shift of four and a half minutes. The deck is old: paint
 coming off the ribs, cargo clamps, a reactor that hums, a window with a black
 hole on the far side of it. The ship turns slowly, so the stars move past the
 glass even when you stand still.
@@ -34,7 +36,7 @@ spine, and your own boots are the loudest thing on the deck.
 ## How a shift works
 
 A shift is three minutes of ship time. The first shift is longer: it lasts four
-and a half minutes, because it carries the manual and the hints.
+and a half minutes, because it carries the opening and the rules hints.
 
 Each job in the list names the room to walk to (`JOB IN COCKPIT`). The work
 station in that room has a marker that floats over it and faces the suit, so it
@@ -85,18 +87,18 @@ press `E` once for each pull its lever needs. Fixed in time, it pays 2 pod
 parts. Left until it runs out, the hull pays the penalty, and a breaker trip
 also kills that room's lamps for the rest of the shift.
 
-The first shift opens on the shift manual: the move keys and the use keys, the
-noise scale the thing in the walls listens to (walking is quiet, running brings
-it sooner), the hull rule with every tier and the grab, what a finished pod
-leads to (climb in and it is already inside; hide behind the pod and it takes
-the pod), and the lamp rule. The deck is held still while it is open. The
-manual is also where the language is chosen — English or Spanish — and every
-line on the deck follows that choice. After it, the first shift holds your hand
-with a few hints that stay up until you have really done the thing they ask:
-moving, the lamp, a wall locker, a work station, and loading the pod. Two short
-reminder lines then run for nine seconds each: what an undone job costs the
-hull, and that the finished pod must be hidden behind, not entered. After that,
-the deck is yours.
+The run opens in a cryo pod. The suit wakes in berth 06 off the spine with the
+lid shut: a short backstory shows over the closed hatch, and a click or `SPACE`
+releases it. The deck is held still until the hatch is open. The wake screen is
+also where the language is chosen — English or Spanish — and every line on the
+deck follows that choice. There is no rules panel any more: the rules are
+learned by playing. The hint bar under the HUD brings each line up when the
+deck shows it, and each line stays until the suit has done the thing it asks:
+moving and noise, the lamp and its cell, a wall locker, a work station, loading
+the pod, the thrown bolt, what an undone job costs at nightfall, the hull tiers
+and the grab, faults, what a Battery Pack and the shrinking stock mean, and the
+rule of the finished pod (hide behind it, do not climb in). Each rule line stays
+up for nine seconds. After that, the deck is yours.
 
 ## Controls
 
